@@ -117,6 +117,11 @@ _rp_shipped_tree_dirty() {
         ':(exclude)scripts/tools' 2>/dev/null
 }
 
+_rp_outside_builder() {
+    [[ "$GADNET_PUBLISH" == "auto" && "${GADNET_RELEASE_BUILD:-0}" != "1" ]] &&
+        [[ ! -d "$1" && ! -f "$2/$GADNET_RELEASE_KEY_NAME" ]]
+}
+
 publish_release_preflight() {
     local version="$1"
     local repo="${PROJECT_ROOT:?PROJECT_ROOT unset}"
@@ -125,6 +130,10 @@ publish_release_preflight() {
 
     [[ "$GADNET_PUBLISH" == "0" ]] && return 0
     [[ -f "$repo/release/notes/${version}.json" ]] || return 0
+    if _rp_outside_builder "$us_repo" "$key_dir"; then
+        _rp_info "No release key here: the image is built and not published"
+        return 0
+    fi
 
     local problems=() dirty
     dirty="$(_rp_shipped_tree_dirty "$repo")"
@@ -188,6 +197,10 @@ publish_release_after_build() {
     fi
     if [[ ! -f "$notes" ]]; then
         _rp_skip "no release/notes/${version}.json - a build without notes is not a release"
+        return $?
+    fi
+    if _rp_outside_builder "$us_repo" "$key_dir"; then
+        _rp_skip "no release key here"
         return $?
     fi
 

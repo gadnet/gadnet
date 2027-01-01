@@ -1,0 +1,72 @@
+# Comments that survive scripts/tools/strip_comments.py, because a script or a
+# test looks for them. "path | text": the comment line with that text stays.
+# "path | @header" keeps the head of a script that prints it as its help.
+
+config/system.conf | # END OF CONFIGURATION
+config/system.conf | # export
+config/system.conf | IPV6_MODE=routed-pd
+config/system.conf | OVERLAY_SIG_ENFORCE:
+config/system.conf | | strict (a missing or mismatched signature
+image/build-alpine-image.sh | PHASE 3: Alpine
+release/server/build-update-server-image.sh | @header
+release/server/prepare-update-system.sh | @header
+requirements.txt | Fast async event loop
+requirements.txt | Fixes eight advisories
+requirements.txt | Includes async support
+router/api/network/dns_filter/unbound_config_generator.py | DNS-FILT-MED-10 closure
+router/api/startup/middleware_config.py | registered LATER
+router/api/static/css/design-system.css | Changed selector from :root:not([data-theme])
+router/api/static/css/design-system.css | Palette and contrast contract
+router/api/static/css/setup-portal.css | =====
+router/api/static/css/setup-portal.css | CPS-M-11 - PIN focus-visible
+router/api/static/js/admin-router.js | Shell-cache short-circuit
+router/api/static/js/admin-settings-page.js | /** Helper to handle system control POST requests */
+router/api/static/js/auth.js | Call emergency recovery API
+router/api/static/js/dashboard-hub.js | // --- Data kept fresh in the background ---
+router/api/static/js/dashboard-hub.js | // One sentence and one button that opens
+router/api/static/js/dashboard-hub.js | // Opens Router health
+router/api/static/js/dashboard-hub.js | // Several names of one service, as people call it.
+router/api/static/js/dashboard-hub.js | // The session ended: renew it
+router/api/static/js/dashboard-hub.js | // What a household admin should read
+router/api/static/js/dashboard-hub.js | // What the switch can do
+router/api/static/js/dashboard-hub.js | // Who a rule really covers
+router/api/static/js/dashboard-hub.js | // internet_paused / has_schedule
+router/api/static/js/push-protection.js | // Admin alerts:
+router/api/static/js/push-protection.js | // Remaining-characters
+router/api/static/sw.js | /admin/security/metrics
+router/api/static/sw.js | /admin/security/summary
+router/scripts/maintenance/gadnet-backup-restore.sh | @header
+router/scripts/maintenance/gadnet-backup.sh | # Redis AOF
+router/scripts/maintenance/gadnet-backup.sh | # SQLite database
+router/scripts/maintenance/gadnet-redis-backup-s3.sh | appendonlydir
+router/scripts/service/gadnet-restart.sh | # Final status
+router/scripts/service/gadnet-restart.sh | # PHASE 4c:
+router/scripts/service/gadnet-restart.sh | # PHASE 5:
+router/scripts/service/gadnet-restart.sh | # PHASE 7 owns permits
+router/scripts/validation/post-reboot-health-check.sh | # Check Gadnet Application Service
+router/scripts/validation/post-reboot-health-check.sh | # Check WiFi interface
+router/scripts/validation/post-reboot-health-check.sh | # Check bridge interfaces
+router/system/config-templates/unbound.conf | conf.d/dnssec-settings.conf
+router/system/first-boot/first-boot-stage1.sh | Phase 10: intentionally does NOT use _run_phase
+router/system/first-boot/first-boot-stage1.sh | Reason: setup_redis exports GADNET_REDIS_TEMP_FILE
+router/system/first-boot/first-boot-stage1.sh | exec > >(tee -a /dev/ttyAMA0
+router/system/first-boot/lib/apps/security.sh | LBU apkovl tamper-evidence pubkey mirror
+router/system/first-boot/lib/apps/security.sh | T1-4
+router/system/first-boot/lib/core/logging.sh | Alpine pins it ro per fstab
+router/system/first-boot/lib/core/logging.sh | Bail if something already lives there
+router/system/init.d/gadnet-enforcer | # ====
+router/system/init.d/iptables-base | # ---------------- rogue DHCP containment
+router/system/init.d/iptables-base | # ---------------- tagged frames between bridge ports
+router/system/init.d/iptables-base | # The arp INPUT hook protects
+router/system/init.d/iptables-zones | # _zn_delete_by_comment
+router/system/init.d/mount-boot-media | flush,dirsync are vfat
+router/system/init.d/overlay-check | # Check what overlay files exist on boot media
+router/system/init.d/overlay-check | # Main verification function
+router/system/lbu-hooks/99-verify-critical-files.sh | # The application packages on separate staging storage
+scripts/deployment/sync-initd-from-gadnet-tree.sh | # Always log the summary
+scripts/lib/lbu-commit-wrapper.sh | # Close the rw window opened
+scripts/lib/lbu-commit-wrapper.sh | # Completed routers use
+scripts/lib/lbu-commit-wrapper.sh | # Manual backup fallback (if original commit failed)
+scripts/lib/lbu-commit-wrapper.sh | # One commit at a time
+scripts/security/gadnet-priv.sh | # Dispatch
+tools/router-recovery/sd-reflash-keep-data.sh | @header

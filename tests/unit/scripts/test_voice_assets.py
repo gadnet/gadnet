@@ -73,3 +73,55 @@ def test_piper_models_are_verified_before_staging(tmp_path):
     with pytest.raises(ValueError, match="checksum"):
         assets.install_piper_models(project, tmp_path / "bad-image")
     assert not (tmp_path / "bad-image").exists()
+
+
+def make_mirror(tmp_path, monkeypatch, served):
+    project, model = make_project(tmp_path, b"qwen")
+    model.unlink()
+    config = project / "config"
+    config.mkdir()
+    sha = {name: hashlib.sha256(data).hexdigest() for name, data in served.items()}
+    pins = {
+        "pl_PL-gosia-medium.onnx": sha["v"],
+        "pl_PL-gosia-medium.MODEL_CARD": sha["c"],
+    }
+    (config / "piper-voices.json").write_text(json.dumps({"files": pins}))
+    (config / "whisper-runtime.conf").write_text(
+        f"WHISPER_MODEL_FILENAME=stt.bin\nWHISPER_MODEL_SHA256={sha['w']}\n"
+    )
+    voice = f"{assets.PIPER_PATH}/pl/pl_PL/gosia/medium"
+    mirror = tmp_path / "mirror"
+    for path, data in {
+        f"{assets.QWEN_PATH}/model.gguf": b"qwen",
+        f"{assets.WHISPER_PATH}/stt.bin": served["w"],
+        f"{voice}/pl_PL-gosia-medium.onnx": served["v"],
+        f"{voice}/MODEL_CARD": served["c"],
+    }.items():
+        (mirror / path).parent.mkdir(parents=True, exist_ok=True)
+        (mirror / path).write_bytes(data)
+    monkeypatch.setattr(assets, "MODEL_BASE_URL", mirror.as_uri())
+    return project, mirror
+
+
+def test_fetch_downloads_every_required_model(tmp_path, monkeypatch):
+    served = {"w": b"whisper", "v": b"voice", "c": b"card"}
+    project, _mirror = make_mirror(tmp_path, monkeypatch, served)
+    assets.fetch_models(project)
+    for rel in assets.required_inputs(project):
+        assert (project / rel).is_file()
+    card = project / "data/models/piper/pl_PL-gosia-medium.MODEL_CARD"
+    assert card.read_bytes() == b"card"
+
+
+def test_fetch_refuses_a_changed_model_and_leaves_nothing(tmp_path, monkeypatch):
+    served = {"w": b"whisper", "v": b"voice", "c": b"card"}
+    project, mirror = make_mirror(tmp_path, monkeypatch, served)
+    (mirror / assets.QWEN_PATH / "model.gguf").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="SHA-256"):
+        assets.fetch_models(project)
+    assert not list((project / "data/models").iterdir())
+
+
+def test_every_required_model_has_a_source():
+    root = HELPER.parents[2]
+    assert set(assets.model_sources(root)) == set(assets.required_inputs(root))

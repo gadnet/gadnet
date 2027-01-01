@@ -13,7 +13,7 @@ fi
 source .sbom-venv-linux/bin/activate
 
 python3 -m pip install --quiet --upgrade pip
-pip install --quiet 'cyclonedx-bom>=7.3.0'
+pip install --quiet 'cyclonedx-bom>=7.3.0' 'pip-audit>=2.10.1'
 
 deactivate
 
@@ -46,6 +46,12 @@ if .sbom-venv-linux/bin/python3 -m cyclonedx_py --version >/dev/null 2>&1; then
     echo "  OK:      cyclonedx-bom ($ver, .sbom-venv-linux)"
 else
     echo '  MISSING: cyclonedx-bom — re-run: pip install cyclonedx-bom (in .sbom-venv-linux)'
+fi
+
+if .sbom-venv-linux/bin/python3 -m pip_audit --version >/dev/null 2>&1; then
+    echo "  OK:      pip-audit (.sbom-venv-linux)"
+else
+    echo '  MISSING: pip-audit — re-run: pip install pip-audit (in .sbom-venv-linux)'
 fi
 
 if (cd .sbom-npm && npx --no-install @cyclonedx/cyclonedx-npm --version >/dev/null 2>&1); then

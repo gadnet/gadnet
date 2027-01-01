@@ -4,7 +4,8 @@
     python scripts/tools/export_public_tree.py --output ../gadnet-public
 
 The source is ``git archive``, so ignored and uncommitted files cannot get in.
-``public-exclude.txt`` lists what stays internal. The export is then checked
+``public-exclude.txt`` lists what stays internal, and ``strip_comments.py``
+removes the comments, which needs the tree-sitter packages. The export is then checked
 for secrets, private data, oversized files and broken links; any finding makes
 the exit status 1, and the tree must not be published.
 """
@@ -17,9 +18,11 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import tarfile
 import zlib
 from collections.abc import Iterator
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
@@ -120,6 +123,53 @@ def export(repo: Path, ref: str, output: Path, rules: str) -> list[str]:
     return [member.name for member in public]
 
 
+def stage(repo: Path, ref: str, output: Path) -> None:
+    if not (output / ".git").is_dir():
+        return
+
+    def git(where: Path, *args: str, text: bytes | None = None) -> bytes:
+        command = ["git", "-C", str(where), *args]
+        return subprocess.run(
+            command, check=True, input=text, stdout=subprocess.PIPE
+        ).stdout
+
+    git(output, "add", "-A")
+    modes = {}
+    for entry in git(repo, "ls-tree", "-r", "-z", ref).split(b"\0")[:-1]:
+        meta, name = entry.split(b"\t", 1)
+        modes[name] = meta.split()[0]
+    lines = []
+    for entry in git(output, "ls-files", "-s", "-z").split(b"\0")[:-1]:
+        meta, name = entry.split(b"\t", 1)
+        mode, blob, _stage = meta.split()
+        if modes.get(name, mode) != mode:
+            lines.append(modes[name] + b" " + blob + b"\t" + name + b"\0")
+    git(output, "update-index", "-z", "--index-info", text=b"".join(lines))
+
+
+def uncomment(output: Path, name: str) -> str | None:
+    sys.path.insert(0, str(Path(__file__).parent))
+    from strip_comments import strip
+
+    path = output / name
+    if path.is_symlink():
+        return None
+    source = path.read_bytes()
+    try:
+        result = strip(name, source)
+    except (ValueError, SyntaxError) as exc:
+        return f"{name}: comments not removed ({exc})"
+    if result != source:
+        path.write_bytes(result)
+    return None
+
+
+def uncomment_all(output: Path, files: list[str]) -> list[str]:
+    with ProcessPoolExecutor() as pool:
+        results = pool.map(uncomment, [output] * len(files), files, chunksize=20)
+        return [problem for problem in results if problem]
+
+
 SECRET_HINTS = (
     b"PRIVATE KEY-----", b"ghp_", b"gho_", b"ghu_", b"ghs_", b"ghr_", b"github_pat_",
     b"AKIA", b"AIza", b"sk-ant-", b"sk-proj-", b"sk_live_", b"tskey-", b"xoxb-",
@@ -217,15 +267,44 @@ def leaks(
     return problems
 
 
+def link_path(name: str, target: str) -> str:
+    path = os.path.normpath(PurePosixPath(name).parent / unquote(target))
+    return path.replace(os.sep, "/")
+
+
+def unlink_excluded(name: str, text: str, drop: list[str], keep: list[str]) -> str:
+
+    def internal(target: str) -> bool:
+        if re.match(r"[a-z][a-z+.-]*:|[/#]", target):
+            return False
+        return not is_public(
+            link_path(name, target.split("#", maxsplit=1)[0]), drop, keep
+        )
+
+    lines = []
+    for line in text.splitlines(keepends=True):
+        links = re.findall(r"\[([^\]]*)\]\(([^)\s]+)\)", line)
+        if line.startswith("|") and any(
+            internal(target) and label.strip("`") == target for label, target in links
+        ):
+            continue
+        lines.append(
+            re.sub(
+                r"\[([^\]]*)\]\(([^)\s]+)\)",
+                lambda m: m[1] if internal(m[2]) else m[0],
+                line,
+            )
+        )
+    return "".join(lines)
+
+
 def broken_links(name: str, text: str, known: set[str]) -> list[str]:
     broken = []
     for match in LINK.finditer(CODE.sub("", text)):
         target = unquote(match[1] or match[2]).split("#")[0]
         if not target or target.startswith("/") or re.match(r"[a-z][a-z+.-]*:", target):
             continue
-        path = os.path.normpath(PurePosixPath(name).parent / target)
-        path = path.replace(os.sep, "/")
-        if path not in known:
+        if link_path(name, target) not in known:
             broken.append(target)
     return broken
 
@@ -262,8 +341,17 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"{args.private_patterns} is missing, list private values there")
     private = private_values(args.private_patterns)
 
-    files = export(ROOT, args.ref, output, EXCLUDES.read_text(encoding="utf-8"))
-    problems = check(output, files, private)
+    rules = EXCLUDES.read_text(encoding="utf-8")
+    files = export(ROOT, args.ref, output, rules)
+    for name in files:
+        if name.endswith(".md"):
+            source = (output / name).read_bytes().decode("utf-8")
+            text = unlink_excluded(name, source, *read_excludes(rules))
+            if text != source:
+                (output / name).write_bytes(text.encode("utf-8"))
+    problems = uncomment_all(output, files)
+    problems += check(output, files, private)
+    stage(ROOT, args.ref, output)
     size = sum((output / name).lstat().st_size for name in files)
     print(f"{len(files)} files, {size >> 20} MB in {output}")
     for problem in problems:

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-import hashlib
 import os
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -10,72 +11,66 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 INSTALLER = ROOT / "image/build-lib/openssl-security.sh"
 
+pytestmark = pytest.mark.skipif(
+    sys.platform == "win32" or not shutil.which("bash"), reason="needs POSIX bash"
+)
 
-@pytest.mark.parametrize("altered", ["key", "artifact", "recipe"])
-def test_reject_untrusted_build_before_installation(tmp_path, altered):
-    assert INSTALLER.is_file()
+STUBS = """
+source "$1"
+docker() {
+    echo docker >> "$CALLS"
+    [ "$DOCKER_RC" = 0 ] || return "$DOCKER_RC"
+    for arg in "$@"; do case "$arg" in *:/out) echo probe > "${arg%:/out}/security-regression" ;; esac; done
+}
+chroot() { echo "chroot ${*: -1}" >> "$CALLS"; case "$*" in *security-regression) return "$PROBE_RC" ;; esac; }
+timeout() { shift; "$@"; }
+install_openssl_security_packages
+"""
+
+
+def _run(tmp_path: Path, docker_rc: int = 0, probe_rc: int = 0):
     project = tmp_path / "project"
-    config = project / "image/config"
-    keys = config / "security-patches"
-    keys.mkdir(parents=True)
-    public_key = keys / "gadnet-openssl-security.rsa.pub"
-    public_key.write_bytes(b"test public key")
-    key_digest = hashlib.sha256(public_key.read_bytes()).hexdigest()
-    if altered == "key":
-        public_key.write_bytes(b"altered public key")
-    (config / "openssl-security.conf").write_text(
-        "OPENSSL_SECURITY_VERSION=3.5.9-r1\n"
-        f"OPENSSL_SECURITY_KEY_SHA256={key_digest}\n"
-    )
     recipe = project / "image/build-lib/openssl-security"
-    recipe.mkdir(parents=True)
-    recipe_file = recipe / "APKBUILD"
-    recipe_file.write_text("reviewed recipe\n")
-    file_digest = hashlib.sha256(recipe_file.read_bytes()).hexdigest()
-    recipe_digest = hashlib.sha256(f"{file_digest}  ./APKBUILD\n".encode()).hexdigest()
-    if altered == "recipe":
-        recipe_digest = "0" * 64
-    cache = tmp_path / "cache"
-    packages = cache / "openssl-security/3.5.9-r1/aarch64"
-    packages.mkdir(parents=True)
-    artifact = packages / "openssl-3.5.9-r1.apk"
-    artifact.write_bytes(b"original archive")
-    (packages / "RECIPE_SHA256").write_text(recipe_digest + "\n")
-    (packages / "SHA256SUMS").write_text(
-        "".join(
-            f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
-            for path in (artifact, packages / "RECIPE_SHA256")
-        )
-    )
-    if altered == "artifact":
-        artifact.write_bytes(b"altered archive")
-    image = tmp_path / "image"
-    (image / "tmp").mkdir(parents=True)
-    called = tmp_path / "chroot-called"
+    recipe.mkdir(parents=True, exist_ok=True)
+    (recipe / "security-regression.c").write_text("int main(void){return 0;}\n")
+    (tmp_path / "image/tmp").mkdir(parents=True, exist_ok=True)
+    calls = tmp_path / "calls"
+    calls.write_text("")
     result = subprocess.run(
-        [
-            "bash",
-            "-c",
-            'source "$1"; chroot() { touch "$CHROOT_CALLED"; return 99; }; '
-            "install_openssl_security_packages",
-            "bash",
-            str(INSTALLER),
-        ],
+        ["bash", "-c", STUBS, "bash", str(INSTALLER)],
         env={
             **os.environ,
             "PROJECT_ROOT": str(project),
-            "CACHE_DIR": str(cache),
-            "MOUNT_DIR": str(image),
-            "CHROOT_CALLED": str(called),
+            "CACHE_DIR": str(tmp_path / "cache"),
+            "MOUNT_DIR": str(tmp_path / "image"),
+            "CALLS": str(calls),
+            "DOCKER_RC": str(docker_rc),
+            "PROBE_RC": str(probe_rc),
         },
         capture_output=True,
         text=True,
-        timeout=10,
+        timeout=20,
     )
-    assert result.returncode != 0, result.stdout + result.stderr
-    if altered in {"key", "artifact"}:
-        assert "FAILED" in result.stdout
-    else:
-        assert result.stderr == ""
-    assert not called.exists()
-    assert not list((image / "tmp").iterdir())
+    return result, calls.read_text().splitlines()
+
+
+def test_probe_is_built_once_and_removed_from_the_image(tmp_path):
+    result, calls = _run(tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert calls[0] == "docker"
+    assert "openssl>=3.5.10-r0" in calls[1]
+    assert calls[2].endswith("security-regression")
+    assert not list((tmp_path / "image/tmp").iterdir())
+    result, calls = _run(tmp_path)
+    assert result.returncode == 0
+    assert "docker" not in calls
+
+
+def test_a_failed_probe_stops_the_build(tmp_path):
+    assert _run(tmp_path, probe_rc=1)[0].returncode != 0
+
+
+def test_a_probe_that_cannot_be_built_stops_before_the_image_is_touched(tmp_path):
+    result, calls = _run(tmp_path, docker_rc=1)
+    assert result.returncode != 0
+    assert calls == ["docker"]

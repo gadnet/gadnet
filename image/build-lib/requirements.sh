@@ -22,6 +22,7 @@ show_system_requirements() {
     info "  • qemu-aarch64-static - for ARM64 emulation (if on x86_64)"
     info "  • gpg, sha256sum - for verification"
     info "  • gzip - for compression"
+    info "  • docker - builds two ARM64 components in a container"
     info "  • Go 1.27+ - validate the real Stage 1/2 factory filesystem"
     echo
 }
@@ -37,6 +38,7 @@ get_install_command() {
             "qemu-aarch64-static") echo "sudo apt install qemu-user-static" ;;
             "mcopy") echo "sudo apt install mtools" ;;
             "bmaptool") echo "sudo apt install bmap-tools" ;;
+            "docker") echo "sudo apt install docker.io" ;;
             "pigz") echo "sudo apt install pigz" ;;
             *) echo "sudo apt install $tool" ;;
         esac
@@ -87,7 +89,7 @@ check_requirements() {
     fi
 
     log "Checking required tools..."
-    local required_tools=("wget" "curl" "losetup" "fdisk" "mkfs.fat" "mkfs.ext4" "mount" "umount" "qemu-aarch64-static" "gpg" "sha256sum" "gzip" "go")
+    local required_tools=("wget" "curl" "losetup" "fdisk" "mkfs.fat" "mkfs.ext4" "mount" "umount" "qemu-aarch64-static" "gpg" "sha256sum" "gzip" "go" "python3" "docker")
 
     for tool in "${required_tools[@]}"; do
         if command -v "$tool" &> /dev/null; then
@@ -112,6 +114,16 @@ check_requirements() {
         echo
         error "   After installing, run this script again."
         echo
+        exit 1
+    fi
+
+    log "Checking Docker with ARM64 containers..."
+    if docker run --rm --platform linux/arm64 alpine:3.24 true >/dev/null 2>&1; then
+        info "  ✓ Docker runs linux/arm64 containers"
+    else
+        error "❌ Docker cannot run linux/arm64 containers"
+        error "   Start the Docker service, then enable ARM64 emulation:"
+        error "   docker run --privileged --rm tonistiigi/binfmt --install arm64"
         exit 1
     fi
 

@@ -55,7 +55,7 @@ enforced gate: it needs an update for pre-commit 4 stage names, and the
 - After a change to `requirements.txt` run `sh scripts/lock_regen.sh`, then
   `bash scripts/sbom_regen_local.sh`. Pins that deviate from Alpine stable are
   recorded in
-  docs/security/vendor-exceptions.md.
+  [docs/security/vendor-exceptions.md](docs/security/vendor-exceptions.md).
 - Report a vulnerability privately, see [SECURITY.md](SECURITY.md).
 
 Contributions are accepted under the license of the core,

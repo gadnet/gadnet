@@ -189,9 +189,12 @@ GADNET can share a NAS, an internal panel, a camera, or a self-hosted applicatio
 ### Build Host Requirements
 
 - **Linux host** (Ubuntu 22.04+, Debian 12+, or Alpine Linux; WSL on Windows is also supported for image building and `usbipd` flashing — see [scripts/deployment/README.md](scripts/deployment/README.md))
+- Docker that can run `linux/arm64` containers. On an x86 host enable it once: `docker run --privileged --rm tonistiigi/binfmt --install arm64`
 - Root access (`sudo`), 40 GB+ free disk space, and the host toolchain listed in [scripts/deployment/README.md](scripts/deployment/README.md)
 
 ### Option 1: Download the Image
+
+> While the [releases page](https://github.com/gadnet/gadnet/releases) is empty, the first image is still being tested on hardware. Use Option 2 until it is published.
 
 Every [release](https://github.com/gadnet/gadnet/releases) carries the image `gadnet-<version>-rpi5.img.xz` for the **Raspberry Pi 5** only. GitHub limits a file to 2 GiB, so a larger image comes in parts named `.part1`, `.part2` and so on.
 
@@ -230,6 +233,8 @@ Every [release](https://github.com/gadnet/gadnet/releases) carries the image `ga
    cd gadnet
    sudo bash image/build-alpine-image.sh
    ```
+   No GADNET key is needed. On the first run the build downloads the voice models (about 1.5 GB, checked against SHA-256 pins) and compiles the local AI runtimes, so allow 20 to 60 minutes. Without the signing key the image is built but not signed or published.
+
    The interactive flash step supports both a clean installation and an in-place, configuration-preserving update on an existing GADNET SD card.
 
 2. **Flash manually (if not using the interactive flasher):**

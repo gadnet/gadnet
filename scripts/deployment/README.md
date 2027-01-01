@@ -23,6 +23,9 @@ tooling), the following host binaries are required:
 
 | Tool | Purpose | Required | Install |
 |---|---|---|---|
+| `docker` | builds `py3-urllib3` and the OpenSSL probe in a `linux/arm64` container | yes | `apt install docker.io`; on x86 also `docker run --privileged --rm tonistiigi/binfmt --install arm64` |
+| `go` 1.27+ | checks the finished image | yes | <https://go.dev/dl/> |
+| `bmaptool` | block map for faster flashing | release builds | `apt install bmap-tools` |
 | `jq` | SBOM post-processing (sort, validate, inject source hash) | yes | `apk add jq` / `apt install jq` / Chocolatey `choco install jq` |
 | `python3 -m cyclonedx_py` | Python SBOM generation | yes | `pip install cyclonedx-bom` (already in `requirements-dev.txt`) |
 | `@cyclonedx/cyclonedx-npm` | PWA SBOM generation | yes | `cd scripts && npm install` (already in `package.json`) |

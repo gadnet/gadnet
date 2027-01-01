@@ -64,16 +64,9 @@ seed_worktree_inputs() {
 
 verify_build_inputs() {
     local missing=()
-    # shellcheck source=../config/openssl-security.conf
-    source "$PROJECT_ROOT/image/config/openssl-security.conf" || return 1
-    local openssl_dir="$CACHE_DIR/openssl-security/$OPENSSL_SECURITY_VERSION/aarch64"
-    [[ -f "$openssl_dir/SHA256SUMS" ]] || missing+=(
-        "$openssl_dir (build it: bash image/tools/build-openssl-security-package.sh)"
-    )
-    local rel
-    while IFS= read -r rel; do
-        [[ -z "$rel" || -f "$PROJECT_ROOT/$rel" ]] || missing+=("$rel (pinned voice model)")
-    done < <(python3 "$PROJECT_ROOT/image/build-lib/voice-assets.py" --list-inputs "$PROJECT_ROOT")
+    if ! python3 "$PROJECT_ROOT/image/build-lib/voice-assets.py" --fetch "$PROJECT_ROOT"; then
+        missing+=("the pinned voice models in data/models (download failed, see above)")
+    fi
     if [[ "${GADNET_RELEASE_BUILD:-0}" == "1" ]]; then
         compgen -G "$PROJECT_ROOT/config/fleet/*.key" >/dev/null || missing+=(
             "config/fleet/<fleet-id>.key (the fleet signing key; never in git)"

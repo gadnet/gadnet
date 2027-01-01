@@ -189,9 +189,12 @@ GADNET pozwala udostępnić dysk NAS, wewnętrzny panel, kamerę lub własną ap
 ### Wymagania dla komputera budującego obraz
 
 - **System Linux** (Ubuntu 22.04+, Debian 12+ lub Alpine Linux; budowanie obrazu oraz wgrywanie na kartę przez `usbipd` działają również w środowisku WSL pod Windows — szczegóły znajdziesz w [scripts/deployment/README.md](scripts/deployment/README.md))
+- Docker uruchamiający kontenery `linux/arm64`. Na komputerze x86 włącz je raz: `docker run --privileged --rm tonistiigi/binfmt --install arm64`
 - Uprawnienia administratora (`sudo`), co najmniej 40 GB wolnego miejsca na dysku oraz narzędzia wymienione w [scripts/deployment/README.md](scripts/deployment/README.md)
 
 ### Opcja 1: Pobranie gotowego obrazu
+
+> Dopóki [strona wydań](https://github.com/gadnet/gadnet/releases) jest pusta, pierwszy obraz jest jeszcze sprawdzany na sprzęcie. Do czasu publikacji skorzystaj z opcji 2.
 
 Każde [wydanie](https://github.com/gadnet/gadnet/releases) zawiera obraz `gadnet-<wersja>-rpi5.img.xz`, wyłącznie dla **Raspberry Pi 5**. GitHub ogranicza plik do 2 GiB, dlatego większy obraz jest podzielony na części `.part1`, `.part2` i kolejne.
 
@@ -230,6 +233,8 @@ Każde [wydanie](https://github.com/gadnet/gadnet/releases) zawiera obraz `gadne
    cd gadnet
    sudo bash image/build-alpine-image.sh
    ```
+   Żaden klucz GADNET nie jest potrzebny. Przy pierwszym uruchomieniu skrypt pobiera modele głosu (około 1,5 GB, sprawdzane sumami SHA-256) i kompiluje lokalne silniki AI, więc zajmuje to od 20 do 60 minut. Bez klucza podpisującego obraz powstaje, ale nie jest podpisany ani publikowany.
+
    Interaktywny etap wgrywania obsługuje zarówno czystą instalację, jak i aktualizację istniejącej karty GADNET z zachowaniem dotychczasowej konfiguracji.
 
 2. **Ręczne wgranie obrazu (jeśli nie korzystasz z interaktywnego instalatora):**

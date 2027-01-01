@@ -404,8 +404,8 @@ cleanup_and_finalize() {
         else
             warn "  bmap generation failed (non-blocking)"
         fi
-    elif [ "${GADNET_BMAP_OPTIONAL:-0}" = "1" ]; then
-        warn "  bmaptool not installed and GADNET_BMAP_OPTIONAL=1 — skipping bmap generation"
+    elif [ "${GADNET_BMAP_OPTIONAL:-0}" = "1" ] || [ "${GADNET_RELEASE_BUILD:-0}" != "1" ]; then
+        warn "  bmaptool is not installed - skipping bmap generation"
         warn "  SD card flashing will be slower; install: apt install bmap-tools"
     else
         error "bmaptool is required for fast SD card flashing but is not installed."

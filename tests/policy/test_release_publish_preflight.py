@@ -150,3 +150,13 @@ def test_stale_prebuilt_updater_is_refused_before_image_build(tree: Path) -> Non
     result = _preflight(tree, GADNET_CARD_UPDATER_DIR=str(tree / "missing-tools"))
     assert result.returncode == 1
     assert "supplied Card Updater build" in result.stdout + result.stderr
+
+
+def test_a_clone_without_gadnet_keys_builds_without_publishing(tree: Path) -> None:
+    shutil.rmtree(tree.parent / "gadnet-strona")
+    shutil.rmtree(tree.parent / "gadnet-release-keys")
+    res = _preflight(tree)
+    assert res.returncode == 0, res.stderr
+    assert "not published" in res.stdout
+    for env in ({"GADNET_RELEASE_BUILD": "1"}, {"GADNET_PUBLISH": "1"}):
+        assert _preflight(tree, **env).returncode == 1

@@ -7,9 +7,14 @@
 audit-reports
 !audit-reports/README.md
 !audit-reports/waivers
-docs/history
-docs/marketing
-docs/strategy
+
+# Documentation stays internal, except what the image ships and the exception
+# table that scripts/cve_autoheal.py reads
+docs
+!docs/faq
+!docs/runbooks
+!docs/security/vendor-exceptions.md
+tests/policy/test_voice_surface_crosswalk.py
 
 # Setup marker of one installation
 config/.setup-complete
@@ -23,7 +28,6 @@ config/.setup-complete
 AGENTS.md
 CLAUDE.md
 alpine.code-workspace
-docs/graphify.md
 scripts/audit/csrf_dep_inventory.py
 scripts/claude-hooks
 scripts/tools/graph*

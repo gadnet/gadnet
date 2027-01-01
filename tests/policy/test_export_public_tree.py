@@ -139,3 +139,14 @@ def test_archives_are_opened(tmp_path: Path) -> None:
 def test_the_example_key_of_the_aws_manual_is_not_a_finding() -> None:
     assert not tool.find(b"AK" + b"IAIOSFODNN7EXAMPLE", [])
     assert tool.find(b"AK" + b"IAIOSFODNN7EXAMPLA", [])
+
+
+def test_links_to_internal_files_become_text() -> None:
+    text = (
+        "| [docs/a.md](docs/a.md) | x |\n| [b](b.md) | x |\n"
+        "See [the guide](docs/a.md#part) and [site](https://x.org/docs/).\n"
+    )
+    assert tool.unlink_excluded("README.md", text, ["docs"], []) == (
+        "| [b](b.md) | x |\nSee the guide and [site](https://x.org/docs/).\n"
+    )
+    assert tool.unlink_excluded("s/R.md", "[g](../docs/a.md)", ["docs"], []) == "g"

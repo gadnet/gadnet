@@ -622,6 +622,9 @@ _sbom_bootstrap_if_needed() {
     _sbom_detect_python_cmd >/dev/null 2>&1 || missing=1
     _sbom_detect_syft_cmd   >/dev/null 2>&1 || missing=1
     _sbom_detect_npm_cli    >/dev/null 2>&1 || missing=1
+    if declare -F _dependency_audit_python >/dev/null; then
+        _dependency_audit_python >/dev/null 2>&1 || missing=1
+    fi
     [[ "$missing" == "0" ]] && return 0
 
     log "  SBOM toolchain incomplete; running scripts/wsl_bootstrap_sbom.sh..."
