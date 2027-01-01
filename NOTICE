@@ -3,7 +3,7 @@ Copyright 2026 Michal Maciak
 
 The GADNET router core, AURA and on-device clients use AGPL-3.0-only
 (LICENSE). Michal Maciak also offers commercial license agreements for
-the core. Contact admin@gadnet.pl for terms.
+the core. Contact michal@gadnet.pl for terms.
 
 The GADNET server implementations browser-relay, code-portal,
 distribution-registry (key.gadnet) and update-server are separate from

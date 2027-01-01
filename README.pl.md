@@ -221,7 +221,7 @@ Każde [wydanie](https://github.com/gadnet/gadnet/releases) zawiera obraz `gadne
 
 #### Aktualizacje i kod dostępu
 
-`updates.gadnet.pl` udostępnia podpisane aktualizacje i listy blokad zarejestrowanym routerom. W panelu otwórz **Ustawienia → Aktualizacje systemu**, wpisz **kod dostępu** otrzymany od GADNET (napisz na **admin@gadnet.pl**) i wybierz **Połącz z serwerem aktualizacji**. Bez kodu router działa, ale nie dostaje aktualizacji, dopóki rejestracja nie zostanie zatwierdzona ręcznie. Możesz też zapisać na karcie obraz nowszego wydania.
+`updates.gadnet.pl` udostępnia podpisane aktualizacje i listy blokad zarejestrowanym routerom. W panelu otwórz **Ustawienia → Aktualizacje systemu**, wpisz **kod dostępu** otrzymany od GADNET (napisz na **michal@gadnet.pl**) i wybierz **Połącz z serwerem aktualizacji**. Bez kodu router działa, ale nie dostaje aktualizacji, dopóki rejestracja nie zostanie zatwierdzona ręcznie. Możesz też zapisać na karcie obraz nowszego wydania.
 
 ### Opcja 2: Zbudowanie i wgranie obrazu na kartę SD
 
@@ -346,7 +346,7 @@ Pełną mapę katalogów i ścieżek instalacyjnych na urządzeniu znajdziesz w 
 
 ## Licencja
 
-Rdzeń routera, AURA oraz klienci działający po stronie routera są udostępniane na licencji **[AGPL-3.0-only](LICENSE)**. Obraz routera oraz każda paczka OTA zawierają kod źródłowy odpowiadającej im rewizji rdzenia; można go pobrać z działającego routera pod adresem `/static/licenses/gadnet/core-source.tar.gz`. Szczegóły dotyczące dostępu do źródeł i materiałów wymaganych do zbudowania obrazu znajdują się w pliku [SOURCE.md](SOURCE.md). Szersza publiczna publikacja kodu źródłowego planowana jest na **wersję 1.0**. Użycie komercyjne jest dozwolone na warunkach AGPL; w sprawie alternatywnych licencji OEM lub white-label prosimy o kontakt pod adresem **admin@gadnet.pl**.
+Rdzeń routera, AURA oraz klienci działający po stronie routera są udostępniane na licencji **[AGPL-3.0-only](LICENSE)**. Obraz routera oraz każda paczka OTA zawierają kod źródłowy odpowiadającej im rewizji rdzenia; można go pobrać z działającego routera pod adresem `/static/licenses/gadnet/core-source.tar.gz`. Szczegóły dotyczące dostępu do źródeł i materiałów wymaganych do zbudowania obrazu znajdują się w pliku [SOURCE.md](SOURCE.md). Szersza publiczna publikacja kodu źródłowego planowana jest na **wersję 1.0**. Użycie komercyjne jest dozwolone na warunkach AGPL; w sprawie alternatywnych licencji OEM lub white-label prosimy o kontakt pod adresem **michal@gadnet.pl**.
 
 Oddzielnie wdrażane usługi serwerowe (`browser-relay`, `code-portal`, `distribution-registry` i serwer aktualizacji) nie wchodzą w skład tego repozytorium i są objęte licencją **FSL-1.1-ALv2**. Każda wersja staje się dostępna na licencji Apache-2.0 po upływie dwóch lat od momentu udostępnienia jej przez licencjodawcę. Portal kodu prezentuje kod routera na licencji dołączonej do danej migawki.
 

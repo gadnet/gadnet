@@ -6,4 +6,4 @@ You may identify GADNET as the upstream project, describe compatibility truthful
 
 Official public signing keys may be used to verify releases. Sign independent releases with your own keys. Only releases signed by the project may be presented as officially signed.
 
-These terms concern branding. The applicable software licenses govern copying, modifying and distributing code. For brand permissions contact admin@gadnet.pl.
+These terms concern branding. The applicable software licenses govern copying, modifying and distributing code. For brand permissions contact michal@gadnet.pl.

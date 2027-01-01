@@ -221,7 +221,7 @@ Every [release](https://github.com/gadnet/gadnet/releases) carries the image `ga
 
 #### Updates and the access code
 
-`updates.gadnet.pl` serves signed updates and block lists to registered routers. In the panel open **Settings → System updates**, type the **access code** from GADNET (write to **admin@gadnet.pl**) and select **Connect to the update server**. Without a code the router works, but gets no updates until its registration is approved by hand. You can also write the image of a newer release to the card.
+`updates.gadnet.pl` serves signed updates and block lists to registered routers. In the panel open **Settings → System updates**, type the **access code** from GADNET (write to **michal@gadnet.pl**) and select **Connect to the update server**. Without a code the router works, but gets no updates until its registration is approved by hand. You can also write the image of a newer release to the card.
 
 ### Option 2: Build & Flash the SD Card Image
 
@@ -346,7 +346,7 @@ See [STRUCTURE.md](STRUCTURE.md) for the full directory guide and installed devi
 
 ## License
 
-The router core, AURA, and router-side clients use **[AGPL-3.0-only](LICENSE)**. The router image and OTA bundle carry the source of their core revision; download it from a running router at `/static/licenses/gadnet/core-source.tar.gz`. See [SOURCE.md](SOURCE.md) for source access and build inputs. The same source is published at <https://github.com/gadnet/gadnet>, one commit per release. Commercial use is permitted under the AGPL; for alternative OEM or white-label terms, contact **admin@gadnet.pl**.
+The router core, AURA, and router-side clients use **[AGPL-3.0-only](LICENSE)**. The router image and OTA bundle carry the source of their core revision; download it from a running router at `/static/licenses/gadnet/core-source.tar.gz`. See [SOURCE.md](SOURCE.md) for source access and build inputs. The same source is published at <https://github.com/gadnet/gadnet>, one commit per release. Commercial use is permitted under the AGPL; for alternative OEM or white-label terms, contact **michal@gadnet.pl**.
 
 The separately deployed server implementations (`browser-relay`, `code-portal`, `distribution-registry`, and the update server) are not part of this repository and use **FSL-1.1-ALv2**. Each version becomes available under Apache-2.0 two years after the licensor makes that version available. The code portal displays router code under the license accompanying its snapshot.
 

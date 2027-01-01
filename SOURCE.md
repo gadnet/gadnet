@@ -16,7 +16,7 @@ Initialize the extracted tree as a local Git repository and commit the files
 before running the image builder, which uses Git to package sources.
 Use your own signing keys for a modified release.
 
-For help obtaining source for a particular build, email admin@gadnet.pl with
+For help obtaining source for a particular build, email michal@gadnet.pl with
 the router version and, if available, its release digest. The code portal
 offers a searchable selection of runtime files. Separate services and
 third-party components have their own license terms as described in NOTICE.

@@ -10,7 +10,7 @@ readme = "GADNET_README.md"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE", "NOTICE", "TRADEMARK.md"]
 authors = [
-    {name = "gadnet.pl Team", email = "admin@gadnet.pl"}
+    {name = "gadnet.pl Team", email = "michal@gadnet.pl"}
 ]
 keywords = ["zero-trust", "network", "security", "fastapi", "pwa"]
 classifiers = [

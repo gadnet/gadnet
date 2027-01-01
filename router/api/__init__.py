@@ -5,7 +5,7 @@ from api.version import BACKEND_VERSION
 __version__ = BACKEND_VERSION
 
 __author__ = "gadnet.pl Team"
-__email__ = "admin@gadnet.pl"
+__email__ = "michal@gadnet.pl"
 __license__ = "AGPL-3.0-only"
 
 __all__ = [
