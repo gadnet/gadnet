@@ -202,17 +202,38 @@ GADNET can share a NAS, an internal panel, a camera, or a self-hosted applicatio
 
 | Way | Who connects | How |
 |---|---|---|
-| **Remote LAN access** | Household members with a paired `GADNET Browser` | One named device and one TCP port per grant, unlocked with a passkey; no subnet access |
-| **Router Federation** | Devices in the zones that a partner's administrator allows, behind another GADNET router | HTTP/HTTPS, WebSocket, TCP, UDP, or TURN services, offered to one trusted router at a time |
+| **Remote LAN access** | Household members with a paired `GADNET Browser` | One named device and one TCP port per grant (phone apps chosen by the administrator can get up to 7 more ports of the same device), unlocked with a passkey; no subnet access |
+| **Router Federation** | Devices behind trusted GADNET routers, in the zones each partner's administrator allows on their own router | HTTP/HTTPS, WebSocket, TCP, UDP, or TURN services; the same local address can be offered to multiple trusted routers independently, each with its own signed offer, per-partner relay secret, and access terms |
+
+#### Example: a company opens its CRM or intranet to clients
+
+The CRM runs on a server in the company office and has no public address. The company and its clients A and B each have a GADNET router.
+
+1. The administrators verify each other's routers by reading out the key fingerprints, for example over the phone.
+2. The company administrator assigns the service to the IP address of the CRM server, adds it to the terms of client A and client B, and sends each of them a separate signed offer.
+3. Each client's administrator loads the offer, approves the name, and chooses which of their own zones may use the CRM, for example `trusted`.
+4. An employee of client A opens an address such as `https://0123456789ab.crm.company.lan` and signs in to the CRM as usual. The prefix comes from the company router's key. Other devices in the company stay out of reach.
+5. When the work with client A ends, the company suspends that router. Client A loses access at once, and client B keeps working.
+
+Each router guards its own side:
+
+- **The company router** decides which partner may use which service. It does not know the client's network: it sees the partner's router, not its zones or devices.
+- **The client's router** decides who on the client's side may use the service, and lets through only the zones its administrator chose. A device stays in the zone the administrator assigned and cannot switch by itself; traffic from a manually typed address is dropped.
+
+An intranet, a documentation portal, or an ordering system works the same way.
+
+#### Example: a home NAS while you are away
+
+The administrator chooses the NAS, its HTTPS port, and the person who may open it. At home, that person pairs `GADNET Browser` and prepares remote access once. Later, in a hotel, they confirm with a passkey and open the NAS. The cameras, the printer, and the router panel stay out of reach.
 
 **Why it matters:** automated attack frameworks such as [ARTEX](https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign), mass scanners, and botnets start by finding something reachable: a subdomain, an open port, a login page with a known vulnerability. A service shared only this way gives them no such starting point:
 
 - **No open WAN port and no public DNS record for the service.** The router connects *out* to a relay. The partner's router publishes the name only in its own local DNS.
-- **Identity before the application.** Federated routers prove their identity to each other with Ed25519 + ML-DSA-65 signatures, and household members use a passkey and a client certificate. The service receives no traffic before that succeeds.
-- **One service, not the network.** Trusting a router opens nothing by itself. Each service is offered separately, and the `admin` and `isolation` zones can never be shared.
-- **Quick withdrawal.** Suspending a partner, withdrawing an offer, or loading a revocation list closes open streams.
+- **Identity before the application.** Federated routers prove their identity to each other with Ed25519 + ML-DSA-65 signatures, and household members use a passkey together with the key of their paired app. The service receives no traffic before that succeeds.
+- **One service, not the network.** Trusting a router opens nothing by itself. Each service is offered per partner on its own terms, and the `admin` and `isolation` zones can never be shared.
+- **Per-partner withdrawal without disrupting others.** Removing a service from one partner's terms closes that partner's connections to it. Suspending or untrusting the partner, or loading a CRL that revokes the fleet passport it was trusted with, closes all its connections and also removes its secret from the relay. Other trusted routers offered the same service keep working.
 
-> **What it does not cover:** this reduces the attack surface, it does not make a service immune. The relay itself has a public address and sees connection metadata, though not the content. A compromised device in an allowed zone can still attack the shared service, so keep the application updated and its own sign-in enabled. A service that is also exposed through port forwarding or a public host stays scannable there. Federation is beta and awaits a field trial between two physical routers. See Router federation and Remote LAN access.
+> **What it does not cover:** this reduces the attack surface, it does not make a service immune. The relay itself has a public address and sees connection metadata, though not the content. A compromised device in an allowed zone can still attack the shared service, so keep the application updated and its own sign-in enabled. A service that is also exposed through port forwarding or a public host stays scannable there. In version `0.1.86`, federation needs 802.1Q VLAN mode on both routers; flat mode is supported from the next release. Federation is beta and awaits a field trial between two physical routers. See Router federation and Remote LAN access.
 
 ---
 

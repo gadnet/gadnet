@@ -11,6 +11,10 @@ bump, accumulate user-visible changes under `[Unreleased]`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Router federation in flat mode: a zone is now its address range, so a partner's service is open only to the zones you chose, and only a device outside the admin and isolation zones can be shared
+
 ## [0.1.86] - 2026-12-31
 
 Router federation, WordPress monitoring and the update path are hardened, Alpine packages now arrive with a release, and an access code registers a router for updates.

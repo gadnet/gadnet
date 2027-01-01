@@ -202,17 +202,38 @@ GADNET pozwala udostępnić dysk NAS, wewnętrzny panel, kamerę lub własną ap
 
 | Sposób | Kto się łączy | Jak |
 |---|---|---|
-| **Zdalny dostęp do LAN** | domownicy ze sparowaną przeglądarką `GADNET Browser` | jedno wskazane urządzenie i jeden port TCP na zgodę, odblokowanie kluczem dostępu (passkey), bez dostępu do całej podsieci |
-| **Federacja routerów** | urządzenia za innym routerem GADNET, ze stref dopuszczonych przez jego administratora | usługi HTTP/HTTPS, WebSocket, TCP, UDP lub TURN, oferowane osobno każdemu zaufanemu routerowi |
+| **Zdalny dostęp do LAN** | domownicy ze sparowaną przeglądarką `GADNET Browser` | jedno wskazane urządzenie i jeden port TCP na zgodę (aplikacje w telefonie wybrane przez administratora mogą dostać do 7 dodatkowych portów tego urządzenia), odblokowanie kluczem dostępu (passkey), bez dostępu do całej podsieci |
+| **Federacja routerów** | urządzenia za innymi zaufanymi routerami GADNET, ze stref, które administrator partnera dopuścił na swoim routerze | usługi HTTP/HTTPS, WebSocket, TCP, UDP lub TURN; ten sam lokalny adres można udostępnić niezależnie wielu zaufanym routerom — każdy dostaje własną podpisaną ofertę, osobny sekret przekaźnika i własne zasady dostępu |
+
+#### Przykład: firma udostępnia klientom CRM lub intranet
+
+CRM działa na serwerze w biurze firmy i nie ma publicznego adresu. Firma oraz jej klienci A i B mają routery GADNET.
+
+1. Administratorzy sprawdzają nawzajem swoje routery, odczytując odciski kluczy, na przykład przez telefon.
+2. Administrator firmy przypisuje usługę do adresu IP serwera CRM, dodaje ją do zasad klienta A i klienta B, a potem wysyła każdemu osobną podpisaną ofertę.
+3. Administrator każdego klienta wczytuje ofertę, zatwierdza nazwę i wybiera, które z jego stref mogą korzystać z CRM, na przykład `trusted`.
+4. Pracownik klienta A otwiera adres podobny do `https://0123456789ab.crm.firma.lan` i loguje się do CRM jak zwykle. Przedrostek pochodzi z klucza routera firmy. Inne urządzenia w firmie pozostają niedostępne.
+5. Po zakończeniu współpracy z klientem A firma zawiesza jego router. Klient A od razu traci dostęp, a klient B pracuje dalej.
+
+Każdy router pilnuje swojej strony:
+
+- **Router firmy** decyduje, który partner może korzystać z której usługi. Nie zna sieci klienta: widzi router partnera, a nie jego strefy i urządzenia.
+- **Router klienta** decyduje, kto po stronie klienta może korzystać z usługi, i przepuszcza tylko strefy wybrane przez swojego administratora. Urządzenie pozostaje w strefie przypisanej przez administratora i samo się nie przełączy, a ruch z ręcznie wpisanego adresu jest odrzucany.
+
+Tak samo działa intranet, portal z dokumentacją lub system zamówień.
+
+#### Przykład: domowy dysk NAS na wyjeździe
+
+Administrator wskazuje dysk NAS, jego port HTTPS i osobę, która może go otworzyć. Ta osoba jeden raz, w domu, paruje `GADNET Browser` i przygotowuje zdalny dostęp. Później, na przykład w hotelu, potwierdza się kluczem dostępu i otwiera NAS. Kamery, drukarka i panel routera pozostają niedostępne.
 
 **Dlaczego to ważne:** narzędzia do automatycznych ataków, takie jak [ARTEX](https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign), masowe skanery i botnety zaczynają od znalezienia czegoś dostępnego z sieci: subdomeny, otwartego portu albo strony logowania ze znaną luką. Serwis udostępniony wyłącznie w ten sposób nie daje im takiego punktu zaczepienia:
 
 - **Brak otwartego portu WAN i publicznego wpisu DNS dla serwisu.** Router sam nawiązuje połączenie *wychodzące* do przekaźnika, a router partnera publikuje nazwę tylko w swoim lokalnym DNS.
-- **Najpierw tożsamość, potem aplikacja.** Routery w federacji potwierdzają sobie tożsamość podpisami Ed25519 + ML-DSA-65, a domownicy używają klucza dostępu i certyfikatu klienta. Wcześniej do serwisu nie trafia żaden ruch.
-- **Jeden serwis, a nie cała sieć.** Samo zaufanie do routera niczego nie otwiera. Każdy serwis oferuje się osobno, a stref `admin` i `isolation` nie można udostępnić.
-- **Szybkie odcięcie.** Zawieszenie partnera, wycofanie oferty lub wczytanie listy odwołań zamyka otwarte połączenia.
+- **Najpierw tożsamość, potem aplikacja.** Routery w federacji potwierdzają sobie tożsamość podpisami Ed25519 + ML-DSA-65, a domownicy używają klucza dostępu (passkey) razem z kluczem sparowanej aplikacji. Wcześniej do serwisu nie trafia żaden ruch.
+- **Jeden serwis, a nie cała sieć.** Samo zaufanie do routera niczego nie otwiera. Każdy serwis udostępnia się osobno wybranym partnerom na ich własnych zasadach, a stref `admin` i `isolation` nie można udostępnić.
+- **Odcięcie jednego partnera bez wpływu na pozostałych.** Usunięcie usługi z zasad jednego partnera zamyka jego połączenia z tą usługą. Zawieszenie partnera, cofnięcie zaufania albo wczytanie listy CRL, która unieważnia paszport flotowy, z którym został zaufany, zamyka wszystkie jego połączenia i usuwa też jego sekret z przekaźnika. Pozostałe zaufane routery korzystające z tej samej usługi działają dalej.
 
-> **Czego to nie zapewnia:** takie udostępnianie zmniejsza powierzchnię ataku, ale nie daje pełnej odporności. Sam przekaźnik ma publiczny adres i widzi metadane połączeń, choć nie ich treść. Przejęte urządzenie w dopuszczonej strefie nadal może zaatakować serwis, dlatego aplikację trzeba aktualizować i zostawić w niej włączone logowanie. Serwis wystawiony dodatkowo przez przekierowanie portu lub publiczny serwer nadal można tam skanować. Federacja jest w wersji beta i czeka na próbę między dwoma fizycznymi routerami. Zobacz federację routerów i zdalny dostęp do LAN.
+> **Czego to nie zapewnia:** takie udostępnianie zmniejsza powierzchnię ataku, ale nie daje pełnej odporności. Sam przekaźnik ma publiczny adres i widzi metadane połączeń, choć nie ich treść. Przejęte urządzenie w dopuszczonej strefie nadal może zaatakować serwis, dlatego aplikację trzeba aktualizować i zostawić w niej włączone logowanie. Serwis wystawiony dodatkowo przez przekierowanie portu lub publiczny serwer nadal można tam skanować. W wersji `0.1.86` federacja wymaga trybu VLAN 802.1Q na obu routerach; tryb płaski jest obsługiwany od następnego wydania. Federacja jest w wersji beta i czeka na próbę między dwoma fizycznymi routerami. Zobacz federację routerów i zdalny dostęp do LAN.
 
 ---
 

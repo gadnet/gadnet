@@ -159,7 +159,9 @@ def vlan_mode() -> bool:
 def zones() -> dict[str, dict[str, Any]]:
     try:
         from ..zones.manager import zone_bridge_name, zone_manager
+        from ..zones.models import NetworkTopology
 
+        flat = getattr(zone_manager, "_topology", None) == NetworkTopology.FLAT_NETWORK
         out: dict[str, dict[str, Any]] = {}
         for zone_id, zone in zone_manager.zones.items():
             out[zone_id] = {
@@ -172,6 +174,14 @@ def zones() -> dict[str, dict[str, Any]]:
                 "gateway": getattr(zone, "default_gateway", None),
                 "dhcp_range_start": getattr(zone, "dhcp_range_start", None),
                 "dhcp_range_end": getattr(zone, "dhcp_range_end", None),
+                "flat_range": (
+                    (
+                        getattr(zone, "flat_mode_ip_start", None),
+                        getattr(zone, "flat_mode_ip_end", None),
+                    )
+                    if flat
+                    else None
+                ),
             }
         return out
     except Exception:  # noqa: BLE001

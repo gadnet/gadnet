@@ -122,23 +122,35 @@ def usable_zones() -> list[dict[str, str]]:
     ]
 
 
+def zone_networks(
+    zone: dict[str, Any],
+) -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
+    try:
+        if zone.get("flat_range") is None:
+            subnet = zone.get("subnet")
+            return [ipaddress.ip_network(str(subnet), strict=False)] if subnet else []
+        first, last = (ipaddress.IPv4Address(str(a)) for a in zone["flat_range"])
+        return list(ipaddress.summarize_address_range(first, last))
+    except ValueError:
+        return []
+
+
 def _target_zone_info(host: str) -> tuple[str | None, dict[str, Any] | None]:
     address = ipaddress.ip_address(host)
     for zid, zone in _zones().items():
-        subnet = zone.get("subnet")
-        if not subnet:
-            continue
-        try:
-            if address in ipaddress.ip_network(str(subnet), strict=False):
-                return zid, zone
-        except ValueError:
-            continue
+        if any(address in net for net in zone_networks(zone)):
+            return zid, zone
     return None, None
 
 
-def target_zone(host: str) -> str | None:
-    zid, _zone = _target_zone_info(host)
-    return zid
+def _in_any_subnet(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    for zone in _zones().values():
+        try:
+            if address in ipaddress.ip_network(str(zone.get("subnet")), strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
 
 
 def _router_addresses() -> set[str]:
@@ -237,7 +249,7 @@ def check_received_relay(relay: P.OfferRelay | dict[str, Any] | None) -> None:
         or address.is_link_local
         or address.is_unspecified
         or address.is_multicast
-        or target_zone(str(address)) is not None
+        or _in_any_subnet(address)
         or _in_service_subnet(address)
     ):
         raise S.FederationError("offer_relay_invalid")

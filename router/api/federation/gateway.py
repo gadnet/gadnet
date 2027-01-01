@@ -93,13 +93,8 @@ def _zone_subnets(zone_ids: list[str]) -> tuple[str, ...]:
     zones = T._zones()
     out = []
     for zid in zone_ids:
-        subnet = (zones.get(zid) or {}).get("subnet")
-        if zid == "isolation" or not subnet:
-            continue
-        try:
-            out.append(str(ipaddress.ip_network(str(subnet), strict=False)))
-        except ValueError:
-            continue
+        if zid != "isolation":
+            out.extend(str(net) for net in T.zone_networks(zones.get(zid) or {}))
     return tuple(sorted(set(out)))
 
 
@@ -118,7 +113,7 @@ def _zone_gateways(zone_ids: list[str]) -> tuple[tuple[str, str], ...]:
         except (ValueError, StopIteration):
             continue
         if net.version == 4 and gateway in net:
-            out.add((str(net), str(gateway)))
+            out.update((str(own), str(gateway)) for own in T.zone_networks(zone))
     return tuple(sorted(out))
 
 
