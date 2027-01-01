@@ -23,6 +23,17 @@
 [Dokumentacja](#dokumentacja) ·
 [Licencja](#licencja)
 
+<br><br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/home-hub-green-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/screenshots/home-hub-green-light.png">
+  <img src="docs/images/screenshots/home-hub-green-dark.png" alt="GADNET Home Hub z żywym kameleonem stanu" width="92%">
+</picture>
+
+<br>
+<sub><em>Pulpit Home Hub automatycznie dopasowuje się do jasnego lub ciemnego motywu GitHub. Zrzuty ekranu prezentują syntetyczne dane demonstracyjne (angielska wersja interfejsu).</em></sub>
+
 </div>
 
 ---
@@ -97,12 +108,38 @@ Każde nieznane urządzenie, które połączy się z siecią, trafia najpierw do
 
 W **trybie płaskim (flat)** wszystkie strefy współdzielą podsieć `192.168.1.0/24` na mostku `br-lan`, lecz mają osobne zakresy adresów IP, włączoną izolację klientów na punkcie dostępowym Wi-Fi oraz ścisłe powiązanie adresu MAC z przydzielonym adresem IP. W **trybie VLAN 802.1Q** każda strefa otrzymuje własną podsieć `/24` i oddzielny mostek przeznaczony do pracy z przełącznikiem zarządzanym.
 
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/network-map.png" alt="Interaktywna mapa sieci ze strefami i podłączonymi urządzeniami">
+      <br><sub><strong>Mapa sieci</strong> — interaktywna topologia pogrupowana według stref Zero Trust</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/zones.png" alt="Menedżer stref z podsieciami VLAN i macierzą dostępu">
+      <br><sub><strong>Menedżer stref</strong> — podsieci VLAN, QoS i macierz dostępu między strefami</sub>
+    </td>
+  </tr>
+</table>
+
 ### 2. Identyfikacja urządzeń, ochrona przed spoofingiem i warstwa DNS
 
 - **Wieloaspektowa identyfikacja urządzeń:** w trybie płaskim GADNET **nie** polega wyłącznie na samym adresie MAC. Ruch każdego urządzenia jest powiązany z parą `(adres MAC, przydzielony adres IP)` (`MAC_IP_PINNING`), a urządzenia objęte kwarantanną są dodatkowo natychmiast blokowane na podstawie adresu MAC (`GADNET_ISOLATION`). Pasywne **rozpoznawanie sygnatur DHCP (fingerprinting, RFC 2132 opcje 55/60)** (`ISOLATION_FINGERPRINT_ENABLED` oraz `NETMAP_BLOCK_FOLLOW_FINGERPRINT`) wykrywa sytuacje, w których urządzenie zmienia lub losuje adres MAC, aby obejść izolację albo regułę blokady, i automatycznie ponownie nakłada te ograniczenia. Sama sygnatura DHCP nigdy nie nadaje jednak uprawnień dostępu, ponieważ można ją podrobić — w takim przypadku router może co najwyżej zaproponować administratorowi połączenie nowego adresu MAC z istniejącym urządzeniem. Urządzenia zarządzane i uwierzytelniane można dodatkowo powiązać z **certyfikatami klienta (mTLS)** oraz **sygnaturami zachowania i ruchu TLS (JA3/JA4)**.
 - **Ochrona przed ręcznym ustawieniem adresu IP (spoofingiem):** pakiety pochodzące z adresu IP, który nie został przydzielony przez serwer DHCP routera (na przykład gdy użytkownik wpisze adres ręcznie w ustawieniach urządzenia), są natychmiast odrzucane przez firewall. Zdarzenie trafia do dziennika audytu jako `ip_spoof` i wywołuje alert dla administratora.
 - **Wymuszona warstwa filtrowania DNS:** ruch na porcie 53 kierowany do zewnętrznych resolverów jest przechwytywany i obsługiwany przez lokalny serwer DNS routera (`dnsmasq` → `Unbound`). Publiczne serwery DoH, DoT i DoQ, które mogłyby posłużyć do ominięcia polityk filtrowania, są blokowane zarówno po adresach IP, jak i po nazwach hostów — domyślnie obejmuje to także mechanizm automatycznego włączania DoH w przeglądarce Firefox (domena testowa `use-application-dns.net`) oraz usługę iCloud Private Relay.
 - **Szyfrowany DNS:** zapytania wychodzące do internetu są wysyłane przez szyfrowane serwery nadrzędne DNS-over-TLS (DoT), a dodatkowo router może udostępniać lokalne nasłuchiwacze DoH i DoQ dla urządzeń w sieci.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/dns-filter.png" alt="Filtrowanie domen ze statystykami zapytań i udziałem blokad">
+      <br><sub><strong>Filtrowanie domen</strong> — statystyki DNS, listy blokad oraz reguły DoH/DoT/DoQ</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/connection-rules.png" alt="Reguły połączeń między urządzeniami w sieci lokalnej">
+      <br><sub><strong>Reguły połączeń</strong> — jawne wyjątki, blokady i logowanie ruchu między urządzeniami LAN</sub>
+    </td>
+  </tr>
+</table>
 
 ### 3. Dwuetapowe pierwsze uruchomienie i logowanie bez hasła
 
@@ -116,12 +153,48 @@ W **trybie płaskim (flat)** wszystkie strefy współdzielą podsieć `192.168.1
 - **Tarcza antyfraudowa bankowości:** po skonfigurowaniu domen banków oraz wskazanych komunikatorów lub aplikacji zdalnego dostępu router blokuje te aplikacje na danym urządzeniu w momencie wykrycia połączenia ze stroną banku (co może przerwać trwające połączenie w komunikatorze) i wysyła alert, jeśli powiadomienia są włączone. Sparowana aplikacja Android `GADNET Browser` (wyłącznie po wyrażeniu świadomej zgody) przekazuje dodatkowo informację o tym, czy trwa połączenie telefoniczne, ale nigdy nie przesyła numeru telefonu. *Ograniczenia:* funkcja nie obejmuje ruchu po danych komórkowych poza przekaźnikiem, nieznanych lub nieskonfigurowanych aplikacji oraz nie weryfikuje autentyczności głosu rozmówcy.
 - **Smart home, drukowanie i kamery:** kontrolowany **reflektor mDNS** między strefami oraz **proxy drukowania IPP** pozwalają wykrywać urządzenia i drukować z jednej strefy na drukarce w innej bez znoszenia izolacji całej sieci. Osobny moduł służy do kontrolowanego udostępniania kamer IP.
 
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/home-hub-zones.png" alt="Tablica stref w Home Hub porządkująca urządzenia domowe">
+      <br><sub><strong>Dom i Strefy</strong> — czytelny podział urządzeń według stref i właścicieli</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/browser-install.png" alt="Panel parowania przeglądarki GADNET Browser z kodem QR i odciskiem CA">
+      <br><sub><strong>GADNET Browser</strong> — parowanie kodem QR z weryfikacją odcisku Root CA</sub>
+    </td>
+  </tr>
+</table>
+
 ### 5. Monitorowanie, gotowość postkwantowa i federacja
 
 - **Wielowarstwowa detekcja zagrożeń i audyt:** system łączy reguły deterministyczne, wykrywanie komunikacji C2 w DNS (beaconing), nienadzorowany model uczenia maszynowego `IsolationForest` (który uczy się normalnego zachowania urządzeń i wykrywa anomalie), obserwację odcisków TLS JA3/JA4 oraz nazw SNI, widok kierunków ruchu (Traffic Destinations) oparty na mechanizmie `conntrack`, a także dziennik audytu zabezpieczony łańcuchem skrótów (hash-chain).
 - **Wewnętrzne PKI i automatyczne wydawanie certyfikatów:** router prowadzi własne Root CA i Intermediate CA, obsługuje sprawdzanie odwołań (CRL/OCSP), udostępnia serwer **EST zgodny z RFC 7030** (`:8447`) oraz wspiera wstępne rejestrowanie certyfikatów przez **SCEP**.
 - **Kryptografia postkwantowa (PQC):** hybrydowy protokół TLS 1.3 (`X25519MLKEM768` / `SecP256r1MLKEM768`) chroni obsługiwane połączenia z usługami routera, a podpisy **`SLH-DSA-128s`** zabezpieczają manifesty aktualizacji OTA. *Ograniczenie:* połączenia z bankami i zewnętrznymi stronami internetowymi nadal negocjują TLS bezpośrednio między przeglądarką użytkownika a serwerem docelowym.
 - **Federacja routerów i dostęp zdalny:** zaufane routery GADNET potwierdzają swoją tożsamość za pomocą hybrydowych kluczy **Ed25519 + ML-DSA-65** (paszporty flotowe dla członków i gości oraz bieżące listy odwołań CRL). Mogą też udostępniać sobie wybrane usługi HTTP, HTTPS, WebSocket, TCP, UDP i TURN przez przekaźnik — w tym poprzez proxy Split-TLS dla hostów WWW — bez otwierania portów na interfejsie WAN. Opcjonalna usługa **`browser-relay`** daje sparowanej przeglądarce `GADNET Browser` zdalny dostęp do wybranych usług lokalnych (połączenie jest szyfrowane end-to-end w TLS 1.3 i przypięte do Root CA routera, natomiast sam przekaźnik nadal przetwarza metadane: tożsamość certyfikatu urządzenia, adres IP, stan kanału i rozmiary ramek). Opcjonalny agent **`wp-agent`** pozwala monitorować zdalne instalacje WordPress przez połączenie mTLS i przekaźnik.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/anomaly-detection.png" alt="Detekcja anomalii ML IsolationForest i aktywne alerty">
+      <br><sub><strong>Detekcja anomalii</strong> — alerty regułowe i nienadzorowany model ML <code>IsolationForest</code></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/pqc-status.png" alt="Status kryptografii postkwantowej z hybrydowymi handshake TLS 1.3 ML-KEM">
+      <br><sub><strong>Status PQC</strong> — bieżąca telemetria hybrydowego TLS 1.3 (<code>X25519MLKEM768</code>)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/federation.png" alt="Mapa połączeń federacji routerów między zaufanymi partnerami">
+      <br><sub><strong>Federacja routerów</strong> — paszporty flotowe i prywatne współdzielone usługi</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/traffic-destinations.png" alt="Kierunki ruchu z podsumowaniem wolumenu danych">
+      <br><sub><strong>Kierunki ruchu</strong> — statystyki wysłanych i pobranych danych z <code>conntrack</code></sub>
+    </td>
+  </tr>
+</table>
 
 ### 6. Prywatne serwisy bez publicznego adresu
 
@@ -273,6 +346,73 @@ bash dev/scripts/validate-source-tree.sh
 Panel dostępny pod adresem **`https://admin.gadnet.lan`** zawiera prowadzący użytkownika pulpit **Home Hub** (widok domyślny) oraz tryb **ekspercki** podzielony na sześć rozwijanych sekcji nawigacji. Interfejs jest dostępny po polsku i angielsku, oferuje motyw **ciemny** (domyślny) i **jasny**, a także wybór gęstości układu (`comfortable`, `compact`, `dense`). Na ekranach komputerowych pasek boczny można zwinąć do paska ikon, natomiast poniżej szerokości `768 px` otwiera się on jako menu wysuwane. Aplikacja PWA udostępnia stronę awaryjną na wypadek braku połączenia, lecz nie pozwala administrować routerem offline.
 
 Szczegóły logowania opisują poradniki: klucze dostępu administratora (passkeys) oraz instalacja certyfikatu klienta.
+
+### Żywy wskaźnik stanu: Kameleon
+
+W pulpicie **Home Hub** kameleon na bieżąco odzwierciedla stan routera — zmienia kolor razem z kropką statusu i od razu wyjaśnia powód prostym językiem:
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/home-hub-green-dark.png" alt="Zielony kameleon w stanie Wszystko w porządku z opisem kolorów">
+      <br><sub><strong>Zielony — Wszystko w porządku</strong> · Sieć działa prawidłowo, brak spraw do decyzji</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/home-hub-turquoise.png" alt="Turkusowy kameleon w stanie Nowe powiadomienie">
+      <br><sub><strong>Turkusowy — Nowe powiadomienie</strong> · Informacja warta uwagi</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/home-hub-amber.png" alt="Żółty kameleon w stanie Wymaga uwagi">
+      <br><sub><strong>Żółty — Wymaga uwagi</strong> · Urządzenia lub prośby czekające na zatwierdzenie</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/home-hub-red.png" alt="Czerwony kameleon w stanie Zagrożenie lub awaria">
+      <br><sub><strong>Czerwony — Zagrożenie lub awaria</strong> · Problem z zaporą lub łączem z podpowiedzią naprawy</sub>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><strong>Więcej zrzutów ekranu: Ustawienia centralne, porty sieciowe, urządzenia i PKI</strong></summary>
+
+<br>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/settings-general.png" alt="Ustawienia ogólne z sekcjami System Power i Maintenance and health">
+      <br><sub><strong>Ustawienia — Ogólne</strong> · Bezpieczne zasilanie, watchdog, backupy i zdrowie systemu</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/settings-security.png" alt="Ustawienia bezpieczeństwa z dostępem SSH wyłącznie na klucze">
+      <br><sub><strong>Ustawienia — Bezpieczeństwo</strong> · Dostęp SSH tylko na klucze, odcisk hosta i limity</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/settings-geoblock.png" alt="Zakładka Geo-blocking z regułami krajów i licznikami pakietów">
+      <br><sub><strong>Ustawienia — Blokada krajów</strong> · Kierunkowe blokowanie i liczniki firewalla</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/network-ports.png" alt="Widok portów sieciowych z fizycznym schematem gniazd">
+      <br><sub><strong>Porty sieciowe</strong> · Role portów Ethernet, konfiguracja WAN i przełączniki</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/devices.png" alt="Lista urządzeń ze strefami i filtrami statusu">
+      <br><sub><strong>Urządzenia</strong> · Inwentarz, właściciele, powiązania MAC/IP i kwarantanna</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/certificates.png" alt="Zarządzanie certyfikatami Root CA i Intermediate CA">
+      <br><sub><strong>Certyfikaty (PKI)</strong> · Wewnętrzne Root/Intermediate CA i monitoring ważności</sub>
+    </td>
+  </tr>
+</table>
+
+</details>
 
 ### Nawigacja (6 sekcji)
 

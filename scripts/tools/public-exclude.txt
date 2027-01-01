@@ -12,6 +12,7 @@ audit-reports
 # table that scripts/cve_autoheal.py reads
 docs
 !docs/faq
+!docs/images/screenshots
 !docs/runbooks
 !docs/security/vendor-exceptions.md
 tests/policy/test_voice_surface_crosswalk.py

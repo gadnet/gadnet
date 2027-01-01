@@ -23,6 +23,17 @@
 [Documentation](#documentation) ·
 [License](#license)
 
+<br><br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/home-hub-green-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/screenshots/home-hub-green-light.png">
+  <img src="docs/images/screenshots/home-hub-green-dark.png" alt="GADNET Home Hub with live status chameleon" width="92%">
+</picture>
+
+<br>
+<sub><em>GADNET Home Hub adapts to your GitHub light or dark theme automatically. All screenshots use synthetic demo data.</em></sub>
+
 </div>
 
 ---
@@ -97,12 +108,38 @@ Every unknown device lands in **`isolation`** with no internet or LAN access unt
 
 In **flat mode**, all zones share the `192.168.1.0/24` subnet on `br-lan` with distinct IP address ranges, Wi-Fi AP client isolation, and `(MAC, leased IP)` enforcement. In **802.1Q VLAN mode**, each zone receives its own `/24` subnet and dedicated bridge for use with a managed switch.
 
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/network-map.png" alt="Interactive Network Map showing zones and connected devices">
+      <br><sub><strong>Network Map</strong> — interactive topology grouped by Zero Trust zone</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/zones.png" alt="Zone Manager displaying VLAN subnets and access matrix">
+      <br><sub><strong>Zone Manager</strong> — VLAN subnets, QoS, and inter-zone access matrix</sub>
+    </td>
+  </tr>
+</table>
+
 ### 2. Device Identification, Anti-Spoofing & DNS Policy Layer
 
 - **Multi-signal device identity:** GADNET does **not** rely solely on MAC addresses. Traffic is bound to `(MAC, leased IP)` pairs (`MAC_IP_PINNING`), and isolated devices are blocked immediately by MAC (`GADNET_ISOLATION`). Passive **DHCP fingerprinting** (RFC 2132 Options 55/60, `ISOLATION_FINGERPRINT_ENABLED` and `NETMAP_BLOCK_FOLLOW_FINGERPRINT`) detects devices that randomize or change their MAC address to evade quarantine or block rules and re-applies those restrictions automatically — while never granting access on a fingerprint alone (because fingerprints can be forged; instead, the router can propose merging the new MAC for administrator approval). Managed and authenticated devices can additionally be bound with **client certificates (mTLS)** and **behavioral/TLS (JA3/JA4) fingerprints**.
 - **Anti-spoofing enforcement:** Packets from an IP address that was not leased by the router (for example, an address entered manually on a device) are immediately dropped by the firewall, logged as an `ip_spoof` audit event, and sent as an alert to the administrator.
 - **Forced DNS policy layer:** Traffic on port 53 to external resolvers is redirected to the router's DNS layer (`dnsmasq` → `Unbound`). Public DoH/DoT/DoQ bypass resolvers are rejected by IP and hostname (including Firefox's automatic DoH canary domain `use-application-dns.net` and iCloud Private Relay by default).
 - **Encrypted DNS:** Upstream resolution uses DNS-over-TLS (DoT); local DoH and DoQ listeners are also supported.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/dns-filter.png" alt="Domain Filtering dashboard with query statistics and block rate">
+      <br><sub><strong>Domain Filtering</strong> — DNS query analytics, blocklists, and DoH/DoT/DoQ rules</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/connection-rules.png" alt="Connection Rules controlling device-to-device LAN access">
+      <br><sub><strong>Connection Rules</strong> — explicit per-device LAN allowances, blocks, and logging</sub>
+    </td>
+  </tr>
+</table>
 
 ### 3. Two-Stage First Boot & Passwordless Admin
 
@@ -116,12 +153,48 @@ In **flat mode**, all zones share the `192.168.1.0/24` subnet on `br-lan` with d
 - **Anti-scam banking shield:** When configured with bank domains and target communicator or remote-access apps, the router blocks those apps on that device upon detecting a connection to a bank site (which can interrupt an active communicator call) and sends alerts if notifications are enabled. Paired Android `GADNET Browser` (with opt-in consent) also reports cellular call state (never the phone number). *Scope limit:* it does not cover mobile data outside the relay, unconfigured apps, or voice authenticity verification.
 - **Smart-home, printing & cameras:** Controlled cross-zone **mDNS reflection** and an **IPP print proxy** allow discovery and printing across isolated zones without flattening the network, alongside dedicated camera management.
 
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/home-hub-zones.png" alt="Home Hub Kanban board organizing household devices by security zone">
+      <br><sub><strong>Home &amp; Zones</strong> — drag-free zone board with household owners and approval status</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/browser-install.png" alt="GADNET Browser QR installation sheet with CA fingerprint">
+      <br><sub><strong>GADNET Browser</strong> — QR pairing with Root CA fingerprint verification</sub>
+    </td>
+  </tr>
+</table>
+
 ### 5. Monitoring, Post-Quantum Readiness & Federation
 
 - **Layered detection & auditing:** Combines deterministic rules, C2 DNS beacon detection, unsupervised ML `IsolationForest` behavioral anomaly detection (learns normal patterns), TLS JA3/JA4 & SNI observation, conntrack Traffic Destinations, and a tamper-evident hash-chained audit trail.
 - **Internal PKI & enrollment:** Root/Intermediate CA, CRL/OCSP checks, **RFC 7030 EST** enrollment server (`:8447`), and initial **SCEP** enrollment.
 - **Post-quantum cryptography posture:** Hybrid TLS 1.3 (`X25519MLKEM768` / `SecP256r1MLKEM768`) protects supported connections to router listeners, and **`SLH-DSA-128s`** verifies OTA update manifests. *Scope limit:* connections to external banks and websites still negotiate TLS directly between the browser and the remote server.
 - **Router Federation & remote services:** Trusted GADNET routers verify one another with hybrid **Ed25519 + ML-DSA-65** keys (member/guest fleet passports + live CRL) and share selected HTTP/HTTPS/WebSocket/TCP/UDP/TURN services through a relay — including a Split-TLS web host proxy — without opening WAN ports. Optional **`browser-relay`** lets paired `GADNET Browser` reach selected LAN services remotely (end-to-end TLS 1.3 pinned to the router Root CA; the relay still processes device certificate identity, IP address, channel state, and frame sizes). Optional **`wp-agent`** monitors remote WordPress hosts over mTLS/relay.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/anomaly-detection.png" alt="Anomaly Detection view with ML IsolationForest status and active alerts">
+      <br><sub><strong>Anomaly Detection</strong> — rule-based and unsupervised ML <code>IsolationForest</code> alerts</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/pqc-status.png" alt="Post-Quantum Cryptography status showing hybrid TLS 1.3 ML-KEM handshakes">
+      <br><sub><strong>PQC Status</strong> — live hybrid TLS 1.3 (<code>X25519MLKEM768</code>) telemetry</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/federation.png" alt="Router Federation connection map between trusted routers">
+      <br><sub><strong>Router Federation</strong> — fleet passports and private shared services</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/traffic-destinations.png" alt="Traffic Destinations view showing per-device bandwidth totals">
+      <br><sub><strong>Traffic Destinations</strong> — conntrack upload/download totals per device</sub>
+    </td>
+  </tr>
+</table>
 
 ### 6. Private Services Without a Public Address
 
@@ -273,6 +346,73 @@ bash dev/scripts/validate-source-tree.sh
 The panel at **`https://admin.gadnet.lan`** offers a guided **Home Hub** (default dashboard) and an **Expert** mode across six collapsible navigation sections, with English and Polish translations, **dark** (default) and **light** themes, and configurable density (`comfortable`, `compact`, `dense`). On desktop the sidebar collapses to an icon rail; below `768 px` it opens as a mobile drawer. The PWA includes an offline fallback, which does not provide live router administration without connectivity.
 
 See administrator passkeys and certificate installation.
+
+### Live Status Mascot: The Chameleon
+
+In **Home Hub**, the chameleon mirrors real-time router state at a glance — changing color alongside the status dot and explaining exactly why in plain language:
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/home-hub-green-dark.png" alt="Green chameleon showing All is well state and color explanation">
+      <br><sub><strong>Green — All is well</strong> · Everything healthy, no pending decisions</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/home-hub-turquoise.png" alt="Turquoise chameleon showing New notification state">
+      <br><sub><strong>Turquoise — New notification</strong> · Informational event worth knowing about</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/home-hub-amber.png" alt="Amber chameleon showing Needs attention state">
+      <br><sub><strong>Amber — Needs attention</strong> · Devices or requests awaiting approval</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/home-hub-red.png" alt="Red chameleon showing Threat or failure state">
+      <br><sub><strong>Red — Threat or failure</strong> · Firewall or connectivity issue with guided fix</sub>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><strong>More Screenshots: Central Settings, Network Ports, Devices &amp; PKI</strong></summary>
+
+<br>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/settings-general.png" alt="Settings General tab with System Power and Maintenance health checks">
+      <br><sub><strong>Settings — General</strong> · Safe power control, watchdog, backups &amp; health</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/settings-security.png" alt="Settings Security tab with key-only SSH access">
+      <br><sub><strong>Settings — Security</strong> · Key-only SSH access, host fingerprint &amp; limits</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/settings-geoblock.png" alt="Settings Geo-blocking tab with country rules and drop counters">
+      <br><sub><strong>Settings — Geo-blocking</strong> · Directional country blocking &amp; firewall counters</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/network-ports.png" alt="Network Ports view with physical port chassis diagram">
+      <br><sub><strong>Network Ports</strong> · Physical Ethernet roles, WAN config &amp; managed switches</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/devices.png" alt="Devices inventory table with zone badges and status filters">
+      <br><sub><strong>Devices</strong> · Inventory, owners, MAC/IP pinning &amp; quick quarantine</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screenshots/certificates.png" alt="Certificate Management view showing Root and Intermediate CA status">
+      <br><sub><strong>Certificates (PKI)</strong> · Internal Root/Intermediate CA &amp; expiration monitoring</sub>
+    </td>
+  </tr>
+</table>
+
+</details>
 
 ### Navigation (6 Sections)
 

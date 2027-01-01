@@ -6674,7 +6674,7 @@
         [/(^|\.)(akamaitechnologies\.com|akamaiedge\.net|akamaized\.net|cloudflare\.com|fastly\.net|fastlylb\.net)$/, ''],
     ];
 
-    function serviceName(item) {
+    function destinationServiceName(item) {
         const domain = String(item.domain || '').toLowerCase().replace(/\.$/, '');
         if (!domain || domain === item.ip) return '';
         const known = SERVICE_NAMES.find(([re]) => re.test(domain));
@@ -6689,7 +6689,7 @@
         let unnamed = 0;
         for (const item of state.trafficDestinations?.items || []) {
             if (item.class && item.class !== 'internet') continue;
-            const name = serviceName(item);
+            const name = destinationServiceName(item);
             if (name) names.add(name);
             else unnamed += 1;
         }
