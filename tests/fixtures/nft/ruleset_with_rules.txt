@@ -1,0 +1,419 @@
+table inet gadnet {
+	set G_PUSH_V4 {
+		type ipv4_addr
+		flags interval
+		auto-merge
+	}
+
+	set G_PUSH_V6 {
+		type ipv6_addr
+		flags interval
+		auto-merge
+	}
+
+	set G_OSALLOW_V4 {
+		type ipv4_addr
+		flags interval
+		auto-merge
+	}
+
+	set G_OSALLOW_V6 {
+		type ipv6_addr
+		flags interval
+		auto-merge
+	}
+
+	set G_TRIG_V4 {
+		type ipv4_addr
+		flags interval
+		auto-merge
+	}
+
+	set G_TRIG_V6 {
+		type ipv6_addr
+		flags interval
+		auto-merge
+	}
+
+	set G_SETUP_PIN {
+		type ipv4_addr
+		flags timeout
+	}
+
+	chain G_IPSEC_INPUT {
+	}
+
+	chain G_IPSEC_GUARD {
+	}
+
+	chain G_IPSEC_FORWARD {
+	}
+
+	chain G_IPSEC_OUTPUT {
+	}
+
+	chain G_IPSEC_NAT {
+	}
+
+	chain G_WGS_INPUT {
+	}
+
+	chain G_WGS_FORWARD {
+	}
+
+	chain G_WGS_NAT {
+	}
+
+	chain GADNET_HAIRPIN_DNAT {
+	}
+
+	chain GADNET_HAIRPIN_SNAT {
+	}
+
+	chain G_FED_PREROUTING {
+	}
+
+	chain G_FED_INPUT {
+	}
+
+	chain GADNET_PORTSCAN {
+	}
+
+	chain GADNET_DNS_GUARD {
+	}
+
+	chain MAC_IP_PINNING_INPUT {
+	}
+
+	chain ADMIN_BRIDGE_MACS_INPUT {
+	}
+
+	chain GADNET_FW_INPUT {
+	}
+
+	chain GADNET_SETUP_AP_INPUT {
+	}
+
+	chain GADNET_ENC_DNS {
+	}
+
+	chain PRINTER_LISTEN {
+	}
+
+	chain MDNS_INPUT {
+	}
+
+	chain GADNET_EST_LISTEN {
+	}
+
+	chain GADNET_WP_AGENT_LISTEN {
+	}
+
+	chain GADNET_ZONE_INPUT_DISPATCH {
+	}
+
+	chain GADNET_ZONES_INPUT {
+	}
+
+	chain GADNET_BASE_INPUT {
+		iifname "lo" counter packets 800 bytes 64000 accept
+	}
+
+	chain MAC_IP_PINNING {
+	}
+
+	chain ADMIN_BRIDGE_MACS {
+	}
+
+	chain GADNET_TLS_FP {
+	}
+
+	chain GADNET_GEOBLOCK {
+	}
+
+	chain GADNET_THREAT_IP {
+	}
+
+	chain GADNET_P2P_BLOCK {
+	}
+
+	chain GADNET_COND_DISPATCH {
+	}
+
+	chain GADNET_ISOLATION {
+	}
+
+	chain GADNET_BROWSER_ONLY {
+	}
+
+	chain PUSH_EGRESS {
+	}
+
+	chain PRINTER_PINHOLE {
+	}
+
+	chain CAMERA_PINHOLE {
+	}
+
+	chain MDNS_FILTER {
+	}
+
+	chain GADNET_FW_FORWARD {
+	}
+
+	chain GADNET_FW_FORWARD_EARLY {
+	}
+
+	chain GADNET_SETUP_AP_FORWARD {
+	}
+
+	chain GADNET_XBRIDGE_V6 {
+	}
+
+	chain GADNET_IPV6_CE {
+	}
+
+	chain GADNET_IPV6_CE_DNS {
+	}
+
+	chain IPV6_ZONE_BLOCK {
+	}
+
+	chain GADNET_ZONE_DISPATCH {
+		iifname "br-trusted" counter packets 120 bytes 98000 jump ZONE_TRUSTED
+		iifname "br-iot" counter packets 7 bytes 840 jump ZONE_IOT
+	}
+
+	chain GADNET_ZONES_FORWARD {
+	}
+
+	chain GADNET_FW_FORWARD_POST {
+	}
+
+	chain GADNET_BASE_FORWARD {
+		ct state established,related counter packets 5000 bytes 6000000 accept
+		counter packets 9 bytes 540 jump LOG_FORWARD_DROP
+	}
+
+	chain GADNET_BASE_FORWARD_PRE {
+	}
+
+	chain GADNET_ZONES_FORWARD_LATE {
+	}
+
+	chain GADNET_SETUP_AP_FORWARD_LATE {
+	}
+
+	chain GADNET_BASE_OUTPUT {
+	}
+
+	chain GADNET_MSS_CLAMP {
+	}
+
+	chain G_WG_MARK {
+	}
+
+	chain G_WG_FORWARD {
+	}
+
+	chain G_WG_OUTPUT {
+	}
+
+	chain G_WG_NAT {
+	}
+
+	chain DDOS_PROTECT {
+	}
+
+	chain UNZONED_SRC {
+	}
+
+	chain LOG_DROP {
+	}
+
+	chain LOG_FORWARD_DROP {
+		limit rate 5/minute burst 5 packets log prefix "FORWARD_DROP: "
+		counter packets 9 bytes 540 drop
+	}
+
+	chain GADNET_ADMIN_HTTPS {
+	}
+
+	chain GADNET_DNS_DNAT {
+		iifname "br-lan" udp dport 53 counter packets 40 bytes 2800 dnat ip to 192.168.8.1:5335
+	}
+
+	chain GADNET_SETUP_AP_PREROUTING {
+	}
+
+	chain GADNET_CAPTIVE_DNAT {
+	}
+
+	chain GADNET_ZONES_PREROUTING {
+	}
+
+	chain GADNET_PREROUTING {
+	}
+
+	chain GADNET_SETUP_AP_OUTPUT {
+	}
+
+	chain GADNET_OUTPUT {
+	}
+
+	chain GADNET_SETUP_AP_POSTROUTING {
+	}
+
+	chain GADNET_ZONE_MASQ {
+		oifname "eth0" counter packets 55 bytes 4400 masquerade comment "ZONE_MASQ"
+	}
+
+	chain GADNET_ZONES_POSTROUTING {
+	}
+
+	chain GADNET_POSTROUTING {
+	}
+
+	chain input {
+		type filter hook input priority filter; policy drop;
+		jump GADNET_DNS_GUARD
+		jump G_IPSEC_INPUT
+		jump G_WGS_INPUT
+		jump GADNET_PORTSCAN
+		jump GADNET_IPV6_CE
+		jump MAC_IP_PINNING_INPUT
+		jump ADMIN_BRIDGE_MACS_INPUT
+		jump G_FED_INPUT
+		jump PRINTER_LISTEN
+		jump MDNS_INPUT
+		jump GADNET_EST_LISTEN
+		jump GADNET_WP_AGENT_LISTEN
+		jump GADNET_FW_INPUT
+		jump GADNET_SETUP_AP_INPUT
+		jump GADNET_ENC_DNS
+		jump GADNET_ZONE_INPUT_DISPATCH
+		jump GADNET_ZONES_INPUT
+		jump GADNET_BASE_INPUT
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		jump G_IPSEC_GUARD
+		jump G_WGS_FORWARD
+		jump GADNET_PORTSCAN
+		jump GADNET_IPV6_CE
+		jump MAC_IP_PINNING
+		jump ADMIN_BRIDGE_MACS
+		jump IPV6_ZONE_BLOCK
+		jump GADNET_FW_FORWARD_EARLY
+		jump GADNET_TLS_FP
+		jump GADNET_GEOBLOCK
+		jump GADNET_THREAT_IP
+		jump GADNET_P2P_BLOCK
+		jump GADNET_COND_DISPATCH
+		jump GADNET_ISOLATION
+		jump GADNET_BROWSER_ONLY
+		jump PUSH_EGRESS
+		jump PRINTER_PINHOLE
+		jump CAMERA_PINHOLE
+		jump MDNS_FILTER
+		jump G_IPSEC_FORWARD
+		jump GADNET_BASE_FORWARD_PRE
+		jump GADNET_FW_FORWARD
+		jump GADNET_SETUP_AP_FORWARD
+		jump GADNET_XBRIDGE_V6
+		jump GADNET_ZONE_DISPATCH
+		jump GADNET_ZONES_FORWARD
+		jump GADNET_BASE_FORWARD
+		jump GADNET_FW_FORWARD_POST
+		jump GADNET_ZONES_FORWARD_LATE
+		jump GADNET_SETUP_AP_FORWARD_LATE
+		jump LOG_FORWARD_DROP
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+		jump G_IPSEC_OUTPUT
+		jump G_WG_OUTPUT
+		jump GADNET_BASE_OUTPUT
+	}
+
+	chain prerouting {
+		type nat hook prerouting priority dstnat; policy accept;
+		jump GADNET_ADMIN_HTTPS
+		jump GADNET_DNS_DNAT
+		jump GADNET_ZONES_PREROUTING
+		jump GADNET_SETUP_AP_PREROUTING
+		jump GADNET_IPV6_CE_DNS
+		jump G_FED_PREROUTING
+		jump GADNET_CAPTIVE_DNAT
+		jump GADNET_PREROUTING
+	}
+
+	chain nat_output {
+		type nat hook output priority dstnat; policy accept;
+		jump GADNET_SETUP_AP_OUTPUT
+		jump GADNET_OUTPUT
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		jump G_IPSEC_NAT
+		jump G_WGS_NAT
+		jump G_WG_NAT
+		jump GADNET_SETUP_AP_POSTROUTING
+		jump GADNET_ZONE_MASQ
+		jump GADNET_ZONES_POSTROUTING
+		jump GADNET_POSTROUTING
+	}
+
+	chain mangle_forward {
+		type filter hook forward priority mangle; policy accept;
+		jump G_WG_FORWARD
+		jump GADNET_MSS_CLAMP
+	}
+
+	chain wg_prerouting {
+		type filter hook prerouting priority mangle; policy accept;
+		jump G_WG_MARK
+	}
+
+	chain dhcp_source {
+		type filter hook prerouting priority raw; policy accept;
+		iifname "br-*" ip saddr != 0.0.0.0 ip daddr 255.255.255.255 udp sport 68 udp dport 67 counter packets 0 bytes 0 ip saddr set 0.0.0.0
+	}
+
+	chain ZONE_TRUSTED {
+		oifname "eth0" counter packets 100 bytes 90000 accept comment "ZONE_ALLOW_trusted:wan"
+	}
+
+	chain ZONE_IOT {
+		ip daddr 192.168.10.0/24 counter packets 3 bytes 180 drop comment "ZONE_BLOCK_iot:trusted"
+	}
+}
+table bridge gadnet_br {
+	chain GADNET_ARP_PIN {
+	}
+
+	chain GADNET_BR_BASE {
+	}
+
+	chain br_forward {
+		type filter hook forward priority filter; policy accept;
+		jump GADNET_ARP_PIN
+		jump GADNET_BR_BASE
+	}
+}
+table arp gadnet_arp {
+	chain GADNET_ARP_PIN {
+	}
+
+	chain GADNET_ARP_BASE {
+	}
+
+	chain arp_input {
+		type filter hook input priority filter; policy accept;
+		jump GADNET_ARP_PIN
+		jump GADNET_ARP_BASE
+	}
+}

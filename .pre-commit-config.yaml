@@ -1,0 +1,219 @@
+repos:
+  - repo: https://github.com/psf/black
+    rev: 26.1.0
+    hooks:
+      - id: black
+        language_version: python3.13
+        args: [--line-length=100, --target-version=py313]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.2
+    hooks:
+      - id: ruff
+        args: [--fix, --exit-non-zero-on-fix, --show-fixes]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.19.1
+    hooks:
+      - id: mypy
+        additional_dependencies:
+          - types-redis==4.7.0.20260101
+          - types-requests==2.32.0.20260101
+          - types-Pillow==12.1.0.20260101
+        args: [--strict, --ignore-missing-imports]
+        files: ^router/api/
+
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.9.3
+    hooks:
+      - id: bandit
+        args: [-r, router/api/, -f, json, -o, artifacts/bandit-report.json, --severity-level, medium]
+        files: ^router/api/
+
+  - repo: https://github.com/gitguardian/ggshield
+    rev: v1.32.1
+    hooks:
+      - id: ggshield
+        language: python
+        stages: [commit, push]
+
+  - repo: https://github.com/pypa/pip-audit
+    rev: v2.7.3
+    hooks:
+      - id: pip-audit
+        args:
+          - --requirement=requirements.txt
+          - --requirement=requirements-dev.txt
+          - --disable-pip
+          - --strict
+        files: ^(requirements.*\.txt|config/pyproject\.toml)$
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: mixed-line-ending
+        args: [--fix=lf]
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: debug-statements
+      - id: check-docstring-first
+      - id: requirements-txt-fixer
+        files: requirements.*\.txt$
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.10.0.1
+    hooks:
+      - id: shellcheck
+
+  - repo: https://github.com/pycqa/pydocstyle
+    rev: 6.3.0
+    hooks:
+      - id: pydocstyle
+        args: [--convention=google, --add-ignore=D100,D101,D102,D103,D104,D105]
+        files: ^router/api/
+
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v3.31.0
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
+      - id: commitizen-branch
+        stages: [push]
+
+  - repo: local
+    hooks:
+      - id: prevent-config-circular-import
+        name: Prevent Circular Config Imports
+        entry: python scripts/hooks/check_config_imports.py
+        language: system
+        files: ^router/api/.*\.py$
+        pass_filenames: true
+
+      - id: gadnet-security-check
+        name: gadnet.pl Security Pattern Check
+        entry: bash scripts/hooks/check_security_todo.sh
+        language: system
+        pass_filenames: false
+
+      - id: fastapi-route-validation
+        name: FastAPI Route Security Validation
+        entry: python scripts/hooks/validate_fastapi_routes.py
+        language: system
+        files: ^router/api/.*\.py$
+        require_serial: true
+
+      - id: redis-key-pattern-check
+        name: Redis Key Pattern Validation
+        entry: python scripts/hooks/check_redis_key_pattern.py
+        language: system
+        files: ^router/api/.*\.py$
+
+      - id: check-apkbuild-placeholder
+        name: APKBUILD placeholder guard
+        entry: python scripts/hooks/check_apkbuild_placeholder.py
+        language: system
+        files: ^image/build-lib/.+/APKBUILD$
+
+      - id: env-var-security
+        name: Environment Variable Security Check
+        entry: bash -c 'if grep -r "os\.environ\[.*\]" router/api/; then echo "Direct os.environ access detected - use config module instead"; exit 1; fi'
+        language: system
+        files: ^router/api/.*\.py$
+
+      - id: db-migration-check
+        name: Database Migration Validation
+        entry: python scripts/hooks/validate_db_migrations.py
+        language: system
+        files: ^router/api/.*migration.*\.py$
+        require_serial: true
+
+      - id: sbom-freshness
+        name: SBOM Freshness Check
+        entry: python scripts/sbom_freshness.py
+        language: system
+        pass_filenames: false
+        files: ^(requirements\.txt|scripts/package-lock\.json|config/package-requirements\.conf|image/build-lib/alpine-packages\.sh)$
+        stages: [commit, push]
+
+      - id: lint-router-admin-gate
+        name: Audit — admin router-level gate (AP-P0-001/012)
+        entry: python scripts/audit/lint_router_admin_gate.py
+        language: system
+        pass_filenames: false
+        files: ^router/api/admin/routes/.*\.py$
+
+      - id: lint-csrf-coverage
+        name: Audit — CSRF Depends coverage (AP-P1-018)
+        entry: python scripts/audit/lint_csrf_coverage.py
+        language: system
+        pass_filenames: false
+        files: ^router/api/admin/.*\.py$
+
+      - id: lint-no-raw-error-dict
+        name: Audit — no raw error dict returns (AP-P1-017)
+        entry: python scripts/audit/lint_no_raw_error_dict.py
+        language: system
+        pass_filenames: false
+        files: ^router/api/admin/.*\.py$
+
+      - id: reject-crlf-in-initd
+        name: Reject CRLF in router/system/init.d/*
+        entry: bash scripts/hooks/reject_crlf_in_initd.sh
+        language: system
+        files: ^router/system/init\.d/
+
+      - id: pytest-coverage
+        name: pytest with coverage gate (>=30%)
+        entry: pytest --cov-fail-under=30 -q
+        language: system
+        pass_filenames: false
+        stages: [push]
+        always_run: true
+
+      - id: sbom-release-gate
+        name: SBOM completeness check (release-mode)
+        entry: python scripts/sbom_freshness.py --release-mode
+        language: system
+        pass_filenames: false
+        stages: [push]
+        always_run: true
+
+      - id: vendor-exception-revisit
+        name: Audit — vendor-exception revisit-by dates fresh
+        entry: python scripts/hooks/vendor-exception-revisit.py
+        language: system
+        pass_filenames: false
+        files: ^(CLAUDE\.md|image/build-lib/alpine-packages\.sh)$
+        always_run: false
+
+      - id: validate-mypy-types-pin
+        name: Audit — mypy types-* pins match requirements-dev.txt
+        entry: python scripts/hooks/validate-mypy-types-pin.py
+        language: system
+        pass_filenames: false
+        files: ^(\.pre-commit-config\.yaml|requirements(-dev)?\.txt)$
+        always_run: false
+
+      - id: ensure-artifacts-dir
+        name: Ensure artifacts/ directory exists
+        entry: python -c "import pathlib; pathlib.Path('artifacts').mkdir(exist_ok=True)"
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [commit, push]
+
+default_install_hook_types: [pre-commit, pre-push, commit-msg]
+default_stages: [commit, push]
+
+minimum_pre_commit_version: '3.0.0'

@@ -1,0 +1,955 @@
+#!/sbin/openrc-run
+
+name="Alpine Overlay Verification"
+description="Verify LBU overlay loaded before starting GADNET services"
+
+rc_start_timeout=180
+
+depend() {
+    need localmount mount-boot-media
+    before gadnet-initd-sync load-bridge-modules first-boot first-boot-stage2
+
+    provide overlay-loaded
+
+    keyword -shutdown
+}
+
+: ${OVERLAY_CRITICAL_FILES:="/etc/gadnet/config.env /etc/init.d/gadnet /etc/redis.conf /etc/runlevels/boot/overlay-check /etc/runlevels/boot/mount-boot-media"}
+: ${OVERLAY_CHECK_MODE:="recovery"}
+: ${OVERLAY_CHECK_TIMEOUT:=30}
+: ${OVERLAY_CHECK_IO_TIMEOUT_SEC:=30}
+: ${OVERLAY_CHECK_EXTRACT_TIMEOUT_SEC:=120}
+
+_oc_bounded() {
+    _ocb_t="$1"; shift
+    if command -v timeout >/dev/null 2>&1; then
+        timeout --kill-after=10 "$_ocb_t" "$@"
+    else
+        "$@"
+    fi
+}
+
+_oc_verify_targz() {
+    [ -f "$1" ] || return 1
+    _oc_bounded "$OVERLAY_CHECK_IO_TIMEOUT_SEC" gzip -t "$1" 2>/dev/null || return 1
+    _oc_bounded "$OVERLAY_CHECK_IO_TIMEOUT_SEC" tar -tzf "$1" >/dev/null 2>&1 || return 1
+    _oc_record_verified "$1"
+    return 0
+}
+
+_oc_record_verified() {
+    local _f _sz _mt
+    _f="$1"
+    _sz="$(stat -c %s "$_f" 2>/dev/null)" || return 0
+    _mt="$(stat -c %Y "$_f" 2>/dev/null)" || return 0
+    mkdir -p /run/gadnet 2>/dev/null || return 0
+    printf '%s %s %s\n' "$_f" "$_sz" "$_mt" >> /run/gadnet/overlay-verified 2>/dev/null || true
+}
+
+if [ -r /opt/gadnet/scripts/lib/openrc-logging.sh ]; then
+    . /opt/gadnet/scripts/lib/openrc-logging.sh
+else
+    log_info()  { logger -t overlay-check -p info    -- "$*"; einfo "$*"; }
+    log_warn()  { logger -t overlay-check -p warning -- "$*"; ewarn "$*"; }
+    log_error() { logger -t overlay-check -p err     -- "$*"; eerror "$*"; }
+fi
+
+if [ -r /opt/gadnet/scripts/lib/fat-atomic.sh ]; then
+    # shellcheck source=/dev/null
+    . /opt/gadnet/scripts/lib/fat-atomic.sh
+else
+    fat_sync() { sync 2>/dev/null || true; }
+    fat_verify_targz() {
+        [ -f "$1" ] || return 1
+        _oc_bounded "$OVERLAY_CHECK_IO_TIMEOUT_SEC" gzip -t "$1" 2>/dev/null && \
+            _oc_bounded "$OVERLAY_CHECK_IO_TIMEOUT_SEC" tar -tzf "$1" >/dev/null 2>&1
+    }
+    fat_atomic_install() {
+        _tmp="${2}.tmp.$$"
+        cp "$1" "$_tmp" 2>/dev/null || { rm -f "$_tmp" 2>/dev/null; return 1; }
+        sync 2>/dev/null || true
+        _s=$(stat -c%s "$1" 2>/dev/null || echo 0)
+        _d=$(stat -c%s "$_tmp" 2>/dev/null || echo 0)
+        [ "$_s" != "0" ] && [ "$_s" = "$_d" ] || { rm -f "$_tmp" 2>/dev/null; return 1; }
+        mv -f "$_tmp" "$2" 2>/dev/null || { rm -f "$_tmp" 2>/dev/null; return 1; }
+        sync 2>/dev/null || true
+    }
+fi
+
+: "${FAT_BOOT_MOUNT:=/media/mmcblk0p1}"
+if [ -r /opt/gadnet/scripts/lib/fat-rw-window.sh ]; then
+    # shellcheck source=/dev/null
+    . /opt/gadnet/scripts/lib/fat-rw-window.sh
+else
+    fat_rw_begin() {
+        mountpoint -q "$FAT_BOOT_MOUNT" 2>/dev/null || return 1
+        mount -o remount,rw,noatime "$FAT_BOOT_MOUNT" 2>/dev/null
+    }
+    fat_rw_end() { sync 2>/dev/null || true; mount -o remount,ro,noatime "$FAT_BOOT_MOUNT" 2>/dev/null || true; }
+fi
+
+sync_logs_to_sd() {
+    local mount_point="/media/mmcblk0p1"
+    local sd_logs="$mount_point/.gadnet-logs"
+
+    if ! mountpoint -q "$mount_point" 2>/dev/null; then
+        mkdir -p "$mount_point" 2>/dev/null || true
+        if ! _oc_bounded "$OVERLAY_CHECK_IO_TIMEOUT_SEC" mount -t vfat -o ro,noatime,uid=0,gid=0,fmask=0177,dmask=0077 /dev/mmcblk0p1 "$mount_point" 2>/dev/null; then
+            logger -t sync-logs "WARNING: Cannot mount $mount_point - logs not saved to SD"
+            return 1
+        fi
+        logger -t sync-logs "Mounted $mount_point (ro) for log sync"
+    fi
+
+    fat_rw_begin || { log_warn "sync_logs_to_sd: could not open rw window"; return 1; }
+
+    if ! mkdir -p "$sd_logs" 2>/dev/null; then
+        fat_rw_end
+        return 1
+    fi
+
+    if [ -d "/var/log/gadnet" ]; then
+        _oc_bounded 60 cp -r /var/log/gadnet/. "$sd_logs/" 2>/dev/null || true
+    fi
+
+    if [ -d "/var/lib/gadnet/logs" ]; then
+        mkdir -p "$sd_logs/service" 2>/dev/null || true
+        _oc_bounded 60 cp -r /var/lib/gadnet/logs/. "$sd_logs/service/" 2>/dev/null || true
+    fi
+
+    if [ -f /var/log/messages ]; then
+        _oc_bounded 60 cp /var/log/messages "$sd_logs/messages" 2>/dev/null || true
+    fi
+
+    fat_rw_end
+    return 0
+}
+
+fix_service_crlf() {
+    local fixed=0
+
+    for f in /etc/init.d/*; do
+        case "$f" in
+            *.md) continue ;;
+        esac
+        [ -f "$f" ] || continue
+        if grep -q $'\r' "$f" 2>/dev/null; then
+            tr -d '\r' < "$f" > "${f}.tmp" && mv "${f}.tmp" "$f"
+            chmod +x "$f"
+            fixed=$((fixed + 1))
+            log_warn "Fixed CRLF in init.d/$(basename $f)"
+        fi
+    done
+
+    if [ $fixed -gt 0 ]; then
+        log_warn "Fixed $fixed service files with CRLF line endings"
+        log_info "CRLF fix completed - services should now start correctly"
+    fi
+
+    return 0
+}
+
+_OC_ENV_SIG_ENFORCE="${OVERLAY_SIG_ENFORCE:-}"
+_OC_ENV_PUBKEY_PATH="${LBU_APKOVL_PUBKEY_BOOT_PATH:-}"
+: "${LBU_APKOVL_SIG_SUFFIX:=.slhdsa.sig}"
+: "${LBU_APKOVL_PUBKEY_BOOT_PATH:=/media/mmcblk0p1/gadnet/apkovl-pubkey.slhdsa.pem}"
+: "${OVERLAY_SIG_ENFORCE:=warn}"
+
+_oc_conf_value() {
+    [ -r /etc/gadnet/system.conf ] || return 0
+    sed -n "s/^export $1=\"\([^\"]*\)\".*/\1/p" /etc/gadnet/system.conf 2>/dev/null | head -n 1
+}
+_oc_load_sig_conf() {
+    local _v
+    if [ -z "$_OC_ENV_SIG_ENFORCE" ]; then
+        _v="$(_oc_conf_value OVERLAY_SIG_ENFORCE)"
+        case "$_v" in
+            warn|strict) OVERLAY_SIG_ENFORCE="$_v" ;;
+            '') : ;;
+            *) log_warn "OVERLAY_SIG_ENFORCE='$_v' in system.conf is not warn|strict - using warn"
+               OVERLAY_SIG_ENFORCE=warn ;;
+        esac
+    fi
+    if [ -z "$_OC_ENV_PUBKEY_PATH" ]; then
+        _v="$(_oc_conf_value LBU_APKOVL_PUBKEY_BOOT_PATH)"
+        [ -n "$_v" ] && LBU_APKOVL_PUBKEY_BOOT_PATH="$_v"
+    fi
+    return 0
+}
+
+device_was_provisioned() {
+    ls /media/*/.gadnet-provisioned >/dev/null 2>&1
+}
+
+apkovl_has_completion_flag() {
+    _oc_bounded "$OVERLAY_CHECK_IO_TIMEOUT_SEC" tar tzf "$1" 2>/dev/null | \
+        grep -q '^etc/gadnet/\.first-boot-completed$'
+}
+
+_oc_pick_rollback_source() {
+    local live="$1" dir cand
+    dir="$(dirname "$live")/.lbu-backup"
+    for cand in "$dir/backup.apkovl.tar.gz.1" "$dir/backup.apkovl.tar.gz.2" \
+                "$dir/backup.apkovl.tar.gz"; do
+        [ -f "$cand" ] || continue
+        if _oc_bounded 60 cmp -s "$cand" "$live"; then
+            log_warn "rollback: $cand is identical to the live overlay - not a rollback target" >&2
+            continue
+        fi
+        _oc_verify_targz "$cand" || continue
+        if device_was_provisioned && ! apkovl_has_completion_flag "$cand"; then
+            log_warn "rollback: skipping pre-provision generation $cand" >&2
+            continue
+        fi
+        printf '%s\n' "$cand"
+        return 0
+    done
+    return 1
+}
+
+heal_live_overlay_on_fat() {
+    local hostname overlay prev backup_dir src promoted
+    hostname="$(hostname 2>/dev/null || echo unknown)"
+    overlay="$(ls -t /media/*/${hostname}.apkovl.tar.gz 2>/dev/null | head -n1)"
+
+    if [ -z "$overlay" ] || [ ! -f "$overlay" ]; then
+        return 0
+    fi
+
+    if _oc_verify_targz "$overlay"; then
+        return 0
+    fi
+
+    log_error "apkovl integrity: LIVE overlay is corrupt ($overlay) — attempting self-heal"
+    touch /run/gadnet-apkovl-corrupt 2>/dev/null || true
+
+    prev="${overlay}.prev"
+    backup_dir="$(dirname "$overlay")/.lbu-backup"
+    promoted=""
+    for src in \
+        "$prev" \
+        "$backup_dir/backup.apkovl.tar.gz" \
+        "$backup_dir/$(basename "$overlay")" \
+        "$backup_dir/backup.apkovl.tar.gz.1"
+    do
+        if [ -f "$src" ] && _oc_verify_targz "$src"; then
+            if device_was_provisioned && ! apkovl_has_completion_flag "$src"; then
+                log_warn "apkovl integrity: skipping pre-provision backup $src (lacks .first-boot-completed) — refusing to reset a provisioned device to onboarding"
+                continue
+            fi
+            if fat_atomic_install "$src" "$overlay"; then
+                log_warn "apkovl integrity: promoted valid overlay over corrupt live copy ($src -> $overlay)"
+                promoted="$src"
+                if [ -f "${src}${LBU_APKOVL_SIG_SUFFIX}" ]; then
+                    fat_atomic_install "${src}${LBU_APKOVL_SIG_SUFFIX}" \
+                        "${overlay}${LBU_APKOVL_SIG_SUFFIX}" 2>/dev/null || true
+                elif [ -f "${overlay}${LBU_APKOVL_SIG_SUFFIX}" ]; then
+                    rm -f "${overlay}${LBU_APKOVL_SIG_SUFFIX}" 2>/dev/null || true
+                    fat_sync
+                fi
+                touch /run/gadnet-apkovl-healed 2>/dev/null || true
+                break
+            fi
+        fi
+    done
+
+    if [ -z "$promoted" ]; then
+        log_error "apkovl integrity: no valid overlay source found to heal $overlay"
+        return 1
+    fi
+    return 0
+}
+
+verify_apkovl_signature() {
+    local hostname
+    hostname="$(hostname 2>/dev/null || echo unknown)"
+
+    local overlay
+    overlay="$(ls -t /media/*/${hostname}.apkovl.tar.gz 2>/dev/null | head -n1)"
+    if [ -z "$overlay" ] || [ ! -f "$overlay" ]; then
+        log_warn "apkovl SLH-DSA: live overlay not located for hostname=$hostname; skipping verification"
+        touch /run/gadnet-apkovl-unverified 2>/dev/null || true
+        return 0
+    fi
+    local sig="${overlay}${LBU_APKOVL_SIG_SUFFIX}"
+
+    if ! command -v openssl >/dev/null 2>&1; then
+        log_error "apkovl SLH-DSA: openssl missing — cannot verify $overlay"
+        touch /run/gadnet-apkovl-unverified 2>/dev/null || true
+        return 0
+    fi
+
+    if [ ! -f "$LBU_APKOVL_PUBKEY_BOOT_PATH" ]; then
+        log_warn "apkovl SLH-DSA: verifier pubkey absent at $LBU_APKOVL_PUBKEY_BOOT_PATH (first-boot transition window?)"
+        touch /run/gadnet-apkovl-unverified 2>/dev/null || true
+        return 0
+    fi
+
+    if [ ! -f "$sig" ]; then
+        if [ "$OVERLAY_SIG_ENFORCE" = "strict" ]; then
+            log_error "apkovl SLH-DSA: signature sidecar MISSING ($sig) — OVERLAY_SIG_ENFORCE=strict; refusing boot"
+            touch /run/gadnet-apkovl-unsigned 2>/dev/null || true
+            return 1
+        fi
+        log_warn "apkovl SLH-DSA: signature sidecar absent ($sig); booting in unsigned mode"
+        touch /run/gadnet-apkovl-unsigned 2>/dev/null || true
+        return 0
+    fi
+
+    if _oc_bounded 60 openssl pkeyutl -verify -pubin \
+            -inkey "$LBU_APKOVL_PUBKEY_BOOT_PATH" \
+            -rawin -in "$overlay" \
+            -sigfile "$sig" >/dev/null 2>&1; then
+        log_info "apkovl SLH-DSA: signature verified ($overlay)"
+        touch /run/gadnet-apkovl-signed-ok 2>/dev/null || true
+        return 0
+    fi
+
+    local backup_dir="$(dirname "$overlay")/.lbu-backup"
+    local backup_overlay="$backup_dir/backup.apkovl.tar.gz"
+    local backup_sig="${backup_overlay}${LBU_APKOVL_SIG_SUFFIX}"
+    if [ ! -f "$backup_overlay" ]; then
+        backup_overlay="$backup_dir/$(basename "$overlay")"
+        backup_sig="${backup_overlay}${LBU_APKOVL_SIG_SUFFIX}"
+    fi
+
+    if [ -f "$backup_overlay" ] && [ -f "$backup_sig" ]; then
+        if _oc_bounded 60 openssl pkeyutl -verify -pubin \
+                -inkey "$LBU_APKOVL_PUBKEY_BOOT_PATH" \
+                -rawin -in "$backup_overlay" \
+                -sigfile "$backup_sig" >/dev/null 2>&1; then
+            log_warn "apkovl SLH-DSA: live signature failed; backup signature verified ($backup_overlay) — verifier key is good, so the LIVE overlay is the file that drifted"
+            log_warn "  Likely a commit that bypassed lbu-commit-wrapper.sh (no sidecar refresh). Re-sign with: /usr/local/sbin/lbu-commit-wrapper.sh commit -d"
+            touch /run/gadnet-apkovl-backup-signed-ok 2>/dev/null || true
+        else
+            log_warn "apkovl SLH-DSA: backup signature also failed ($backup_overlay) — suspect the verifier key, not the overlay"
+        fi
+    fi
+
+    if [ "$OVERLAY_SIG_ENFORCE" = "strict" ]; then
+        log_error "apkovl SLH-DSA: signature MISMATCH for $overlay — OVERLAY_SIG_ENFORCE=strict; refusing boot"
+        touch /run/gadnet-apkovl-sig-invalid 2>/dev/null || true
+        return 1
+    fi
+    log_error "apkovl SLH-DSA: signature mismatch for $overlay (OVERLAY_SIG_ENFORCE=warn — boot continues, manual review required)"
+    touch /run/gadnet-apkovl-sig-invalid 2>/dev/null || true
+    return 0
+}
+
+_oc_mark_degraded() {
+    printf 'reason=%s\n' "$1" > /run/gadnet-overlay-degraded 2>/dev/null || true
+    echo "overlay-check: DEGRADED reason=$1" > /dev/kmsg 2>/dev/null || true
+    [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+        /opt/gadnet/scripts/lib/boot-breadcrumb.sh overlay-degraded 2>/dev/null || true
+}
+
+# Main verification function
+start() {
+    rm -f /run/gadnet-overlay-degraded 2>/dev/null || true
+    rm -f /run/gadnet/overlay-verified 2>/dev/null || true
+    _oc_load_sig_conf
+
+    local boot_log="/var/log/gadnet/boot-sequence.log"
+    mkdir -p "$(dirname "$boot_log")" 2>/dev/null || true
+    echo "========================================" >> "$boot_log"
+    echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] OVERLAY-CHECK SERVICE STARTED" >> "$boot_log"
+    echo "Verifying Alpine LBU overlay loaded correctly" >> "$boot_log"
+    echo "========================================" >> "$boot_log"
+
+    log_info "Checking service files for CRLF line endings..."
+    fix_service_crlf
+    echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] CRLF check completed" >> "$boot_log"
+
+    sync_logs_to_sd
+    echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] Early log sync completed" >> "$boot_log"
+
+    local boot_attempts_file="/var/lib/gadnet/.boot-attempts"
+    local max_boot_attempts=3
+    local stage1_completed="/etc/gadnet/.stage1-completed"
+    local stage2_completed="/etc/gadnet/.first-boot-completed"
+
+    if [ -f "$stage1_completed" ] && [ ! -f "$stage2_completed" ]; then
+        local current_attempts=0
+        if [ -f "$boot_attempts_file" ]; then
+            current_attempts=$(cat "$boot_attempts_file" 2>/dev/null || echo "0")
+        fi
+
+        current_attempts=$((current_attempts + 1))
+        echo "$current_attempts" > "$boot_attempts_file"
+
+        log_warn "Boot attempt #$current_attempts after Stage 1 completion"
+        echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] WARNING: Boot attempt #$current_attempts (Stage 1 completed but Stage 2 not run)" >> "$boot_log"
+
+        if [ "$current_attempts" -ge "$max_boot_attempts" ]; then
+            log_error "BOOT LOOP DETECTED: $current_attempts failed boot attempts"
+            echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] CRITICAL: Boot loop detected - $current_attempts attempts" >> "$boot_log"
+            echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] System did not restart properly between Stage 1 and Stage 2" >> "$boot_log"
+            echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] Entering recovery mode" >> "$boot_log"
+
+            touch /run/gadnet-boot-loop-detected
+            echo "$current_attempts" > /run/gadnet-boot-loop-count
+
+            OVERLAY_CHECK_MODE="recovery"
+            log_warn "Switching to recovery mode due to boot loop"
+        fi
+    elif [ -f "$stage2_completed" ]; then
+        if [ -f "$boot_attempts_file" ]; then
+            log_info "Stage 2 completed successfully - resetting boot attempt counter"
+            rm -f "$boot_attempts_file"
+            echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] Boot attempt counter reset (successful completion)" >> "$boot_log"
+        fi
+    fi
+
+    local stage1_script="/opt/gadnet/scripts/deployment/first-boot/first-boot-stage1.sh"
+    if [ ! -f "/etc/gadnet/.stage1-completed" ] && [ ! -f "/etc/gadnet/.first-boot-completed" ] && [ -f "$stage1_script" ]; then
+        log_info "First boot detected - Stage 1 not yet completed"
+        log_info "Allowing boot to continue for Stage 1 execution"
+        touch /run/overlay-check-first-boot
+        echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] FIRST BOOT: Stage 1 script exists, allowing boot" >> "$boot_log"
+
+        if [ ! -L "/etc/runlevels/boot/first-boot" ] && [ -x "/etc/init.d/first-boot" ] \
+                && ! pgrep -f '(^|[/[:space:]])first-boot-stage1\.sh($|[[:space:]])' >/dev/null 2>&1; then
+            log_error "CRITICAL: /etc/runlevels/boot/first-boot symlink is missing"
+            log_error "  Stage 1 cannot auto-start on this boot. Re-adding to boot runlevel for next reboot."
+            echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] CRITICAL: first-boot runlevel symlink missing — self-healing" >> "$boot_log"
+            if rc-update add first-boot boot 2>>"$boot_log"; then
+                log_warn "  Restored /etc/runlevels/boot/first-boot — reboot required for Stage 1 to run."
+                touch /run/gadnet-first-boot-symlink-recovered
+            else
+                log_error "  rc-update add first-boot boot FAILED — manual recovery required."
+                log_error "  Run: rc-update add first-boot boot && reboot"
+            fi
+        fi
+
+        sync_logs_to_sd
+        ebegin "First boot detected - skipping overlay check"
+        eend 0
+        return 0
+    fi
+
+    [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+        /opt/gadnet/scripts/lib/boot-breadcrumb.sh overlay-check 2>/dev/null || true
+
+    _oc_fatwin=0
+    fat_rw_begin 2>/dev/null && _oc_fatwin=1
+    _fb_attempts_file="/media/mmcblk0p1/.gadnet-logs/.full-boot-attempts"
+    _fb_recovered_sentinel="/media/mmcblk0p1/.gadnet-logs/.full-boot-recovered"
+    _fb_ext4_attempts="/var/lib/gadnet/.full-boot-attempts"
+    _fb_ext4_sentinel="/var/lib/gadnet/.full-boot-recovered"
+    : "${BOOT_ATTEMPT_RECOVERY_THRESHOLD:=3}"
+    : "${BOOT_ATTEMPT_ROLLBACK_THRESHOLD:=5}"
+    : "${BOOT_ATTEMPT_ROLLBACK_ENABLED:=true}"
+
+    _oc_overlay_is_suspect() {
+        [ "$BOOT_ATTEMPT_ROLLBACK_ENABLED" = "true" ] || return 1
+        [ -r /etc/gadnet/network-interfaces.conf ] || return 0
+        _oc_status=$(sed -n "s/^IFACE_DETECT_STATUS='\([A-Za-z0-9+-]*\)'\$/\1/p" /etc/gadnet/network-interfaces.conf | head -n 1)
+        _oc_topo=$(sed -n "s/^IFACE_TOPOLOGY='\([A-Za-z0-9+-]*\)'\$/\1/p" /etc/gadnet/network-interfaces.conf | head -n 1)
+        case "$_oc_topo" in
+            none|wifi-only|lan-only) : ;;
+            *)
+                [ "$_oc_status" = "ok" ] && return 0
+                ;;
+        esac
+        if [ -f /var/lib/gadnet/.full-boot-recovered ]; then
+            return 0
+        fi
+        _oc_live="$(ls -t /media/*/"$(hostname 2>/dev/null || echo unknown)".apkovl.tar.gz 2>/dev/null | head -n1)"
+        if [ -n "$_oc_live" ] && [ -f /var/lib/gadnet/.last-good-boot ] && \
+           [ "$_oc_live" -nt /var/lib/gadnet/.last-good-boot ]; then
+            return 0
+        fi
+        return 1
+    }
+
+    mkdir -p /var/lib/gadnet 2>/dev/null || true
+    _fb_ext4=0
+    [ -f "$_fb_ext4_attempts" ] && _fb_ext4=$(cat "$_fb_ext4_attempts" 2>/dev/null || echo 0)
+    case "$_fb_ext4" in ''|*[!0-9]*) _fb_ext4=0 ;; esac
+    _fb_ext4=$((_fb_ext4 + 1))
+
+    _fb_fat=0
+    _fb_fat_writable=0
+    if [ -w /media/mmcblk0p1/.gadnet-logs ] 2>/dev/null || \
+       mkdir -p /media/mmcblk0p1/.gadnet-logs 2>/dev/null; then
+        _fb_fat_writable=1
+        [ -f "$_fb_attempts_file" ] && _fb_fat=$(cat "$_fb_attempts_file" 2>/dev/null || echo 0)
+        case "$_fb_fat" in ''|*[!0-9]*) _fb_fat=0 ;; esac
+        _fb_fat=$((_fb_fat + 1))
+    fi
+
+    _fb_count=$_fb_ext4
+    [ "$_fb_fat" -gt "$_fb_count" ] && _fb_count=$_fb_fat
+    printf '%s\n' "$_fb_count" > "$_fb_ext4_attempts" 2>/dev/null || true
+    if [ "$_fb_fat_writable" -eq 1 ]; then
+        printf '%s\n' "$_fb_count" | fat_atomic_write "$_fb_attempts_file" 2>/dev/null || \
+            { printf '%s\n' "$_fb_count" > "$_fb_attempts_file" 2>/dev/null; fat_sync; }
+    fi
+    log_warn "overlay-check: full-boot attempt #$_fb_count (cleared on healthy boot)"
+
+    if [ "$_fb_count" -ge 2 ]; then
+        printf 'GADNET: incomplete boot #%s (recovery marker at %s, automatic overlay ROLLBACK at %s consecutive incomplete boots)\n' \
+            "$_fb_count" "$BOOT_ATTEMPT_RECOVERY_THRESHOLD" "$BOOT_ATTEMPT_ROLLBACK_THRESHOLD" \
+            > /dev/tty1 2>/dev/null || true
+        echo "overlay-check: incomplete boot #$_fb_count" > /dev/kmsg 2>/dev/null || true
+    fi
+
+    _fb_recovered=0
+    if [ -f "$_fb_recovered_sentinel" ] || [ -f "$_fb_ext4_sentinel" ]; then
+        _fb_recovered=1
+    fi
+
+    if [ "$_fb_count" -ge "$BOOT_ATTEMPT_RECOVERY_THRESHOLD" ] && [ "$_fb_recovered" -eq 0 ]; then
+        log_error "overlay-check: $_fb_count consecutive incomplete boots — entering recovery"
+        touch /run/gadnet-boot-loop 2>/dev/null || true
+        printf 'boot_loop=%s\nrecovery_threshold=%s\nrollback_threshold=%s\nts=%s\n' \
+            "$_fb_count" "$BOOT_ATTEMPT_RECOVERY_THRESHOLD" "$BOOT_ATTEMPT_ROLLBACK_THRESHOLD" \
+            "$(date '+%Y-%m-%d %H:%M:%S %Z' 2>/dev/null || echo unknown)" \
+            | fat_atomic_write /media/mmcblk0p1/.gadnet-logs/BOOT_LOOP_DETECTED.txt 2>/dev/null || true
+
+        if [ "$_fb_count" -lt "$BOOT_ATTEMPT_ROLLBACK_THRESHOLD" ]; then
+            log_error "overlay-check: overlay rollback deferred until boot #$BOOT_ATTEMPT_ROLLBACK_THRESHOLD (currently #$_fb_count)"
+        elif ! _oc_overlay_is_suspect; then
+            log_error "overlay-check: rollback SUPPRESSED - the overlay is not implicated"
+            log_error "  This boot is failing on hardware topology, not configuration."
+            log_error "  Swapping the overlay would destroy the operator's setup for nothing."
+            printf 'GADNET: overlay rollback suppressed after %s incomplete boots (cause is hardware topology, not the overlay)\n' \
+                "$_fb_count" > /dev/tty1 2>/dev/null || true
+            printf 'rollback=suppressed\nreason=degraded-topology-no-commit\nboot_count=%s\nts=%s\n' \
+                "$_fb_count" \
+                "$(date '+%Y-%m-%d %H:%M:%S %Z' 2>/dev/null || echo unknown)" \
+                | fat_atomic_write /media/mmcblk0p1/.gadnet-logs/ROLLBACK_SUPPRESSED.txt 2>/dev/null || true
+        else
+            _fb_host="$(hostname 2>/dev/null || echo unknown)"
+            _fb_live="$(ls -t /media/*/${_fb_host}.apkovl.tar.gz 2>/dev/null | head -n1)"
+            _fb_backup=""
+            [ -n "$_fb_live" ] && _fb_backup="$(_oc_pick_rollback_source "$_fb_live")"
+            if [ -n "$_fb_live" ] && [ -n "$_fb_backup" ]; then
+                if fat_atomic_install "$_fb_backup" "$_fb_live"; then
+                    log_error "overlay-check: rolled back to backup overlay ($_fb_backup -> $_fb_live); next boot uses it"
+                    printf 'GADNET: overlay ROLLED BACK to last-known-good backup after %s incomplete boots\n' "$_fb_count" \
+                        > /dev/tty1 2>/dev/null || true
+                    printf 'rollback_source=%s\nrollback_target=%s\nboot_count=%s\nts=%s\n' \
+                        "$_fb_backup" "$_fb_live" "$_fb_count" \
+                        "$(date '+%Y-%m-%d %H:%M:%S %Z' 2>/dev/null || echo unknown)" \
+                        | fat_atomic_write /media/mmcblk0p1/.gadnet-logs/ROLLBACK_PERFORMED.txt 2>/dev/null || true
+                    if [ -f "${_fb_backup}${LBU_APKOVL_SIG_SUFFIX}" ]; then
+                        fat_atomic_install "${_fb_backup}${LBU_APKOVL_SIG_SUFFIX}" \
+                            "${_fb_live}${LBU_APKOVL_SIG_SUFFIX}" 2>/dev/null || true
+                    else
+                        rm -f "${_fb_live}${LBU_APKOVL_SIG_SUFFIX}" 2>/dev/null || true
+                    fi
+                    : > "$_fb_recovered_sentinel" 2>/dev/null || touch "$_fb_recovered_sentinel" 2>/dev/null || true
+                    : > "$_fb_ext4_sentinel" 2>/dev/null || touch "$_fb_ext4_sentinel" 2>/dev/null || true
+                    fat_sync
+                fi
+            else
+                log_error "overlay-check: no valid provisioned backup overlay to roll back to (missing, corrupt, or pre-Stage-2) — leaving marker for operator; recovery mode will guard against a factory reset"
+            fi
+        fi
+    fi
+
+    heal_live_overlay_on_fat || true
+
+    [ "$_oc_fatwin" -eq 1 ] && fat_rw_end 2>/dev/null || true
+
+    if ! verify_apkovl_signature; then
+        eerror "════════════════════════════════════════════════════════════════"
+        eerror "apkovl SLH-DSA signature check FAILED (OVERLAY_SIG_ENFORCE=strict)"
+        eerror "  Markers in /run: gadnet-apkovl-sig-invalid / gadnet-apkovl-unsigned"
+        eerror "  Set OVERLAY_SIG_ENFORCE=warn in /etc/conf.d/overlay-check"
+        eerror "  to permit booting an unsigned overlay during recovery."
+        eerror "════════════════════════════════════════════════════════════════"
+        _oc_mark_degraded "sig-strict"
+        sync_logs_to_sd
+        eend 0
+        return 0
+    fi
+
+    ebegin "Verifying Alpine LBU overlay"
+
+    local missing_files=""
+    local verified_files=0
+    local file
+
+    if [ -f "/etc/gadnet/.stage1-completed" ] || [ -f "/etc/gadnet/.first-boot-completed" ]; then
+        verified_files=$((verified_files + 1))
+        einfo "  ✓ Found: completion marker (.stage1-completed or .first-boot-completed)"
+    else
+        missing_files="$missing_files /etc/gadnet/[completion_marker]"
+        eerror "  ✗ Missing: completion marker (.stage1-completed or .first-boot-completed)"
+    fi
+
+    for file in $OVERLAY_CRITICAL_FILES; do
+        if [ -e "$file" ]; then
+            verified_files=$((verified_files + 1))
+            einfo "  ✓ Found: $file"
+        else
+            missing_files="$missing_files $file"
+            eerror "  ✗ Missing: $file"
+        fi
+    done
+
+    if [ -n "$missing_files" ]; then
+        local missing_count=$(echo $missing_files | wc -w)
+        eerror "════════════════════════════════════════════════════════════════"
+        eerror "CRITICAL: Alpine LBU Overlay NOT Properly Loaded!"
+        eerror "Missing $missing_count critical files from overlay"
+        eerror "Verified: $verified_files files"
+        eerror "════════════════════════════════════════════════════════════════"
+
+        log_error "Overlay verification failed - missing $missing_count files"
+        for file in $missing_files; do
+            log_error "  Missing: $file"
+        done
+
+        check_overlay_files_on_media
+
+        case "$OVERLAY_CHECK_MODE" in
+            strict)
+                eerror "MODE: strict - STOPPING BOOT SEQUENCE"
+                eerror "System cannot proceed without proper overlay"
+                eerror "This typically indicates:"
+                eerror "  1. Overlay file not found during boot (hostname mismatch?)"
+                eerror "  2. Corrupted overlay file"
+                eerror "  3. Boot media not mounted"
+                eerror ""
+                eerror "To recover:"
+                eerror "  1. Check /media/mmcblk0p1/*.apkovl.tar.gz exists"
+                eerror "  2. Verify hostname matches overlay filename"
+                eerror "  3. Try manual extraction if needed"
+                eerror "════════════════════════════════════════════════════════════════"
+
+                touch /run/overlay-check-failed
+                echo "$missing_count" > /run/overlay-missing-count
+
+                _oc_mark_degraded "missing-files-strict"
+
+                sync_logs_to_sd
+
+                eend 0
+                return 0
+                ;;
+
+            recovery)
+                ewarn "MODE: recovery - Attempting manual overlay extraction..."
+                ewarn "This may take a moment..."
+
+                if attempt_manual_overlay_load; then
+                    local still_missing=0
+                    for file in $missing_files; do
+                        if [ ! -e "$file" ]; then
+                            still_missing=$((still_missing + 1))
+                        fi
+                    done
+
+                    if [ $still_missing -eq 0 ]; then
+                        einfo "✓ Manual overlay extraction successful!"
+                        einfo "  All critical files now present"
+                        log_info "Manual overlay recovery successful"
+                        sync_logs_to_sd
+                        eend 0
+                        return 0
+                    else
+                        eerror "Manual extraction incomplete - $still_missing files still missing"
+                        eerror "Entering degraded mode"
+                        touch /run/gadnet-degraded-mode
+                        _oc_mark_degraded "recovery-incomplete"
+                        sync_logs_to_sd
+                        eend 0
+                        return 0
+                    fi
+                else
+                    eerror "Manual overlay extraction failed!"
+                    eerror "System will boot in recovery mode"
+                    touch /run/gadnet-recovery-mode
+                    _oc_mark_degraded "recovery-extract-failed"
+                    sync_logs_to_sd
+                    eend 0
+                    return 0
+                fi
+                ;;
+
+            permissive)
+                ewarn "MODE: permissive - Allowing boot despite missing overlay"
+                ewarn "WARNING: GADNET services will likely fail!"
+                ewarn "Missing files: $missing_count"
+                ewarn "This mode should only be used for debugging"
+
+                touch /run/gadnet-degraded-mode
+                echo "$missing_count" > /run/overlay-missing-count
+
+                log_warn "Booting in permissive mode with $missing_count missing files"
+
+                eend 0
+                return 0
+                ;;
+
+            *)
+                eerror "Unknown OVERLAY_CHECK_MODE: $OVERLAY_CHECK_MODE"
+                eerror "Defaulting to strict mode"
+                _oc_mark_degraded "unknown-mode"
+                sync_logs_to_sd
+                eend 0
+                return 0
+                ;;
+        esac
+    else
+        einfo "════════════════════════════════════════════════════════════════"
+        einfo "✓ Alpine LBU Overlay Successfully Verified"
+        einfo "  All $verified_files critical files present"
+        einfo "  System can proceed with normal boot"
+        einfo "════════════════════════════════════════════════════════════════"
+
+        log_info "Overlay verification successful - $verified_files files verified"
+
+        touch /run/overlay-check-success
+        [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+            /opt/gadnet/scripts/lib/boot-breadcrumb.sh overlay-loaded 2>/dev/null || true
+
+        echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] OVERLAY-CHECK COMPLETED: All $verified_files files verified" >> "$boot_log"
+        echo "========================================" >> "$boot_log"
+
+        sync_logs_to_sd
+
+        eend 0
+        return 0
+    fi
+}
+
+# Check what overlay files exist on boot media
+check_overlay_files_on_media() {
+    local media_dirs="/media/mmcblk0p1 /media/sda1 /media/usb"
+    local found_any=false
+
+    einfo "Checking for overlay files on boot media..."
+
+    for media in $media_dirs; do
+        if [ -d "$media" ]; then
+            local overlays=$(ls -la "$media"/*.apkovl.tar.gz 2>/dev/null)
+            if [ -n "$overlays" ]; then
+                einfo "  Found overlay files in $media:"
+                echo "$overlays" | while read line; do
+                    einfo "    $line"
+                done
+                found_any=true
+            fi
+        fi
+    done
+
+    if ! $found_any; then
+        eerror "  No overlay files (*.apkovl.tar.gz) found on any boot media!"
+        eerror "  This indicates Stage 1 did not complete successfully"
+    fi
+
+    einfo "  Current hostname: $(hostname)"
+    einfo "  Expected overlay: /media/mmcblk0p1/$(hostname).apkovl.tar.gz"
+}
+
+attempt_mount_boot_media() {
+    local device="$1"
+    local mount_point="$2"
+
+    if mountpoint -q "$mount_point" 2>/dev/null; then
+        log_info "  $mount_point is already mounted"
+        return 0
+    fi
+
+    if [ ! -b "$device" ]; then
+        log_warn "  Device $device does not exist"
+        return 1
+    fi
+
+    mkdir -p "$mount_point" 2>/dev/null || true
+
+    log_info "  Attempting to mount $device to $mount_point"
+    if _oc_bounded "$OVERLAY_CHECK_IO_TIMEOUT_SEC" mount -t vfat -o ro,uid=0,gid=0,fmask=0177,dmask=0077 "$device" "$mount_point" 2>/dev/null; then
+        log_info "  ✓ Successfully mounted $device"
+        return 0
+    elif _oc_bounded "$OVERLAY_CHECK_IO_TIMEOUT_SEC" mount -t ext4 -o ro "$device" "$mount_point" 2>/dev/null; then
+        log_info "  ✓ Successfully mounted $device (ext4)"
+        return 0
+    else
+        log_warn "  Failed to mount $device"
+        return 1
+    fi
+}
+
+attempt_manual_overlay_load() {
+    local overlay_file
+    local hostname=$(hostname)
+    local media_dirs="/media/mmcblk0p1 /media/sda1 /media/usb"
+
+    log_info "Attempting manual overlay extraction for hostname: $hostname"
+
+    OVERLAY_CHECK_MOUNTED=""
+    _umount_overlay_check_media() {
+        local _m
+        for _m in $OVERLAY_CHECK_MOUNTED; do
+            umount "$_m" 2>/dev/null || :
+        done
+        OVERLAY_CHECK_MOUNTED=""
+    }
+    trap '_umount_overlay_check_media' HUP INT TERM
+
+    einfo "Checking and mounting boot media..."
+    if attempt_mount_boot_media "/dev/mmcblk0p1" "/media/mmcblk0p1"; then
+        OVERLAY_CHECK_MOUNTED="$OVERLAY_CHECK_MOUNTED /media/mmcblk0p1"
+    fi
+    if attempt_mount_boot_media "/dev/sda1" "/media/sda1"; then
+        OVERLAY_CHECK_MOUNTED="$OVERLAY_CHECK_MOUNTED /media/sda1"
+    fi
+    if attempt_mount_boot_media "/dev/sdb1" "/media/usb"; then
+        OVERLAY_CHECK_MOUNTED="$OVERLAY_CHECK_MOUNTED /media/usb"
+    fi
+    local mounted_devices="$OVERLAY_CHECK_MOUNTED"
+
+    for media in $media_dirs; do
+        if [ ! -d "$media" ]; then
+            continue
+        fi
+
+        overlay_file="$media/${hostname}.apkovl.tar.gz"
+        if [ -f "$overlay_file" ]; then
+            einfo "  Found exact match: $overlay_file"
+            if extract_overlay "$overlay_file"; then
+                for mounted in $mounted_devices; do
+                    umount "$mounted" 2>/dev/null || true
+                done
+                return 0
+            fi
+        fi
+    done
+
+    if [ "$hostname" = "alpine" ] || [ "$hostname" = "localhost" ]; then
+        log_info "Hostname is '$hostname' (default), trying 'gadnet.apkovl.tar.gz' as fallback"
+        for media in $media_dirs; do
+            if [ ! -d "$media" ]; then
+                continue
+            fi
+
+            overlay_file="$media/gadnet.apkovl.tar.gz"
+            if [ -f "$overlay_file" ]; then
+                einfo "  Found gadnet overlay: $overlay_file"
+                if extract_overlay "$overlay_file"; then
+                    if [ -f /etc/hostname ]; then
+                        hostname -F /etc/hostname
+                        log_info "Hostname updated to: $(hostname)"
+                    fi
+                    for mounted in $mounted_devices; do
+                        umount "$mounted" 2>/dev/null || true
+                    done
+                    return 0
+                fi
+            fi
+        done
+    fi
+
+    log_warn "No exact match found, trying any overlay file..."
+    for media in $media_dirs; do
+        if [ ! -d "$media" ]; then
+            continue
+        fi
+
+        for overlay_file in "$media"/*.apkovl.tar.gz; do
+            if [ -f "$overlay_file" ]; then
+                einfo "  Found overlay: $overlay_file"
+                ewarn "  WARNING: Using non-matching overlay file!"
+                if extract_overlay "$overlay_file"; then
+                    for mounted in $mounted_devices; do
+                        umount "$mounted" 2>/dev/null || true
+                    done
+                    return 0
+                fi
+            fi
+        done
+    done
+
+    for mounted in $mounted_devices; do
+        umount "$mounted" 2>/dev/null || true
+    done
+
+    log_error "No overlay files found for manual extraction"
+    return 1
+}
+
+extract_overlay() {
+    local overlay_file="$1"
+
+    if [ ! -f "$overlay_file" ]; then
+        log_error "Overlay file not found: $overlay_file"
+        return 1
+    fi
+
+    einfo "  Extracting: $overlay_file"
+
+    if ! _oc_bounded "$OVERLAY_CHECK_IO_TIMEOUT_SEC" tar -tzf "$overlay_file" >/dev/null 2>&1; then
+        log_error "Invalid or corrupted overlay file: $overlay_file"
+        
+        local media_dir="$(dirname "$overlay_file")"
+        local backup_dir="$media_dir/.lbu-backup"
+        local fallback_used=""
+        
+        if [ -d "$backup_dir" ]; then
+            log_info "Looking for valid backup in $backup_dir..."
+            local candidate
+            for candidate in "$backup_dir/backup.apkovl.tar.gz" "$backup_dir/$(basename "$overlay_file")" "$backup_dir"/*.apkovl.tar.gz; do
+                if [ -f "$candidate" ] && _oc_bounded "$OVERLAY_CHECK_IO_TIMEOUT_SEC" tar -tzf "$candidate" >/dev/null 2>&1; then
+                    log_warn "Using valid backup overlay: $candidate"
+                    overlay_file="$candidate"
+                    fallback_used="yes"
+                    touch /run/gadnet-apkovl-recovered-from-backup 2>/dev/null || true
+                    break
+                fi
+            done
+        fi
+        
+        if [ -z "$fallback_used" ]; then
+            return 1
+        fi
+    fi
+
+    einfo "  Pre-creating parent directories for overlay extraction..."
+    mkdir -p /etc/apk /etc/gadnet /etc/gadnet/certs /etc/zt-keys \
+             /etc/udev/rules.d /etc/modules-load.d /etc/sysctl.d \
+             /etc/local.d /etc/crontabs /etc/lbu /etc/profile.d \
+             /var/lib/gadnet /var/lib/gadnet/logs /var/lib/redis \
+             /var/log/redis /usr/local/sbin /opt/gadnet \
+             2>/dev/null || true
+
+    if _oc_bounded "$OVERLAY_CHECK_EXTRACT_TIMEOUT_SEC" tar -xzf "$overlay_file" -C / 2>&1; then
+        log_info "Successfully extracted overlay: $overlay_file"
+
+        if [ -f /etc/gadnet/.stage1-completed ] || [ -f /etc/gadnet/.first-boot-completed ]; then
+            einfo "  ✓ Completion flag found after extraction"
+            return 0
+        else
+            log_error "Extraction succeeded but completion flags missing"
+            return 1
+        fi
+    else
+        log_error "Failed to extract overlay: $overlay_file"
+        return 1
+    fi
+}
+
+stop() {
+    eend 0
+}
+
+status() {
+    if [ -f /run/overlay-check-success ]; then
+        einfo "Overlay verification succeeded during boot"
+    elif [ -f /run/overlay-check-failed ]; then
+        eerror "Overlay verification failed during boot"
+        if [ -f /run/overlay-missing-count ]; then
+            eerror "Missing files: $(cat /run/overlay-missing-count)"
+        fi
+    elif [ -f /run/gadnet-degraded-mode ]; then
+        ewarn "System running in degraded mode (overlay partially loaded)"
+    elif [ -f /run/gadnet-recovery-mode ]; then
+        ewarn "System running in recovery mode (manual overlay extraction)"
+    else
+        einfo "Overlay check has not run yet"
+    fi
+}

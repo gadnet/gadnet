@@ -1,0 +1,98 @@
+captive_portal:
+  enabled: true
+
+  portal_url: "https://setup.gadnet:8443/portal"
+
+  portal_interfaces:
+    - "br-lan"
+    - "wlan0"
+
+  wifi_interface: "wlan0"
+
+  portal_ip: "setup.gadnet"
+
+  portal_port: 8443
+
+  authentication:
+    require_certificate: true
+
+    allow_token_auth: false
+
+    allow_password_auth: false
+
+    max_attempts: 5
+
+    authorization_timeout: 300
+
+  zones:
+    fallback_zone: "isolation"
+
+    iot_zone: "iot"
+
+    guest_zone: "guest"
+
+  limits:
+    max_pending_devices: 100
+
+    max_isolation_time: 3600
+
+  firewall:
+    allow_dns: true
+
+    allow_dhcp: true
+
+    redirect_http: true
+
+    redirect_https: true
+
+    default_action: "DROP"
+
+  template:
+    template_file: "templates/captive_portal.html"
+
+    page_title: "Autoryzacja WiFi - GADNET - Router Zero Trust"
+
+    welcome_message: "Witamy w sieci gadnet! Aby uzyskać dostęp, zaloguj się certyfikatem X.509."
+
+  dhcp:
+    enable_hook: true
+
+    hook_script: "/opt/gadnet/scripts/network/dhcp-hook.sh"
+
+    dnsmasq_config: "/etc/dnsmasq.conf"
+
+  monitoring:
+    log_auth_attempts: true
+
+    log_registrations: true
+
+    enable_statistics: true
+
+    cleanup_interval: 300
+
+  security:
+    rate_limiting: true
+
+    rate_limits:
+      static_assets: 1000
+      portal_pages: 1000
+      portal_api: 500
+
+    block_on_failure: true
+
+    block_duration: 3600
+
+    require_https: true
+
+    certificate:
+      verify_chain: true
+
+      check_revocation: true
+
+      required_extensions:
+        - "CLIENT_AUTH"
+
+      allowed_issuers:
+        - "gadnet.pl Root CA"
+        - "gadnet.pl Intermediate CA"
+

@@ -1,0 +1,13 @@
+{
+  "kind": "feature",
+  "summary": "Fixes integrated dashboard masonry and immediately displays saved device tags.",
+  "summary_pl": "Naprawiono wspólny układ kart dashboardu i natychmiastowe wyświetlanie zapisanych tagów urządzeń.",
+  "fix": [
+    "Expanded technical cards fill the shortest available column alongside overview cards",
+    "The tag manager reads current assignments when opening instead of reusing a stale table snapshot",
+    "Successful tag changes immediately update the assigned list and device table from the server response",
+    "Pending tag saves disable duplicate clicks and invalidate device list caches"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

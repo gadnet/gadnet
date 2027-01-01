@@ -1,0 +1,13 @@
+{
+  "kind": "feature",
+  "summary": "Prepares this router for 0.1.51: Settings, System updates gains installation from the SD card, so the next release, which cannot be installed over the network, is installed with GADNET Card Updater downloaded from the panel, keeping all settings.",
+  "summary_pl": "Przygotowuje router do 0.1.51: w Ustawieniach, w Aktualizacjach systemu pojawia się instalacja z karty SD, więc kolejne wydanie, którego nie da się zainstalować przez sieć, instaluje się programem GADNET Card Updater pobranym z panelu, z zachowaniem wszystkich ustawień.",
+  "fix": [
+    "System updates shows Install from the SD card when a release cannot be installed over the network",
+    "The router prepares the SD-card package while it still has internet and the panel offers GADNET Card Updater for Windows, macOS and Linux with the new system inside, so the computer needs no internet",
+    "A step-by-step guide for the SD-card update can be downloaded from the panel",
+    "Save settings and shut down commits the configuration before the card is taken out"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

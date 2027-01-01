@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "generated": "2026-11-23T12:02:32Z",
+  "version": "3.5.9-r2",
+  "vulnerabilities": {
+    "pkg:apk/alpine/libcrypto3@3.5.9-r2?arch=aarch64&distro=alpine-3.24.4&upstream=openssl": [
+      {
+        "cve": "CVE-2026-107493",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/commit/0486dfadfec558e1808f59d35a8d79e541c4e7d7",
+          "https://github.com/openssl/openssl/commit/c57a5ccf0c060755b5494a6870922b7c6cdd7dd8",
+          "https://github.com/openssl/openssl/commit/c8f6d04f8e6d40b1bf83334e4a2ec9daf5943a3d",
+          "https://openssl-library.org/news/secadv/20261117.txt"
+        ]
+      },
+      {
+        "cve": "CVE-2026-107494",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/pull/33544"
+        ]
+      },
+      {
+        "cve": "CVE-2026-121482",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/pull/33546"
+        ]
+      },
+      {
+        "cve": "CVE-2026-124709",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/commit/22291a6af12f158fbb13bfbd572a33dbdbf290d2",
+          "https://github.com/openssl/openssl/commit/ead311df1037e7994a6d86c7e862d71ad59c52c7",
+          "https://github.com/openssl/openssl/commit/f3acb0a3328046741479482c51cec815839e1b05",
+          "https://openssl-library.org/news/secadv/20261117.txt"
+        ]
+      },
+      {
+        "cve": "CVE-2026-35190",
+        "severity": "medium",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/commit/9491b0d9cc7950af1f3dc89499bd5433b9cd4f43",
+          "https://github.com/openssl/openssl/commit/9a812981b927c5714b7c2e5d138618105cea2152",
+          "https://github.com/openssl/openssl/commit/ade64619df04056b3e5fd1c1befe9425a7c80eb6",
+          "https://openssl-library.org/news/secadv/20261117.txt"
+        ]
+      },
+      {
+        "cve": "CVE-2026-84786",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/pull/33634"
+        ]
+      }
+    ],
+    "pkg:apk/alpine/libssl3@3.5.9-r2?arch=aarch64&distro=alpine-3.24.4&upstream=openssl": [
+      {
+        "cve": "CVE-2026-107493",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/commit/0486dfadfec558e1808f59d35a8d79e541c4e7d7",
+          "https://github.com/openssl/openssl/commit/c57a5ccf0c060755b5494a6870922b7c6cdd7dd8",
+          "https://github.com/openssl/openssl/commit/c8f6d04f8e6d40b1bf83334e4a2ec9daf5943a3d",
+          "https://openssl-library.org/news/secadv/20261117.txt"
+        ]
+      },
+      {
+        "cve": "CVE-2026-107494",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/pull/33544"
+        ]
+      },
+      {
+        "cve": "CVE-2026-121482",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/pull/33546"
+        ]
+      },
+      {
+        "cve": "CVE-2026-124709",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/commit/22291a6af12f158fbb13bfbd572a33dbdbf290d2",
+          "https://github.com/openssl/openssl/commit/ead311df1037e7994a6d86c7e862d71ad59c52c7",
+          "https://github.com/openssl/openssl/commit/f3acb0a3328046741479482c51cec815839e1b05",
+          "https://openssl-library.org/news/secadv/20261117.txt"
+        ]
+      },
+      {
+        "cve": "CVE-2026-35190",
+        "severity": "medium",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/commit/9491b0d9cc7950af1f3dc89499bd5433b9cd4f43",
+          "https://github.com/openssl/openssl/commit/9a812981b927c5714b7c2e5d138618105cea2152",
+          "https://github.com/openssl/openssl/commit/ade64619df04056b3e5fd1c1befe9425a7c80eb6",
+          "https://openssl-library.org/news/secadv/20261117.txt"
+        ]
+      },
+      {
+        "cve": "CVE-2026-84786",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/pull/33634"
+        ]
+      }
+    ],
+    "pkg:apk/alpine/openssl-dev@3.5.9-r2?arch=aarch64&distro=alpine-3.24.4&upstream=openssl": [
+      {
+        "cve": "CVE-2026-107493",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/commit/0486dfadfec558e1808f59d35a8d79e541c4e7d7",
+          "https://github.com/openssl/openssl/commit/c57a5ccf0c060755b5494a6870922b7c6cdd7dd8",
+          "https://github.com/openssl/openssl/commit/c8f6d04f8e6d40b1bf83334e4a2ec9daf5943a3d",
+          "https://openssl-library.org/news/secadv/20261117.txt"
+        ]
+      },
+      {
+        "cve": "CVE-2026-107494",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/pull/33544"
+        ]
+      },
+      {
+        "cve": "CVE-2026-121482",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/pull/33546"
+        ]
+      },
+      {
+        "cve": "CVE-2026-124709",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/commit/22291a6af12f158fbb13bfbd572a33dbdbf290d2",
+          "https://github.com/openssl/openssl/commit/ead311df1037e7994a6d86c7e862d71ad59c52c7",
+          "https://github.com/openssl/openssl/commit/f3acb0a3328046741479482c51cec815839e1b05",
+          "https://openssl-library.org/news/secadv/20261117.txt"
+        ]
+      },
+      {
+        "cve": "CVE-2026-35190",
+        "severity": "medium",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/commit/9491b0d9cc7950af1f3dc89499bd5433b9cd4f43",
+          "https://github.com/openssl/openssl/commit/9a812981b927c5714b7c2e5d138618105cea2152",
+          "https://github.com/openssl/openssl/commit/ade64619df04056b3e5fd1c1befe9425a7c80eb6",
+          "https://openssl-library.org/news/secadv/20261117.txt"
+        ]
+      },
+      {
+        "cve": "CVE-2026-84786",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/pull/33634"
+        ]
+      }
+    ],
+    "pkg:apk/alpine/openssl@3.5.9-r2?arch=aarch64&distro=alpine-3.24.4": [
+      {
+        "cve": "CVE-2026-107493",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/commit/0486dfadfec558e1808f59d35a8d79e541c4e7d7",
+          "https://github.com/openssl/openssl/commit/c57a5ccf0c060755b5494a6870922b7c6cdd7dd8",
+          "https://github.com/openssl/openssl/commit/c8f6d04f8e6d40b1bf83334e4a2ec9daf5943a3d",
+          "https://openssl-library.org/news/secadv/20261117.txt"
+        ]
+      },
+      {
+        "cve": "CVE-2026-107494",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/pull/33544"
+        ]
+      },
+      {
+        "cve": "CVE-2026-121482",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/pull/33546"
+        ]
+      },
+      {
+        "cve": "CVE-2026-124709",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/commit/22291a6af12f158fbb13bfbd572a33dbdbf290d2",
+          "https://github.com/openssl/openssl/commit/ead311df1037e7994a6d86c7e862d71ad59c52c7",
+          "https://github.com/openssl/openssl/commit/f3acb0a3328046741479482c51cec815839e1b05",
+          "https://openssl-library.org/news/secadv/20261117.txt"
+        ]
+      },
+      {
+        "cve": "CVE-2026-35190",
+        "severity": "medium",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/commit/9491b0d9cc7950af1f3dc89499bd5433b9cd4f43",
+          "https://github.com/openssl/openssl/commit/9a812981b927c5714b7c2e5d138618105cea2152",
+          "https://github.com/openssl/openssl/commit/ade64619df04056b3e5fd1c1befe9425a7c80eb6",
+          "https://openssl-library.org/news/secadv/20261117.txt"
+        ]
+      },
+      {
+        "cve": "CVE-2026-84786",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/openssl/openssl/pull/33634"
+        ]
+      }
+    ]
+  },
+  "scope": "signed-apk-backport",
+  "recipe_sha256": "e9492fae49f11f4cbd732bc98e8cec53ac89c802a38af6a96c54427f41ceb9e1"
+}

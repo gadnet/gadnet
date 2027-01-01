@@ -1,0 +1,82 @@
+#!/sbin/openrc-run
+
+description="Sync /etc/init.d/ from /opt/gadnet/scripts/deployment/init.d/"
+
+SYNC_SCRIPT="/opt/gadnet/scripts/deployment/sync-initd-from-gadnet-tree.sh"
+
+depend() {
+    need localmount overlay-check gadnet-update-recover
+    keyword -shutdown
+}
+
+start() {
+    ebegin "Syncing /etc/init.d/ from /opt/gadnet tree"
+
+    if [ -d /opt/gadnet/scripts ]; then
+        chown 0:gadnet /opt/gadnet 2>/dev/null \
+            || chown 0:0 /opt/gadnet || { eend 1 "could not root-own /opt/gadnet"; return 1; }
+        chmod 0755 /opt/gadnet \
+            || { eend 1 "could not secure /opt/gadnet"; return 1; }
+        chown -R 0:0 /opt/gadnet/scripts 2>/dev/null \
+            || ewarn "could not root-own /opt/gadnet/scripts"
+        chmod -R go-w /opt/gadnet/scripts 2>/dev/null \
+            || ewarn "could not clear group/other write on /opt/gadnet/scripts"
+    fi
+
+    _device_rules=/opt/gadnet/scripts/deployment/udev/99-gadnet-standard-devices.rules
+    if [ -f "$_device_rules" ]; then
+        mkdir -p /etc/udev/rules.d || return 1
+        [ ! -L /etc/udev/rules.d/99-gadnet-standard-devices.rules ] || return 1
+        if ! cmp -s "$_device_rules" /etc/udev/rules.d/99-gadnet-standard-devices.rules; then
+            _device_tmp=$(mktemp /etc/udev/rules.d/.gadnet-devices.XXXXXX) || return 1
+            cp "$_device_rules" "$_device_tmp" && chown 0:0 "$_device_tmp" && chmod 0644 "$_device_tmp" && \
+                mv -f "$_device_tmp" /etc/udev/rules.d/99-gadnet-standard-devices.rules || return 1
+            command -v udevadm >/dev/null 2>&1 && udevadm control --reload-rules 2>/dev/null || true
+        fi
+    fi
+
+    if [ -r /opt/gadnet/scripts/lib/null-device.sh ]; then
+        . /opt/gadnet/scripts/lib/null-device.sh
+        if ! ensure_runtime_devices; then
+            eend 1 "Cannot repair standard I/O and entropy devices"
+            return 1
+        fi
+    else
+        eend 1 "null-device.sh missing"
+        return 1
+    fi
+
+    if id gadnet >/dev/null 2>&1; then
+        if [ ! -r /opt/gadnet/scripts/lib/runtime-permissions.sh ]; then
+            eend 1 "runtime-permissions.sh missing"
+            return 1
+        fi
+        . /opt/gadnet/scripts/lib/runtime-permissions.sh
+        gadnet_repair_runtime_permissions / || {
+            eend 1 "Cannot restore Stage 1/2 runtime permissions"
+            return 1
+        }
+    fi
+
+    if [ -r /opt/gadnet/scripts/lib/system-ca-distrust.sh ]; then
+        . /opt/gadnet/scripts/lib/system-ca-distrust.sh
+        refresh_system_ca_distrust / || {
+            eend 1 "Cannot refresh system CA distrust"
+            return 1
+        }
+    fi
+
+    if [ ! -x "$SYNC_SCRIPT" ]; then
+        ewarn "Sync script not found or not executable: $SYNC_SCRIPT"
+        ewarn "Skipping init.d refresh — /etc/init.d may be stale vs /opt/gadnet"
+        eend 0
+        return 0
+    fi
+
+    "$SYNC_SCRIPT"
+    eend $? "Init.d sync script reported an error"
+}
+
+stop() {
+    return 0
+}

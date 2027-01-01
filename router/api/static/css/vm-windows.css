@@ -1,0 +1,782 @@
+
+.vm-window {
+    position: fixed;
+    min-width: 420px;
+    max-width: 700px;
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.vm-window-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+    gap: 8px;
+}
+
+.vm-window-title-area {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+}
+
+.vm-window-icon {
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.vm-window-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vm-zone-badge {
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+}
+
+.vm-zone-badge.zone-trusted {
+    background: color-mix(in srgb, var(--ok) 15%, transparent);
+    color: var(--ok);
+    border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent);
+}
+
+.vm-zone-badge.zone-guest {
+    background: color-mix(in srgb, var(--warn) 15%, transparent);
+    color: var(--warn);
+    border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+}
+
+.vm-zone-badge.zone-iot {
+    background: color-mix(in srgb, var(--violet) 15%, transparent);
+    color: var(--violet);
+    border: 1px solid color-mix(in srgb, var(--violet) 30%, transparent);
+}
+
+.vm-zone-badge.zone-isolated {
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
+    color: var(--danger);
+    border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+}
+
+.vm-window-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.vm-window-btn {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    line-height: 1;
+    transition: background 0.15s, color 0.15s;
+}
+
+.vm-window-btn:hover {
+    background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    color: var(--text-secondary);
+}
+
+.vm-window-close:hover {
+    background: color-mix(in srgb, var(--danger) 30%, transparent);
+    color: var(--danger);
+}
+
+.vm-simulation-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--warn-soft);
+    color: var(--warn);
+    border-bottom: 2px solid var(--warn-border);
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.3;
+    flex-shrink: 0;
+}
+
+.vm-simulation-icon {
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.vm-simulated-badge {
+    display: inline-block;
+    background: #fbbf24;
+    color: var(--warn);
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    vertical-align: middle;
+    margin-inline-end: 6px;
+    flex-shrink: 0;
+}
+
+
+.vm-terminal-window {
+    background: var(--bg-secondary);
+    width: 560px;
+    height: 420px;
+    resize: both;
+}
+
+.vm-terminal-output {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 12px;
+    font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--accent);
+    min-height: 0;
+}
+
+.vm-terminal-welcome .vm-terminal-green {
+    color: var(--ok);
+}
+
+.vm-terminal-welcome .vm-terminal-gray {
+    color: var(--text-secondary);
+}
+
+.vm-terminal-line {
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.vm-terminal-prompt {
+    color: var(--accent);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.vm-terminal-command {
+    color: var(--accent);
+}
+
+.vm-terminal-response {
+    margin: 4px 0 8px;
+}
+
+.vm-terminal-response pre {
+    margin: 4px 0 0;
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-family: inherit;
+    font-size: inherit;
+}
+
+.vm-terminal-output-text {
+    color: var(--accent);
+}
+
+.vm-terminal-error-text {
+    color: var(--danger);
+}
+
+.vm-terminal-input-line {
+    display: flex;
+    align-items: center;
+    padding: 4px 12px 8px;
+    background: var(--bg-secondary);
+    border-top: 1px solid color-mix(in srgb, var(--text-primary) 4%, transparent);
+    flex-shrink: 0;
+}
+
+.vm-terminal-input-line .vm-terminal-prompt {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    color: var(--text-primary);
+}
+
+.vm-terminal-output,
+.vm-terminal-input,
+.vm-terminal-command,
+.vm-terminal-output-text {
+    color: var(--text-primary);
+}
+
+.vm-terminal-welcome .vm-terminal-green {
+    color: var(--success-green);
+}
+
+.vm-terminal-welcome .vm-terminal-gray {
+    color: var(--text-secondary);
+}
+
+.vm-terminal-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--accent);
+    font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
+    font-size: 0.82rem;
+    caret-color: #7aa2f7;
+}
+
+
+.vm-browser-window {
+    background: var(--bg-secondary);
+    width: 960px;
+    max-width: 1100px;
+    min-height: 420px;
+}
+
+.vm-browser-header {
+    background: var(--bg-primary);
+}
+
+.vm-browser-url-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--bg-primary);
+    border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+    flex-shrink: 0;
+}
+
+.vm-browser-url-input {
+    flex: 1;
+    background: var(--bg-secondary);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.vm-browser-url-input:focus {
+    border-color: var(--accent-border);
+}
+
+.vm-browser-url-input::placeholder {
+    color: var(--text-secondary);
+}
+
+.vm-browser-go-btn {
+    background: var(--color-action);
+    color: var(--color-on-action);
+    border: none;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    flex-shrink: 0;
+}
+
+.vm-browser-go-btn:hover {
+    background: var(--color-action);
+}
+
+.vm-browser-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.vm-browser-left-panel {
+    flex: 65;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    overflow: hidden;
+    position: relative;
+}
+
+.vm-browser-panel-divider {
+    width: 1px;
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    flex-shrink: 0;
+}
+
+.vm-browser-right-panel {
+    flex: 35;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.vm-browser-iframe-wrapper {
+    position: absolute;
+    inset: 0;
+    display: flex;
+}
+
+.vm-browser-iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: var(--bg-secondary);
+}
+
+.vm-browser-iframe-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    color: var(--text-secondary);
+    text-align: center;
+    padding: 24px;
+    gap: 8px;
+}
+
+.vm-browser-iframe-fallback-icon {
+    font-size: 1.8rem;
+    margin-bottom: 4px;
+}
+
+.vm-browser-iframe-fallback-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ok);
+}
+
+.vm-browser-iframe-fallback-text {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    max-width: 280px;
+    line-height: 1.4;
+}
+
+.vm-browser-iframe-fallback-dismiss {
+    margin-top: 8px;
+    background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
+    color: var(--text-secondary);
+    padding: 4px 16px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.vm-browser-iframe-fallback-dismiss:hover {
+    background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+}
+.vm-browser-iframe-fallback-open {
+    margin-top: 12px;
+    background: color-mix(in srgb, var(--ok) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent);
+    color: var(--ok);
+    padding: 6px 20px;
+    border-radius: 4px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.vm-browser-iframe-fallback-open:hover {
+    background: color-mix(in srgb, var(--ok) 25%, transparent);
+}
+
+.vm-browser-blocked-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px 24px;
+    gap: 6px;
+}
+
+.vm-browser-blocked-icon {
+    font-size: 2.2rem;
+    margin-bottom: 4px;
+}
+
+.vm-browser-blocked-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--danger);
+}
+
+.vm-browser-blocked-domain {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    word-break: break-all;
+    max-width: 320px;
+}
+
+.vm-browser-blocked-reason {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin-top: 4px;
+    max-width: 320px;
+    line-height: 1.4;
+}
+
+.vm-browser-blocked-source {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.vm-browser-placeholder {
+    color: var(--text-secondary);
+    text-align: center;
+    padding: 40px 16px;
+    font-size: 0.85rem;
+}
+
+.vm-browser-log-header {
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+    flex-shrink: 0;
+}
+
+.vm-browser-log-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 0;
+}
+
+.vm-browser-log-empty {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    text-align: center;
+    padding: 24px 12px;
+}
+
+.vm-browser-log-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background 0.12s;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 3%, transparent);
+}
+
+.vm-browser-log-item:hover {
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+
+.vm-browser-log-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 4px;
+}
+
+.vm-browser-log-dot-green {
+    background: var(--ok-fill);
+    box-shadow: 0 0 4px rgba(34, 197, 94, 0.4);
+}
+
+.vm-browser-log-dot-red {
+    background: var(--danger-fill);
+    box-shadow: 0 0 4px rgba(239, 68, 68, 0.4);
+}
+
+.vm-browser-log-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.vm-browser-log-domain {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vm-browser-log-detail {
+    font-size: 0.72rem;
+    margin-top: 1px;
+}
+
+.vm-browser-log-detail-green {
+    color: var(--ok);
+}
+
+.vm-browser-log-detail-red {
+    color: var(--danger);
+}
+.vm-browser-log-subresource {
+    padding-inline-start: 20px;
+    opacity: 0.85;
+}
+.vm-browser-log-subresource .vm-browser-log-domain {
+    font-size: 0.72rem;
+}
+.vm-browser-log-subresource .vm-browser-log-dot {
+    width: 6px;
+    height: 6px;
+    margin-top: 5px;
+}
+.vm-browser-log-subresource-summary {
+    padding-inline-start: 12px;
+    cursor: default;
+}
+.vm-browser-log-subresource-summary .vm-browser-log-domain {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    font-style: italic;
+}
+.vm-browser-log-type-tag {
+    display: inline-block;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+    border-radius: 3px;
+    padding: 0 4px;
+    font-size: 0.65rem;
+    font-weight: 500;
+    vertical-align: middle;
+}
+
+.vm-browser-spinner-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 32px;
+}
+
+.vm-browser-spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid color-mix(in srgb, var(--accent) 20%, transparent);
+    border-top-color: var(--accent-border);
+    border-radius: 50%;
+    animation: vm-spin 0.7s linear infinite;
+}
+
+.vm-browser-spinner-text {
+    font-size: 0.82rem;
+    color: var(--accent);
+}
+
+@keyframes vm-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vm-browser-spinner {
+        animation: none;
+        border-top-color: var(--accent-border);
+        opacity: 0.7;
+    }
+}
+
+
+.vm-section-content {
+    padding: 4px 0;
+}
+
+.vm-section-description {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.vm-section-info {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+    font-style: italic;
+}
+
+.vm-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.vm-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    font-family: inherit;
+}
+
+.vm-btn:hover {
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    border-color: color-mix(in srgb, var(--text-primary) 20%, transparent);
+}
+
+.vm-btn-icon {
+    font-size: 1rem;
+}
+
+
+@media (max-width: 900px) {
+    .vm-browser-window {
+        width: calc(100vw - 16px);
+        max-width: none;
+    }
+
+    .vm-browser-body {
+        flex-direction: column;
+    }
+
+    .vm-browser-left-panel {
+        min-height: 220px;
+    }
+
+    .vm-browser-panel-divider {
+        width: auto;
+        height: 1px;
+    }
+
+    .vm-browser-right-panel {
+        max-height: 180px;
+    }
+}
+
+@media (max-width: 600px) {
+    .vm-window {
+        min-width: 300px;
+        max-width: calc(100vw - 16px);
+        left: 8px !important;
+    }
+
+    .vm-terminal-window {
+        width: calc(100vw - 16px);
+    }
+
+    .vm-browser-window {
+        width: calc(100vw - 16px);
+    }
+}
+.vm-window {
+    max-height: calc(100dvh - 32px);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border-color: var(--border-primary);
+    font-family: var(--font-family-sans, inherit);
+}
+
+.vm-terminal-input {
+    min-width: 0;
+}
+
+.vm-terminal-input-line {
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 900px), (max-height: 600px) {
+    .vm-window {
+        left: 8px !important;
+        top: 8px !important;
+        min-width: 0;
+        min-height: 0;
+        width: min(960px, calc(100vw - 16px));
+        max-height: calc(100dvh - 16px);
+    }
+}
+
+.vm-window-header,
+.vm-browser-url-bar,
+.vm-terminal-input-line,
+.vm-browser-log-header {
+    background: var(--bg-secondary);
+    border-color: var(--border-primary);
+    color: var(--text-primary);
+}
+
+.vm-window-title,
+.vm-window-btn,
+.vm-btn,
+.vm-section-description,
+.vm-section-info {
+    color: var(--text-primary);
+}
+
+.vm-browser-body,
+.vm-browser-left-panel,
+.vm-browser-right-panel,
+.vm-terminal-output {
+    min-height: 0;
+    background: var(--bg-primary);
+}
+
+.vm-window .vm-zone-badge {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-color: var(--border-primary);
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+@media (max-width: 600px) {
+    .vm-window {
+        min-width: 0;
+        min-height: 0;
+        max-height: calc(100dvh - 16px);
+        top: 8px !important;
+    }
+
+    .vm-window-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .vm-window-header {
+        flex-wrap: wrap;
+    }
+
+    .vm-window-title-area {
+        flex-wrap: wrap;
+    }
+
+    .vm-browser-left-panel,
+    .vm-browser-right-panel {
+        overflow: auto;
+    }
+}

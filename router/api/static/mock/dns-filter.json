@@ -1,0 +1,457 @@
+{
+    "statistics": {
+        "total_sources": 5,
+        "total_blocked_domains": 272500,
+        "total_allowed_domains": 150,
+        "custom_rules": 23
+    },
+    "sources": [
+        {
+            "source_id": "src-001",
+            "name": "StevenBlack Hosts",
+            "url": "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
+            "list_type": "blacklist",
+            "format": "hosts",
+            "domain_count": 85000,
+            "refresh_interval_minutes": 1440,
+            "enabled": true,
+            "status": "active",
+            "last_error": null
+        },
+        {
+            "source_id": "src-002",
+            "name": "CERT.pl Malware Domains",
+            "url": "https://hole.cert.pl/domains/domains.txt",
+            "list_type": "blacklist",
+            "format": "domains",
+            "domain_count": 45000,
+            "refresh_interval_minutes": 720,
+            "enabled": true,
+            "status": "active",
+            "last_error": null
+        },
+        {
+            "source_id": "src-003",
+            "name": "AdGuard DNS Filter",
+            "url": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+            "list_type": "blacklist",
+            "format": "adblock",
+            "domain_count": 120000,
+            "refresh_interval_minutes": 1440,
+            "enabled": true,
+            "status": "active",
+            "last_error": null
+        },
+        {
+            "source_id": "src-004",
+            "name": "NoCoin Filter",
+            "url": "https://raw.githubusercontent.com/nicehash/NiceHashQuickMiner/main/blocklist.txt",
+            "list_type": "blacklist",
+            "format": "domains",
+            "domain_count": 22500,
+            "refresh_interval_minutes": 2880,
+            "enabled": true,
+            "status": "active",
+            "last_error": null
+        },
+        {
+            "source_id": "src-005",
+            "name": "Custom Whitelist",
+            "url": "",
+            "list_type": "whitelist",
+            "format": "domains",
+            "domain_count": 150,
+            "refresh_interval_minutes": 0,
+            "enabled": true,
+            "status": "active",
+            "last_error": null
+        }
+    ],
+    "domains": [
+        {
+            "domain_id": "dom-001",
+            "domain": "example-malware.com",
+            "list_type": "blacklist",
+            "zone_id": null,
+            "comment": "Known malware domain",
+            "created_at": "2025-01-15T10:30:00Z"
+        },
+        {
+            "domain_id": "dom-002",
+            "domain": "safe-banking.com",
+            "list_type": "whitelist",
+            "zone_id": null,
+            "comment": "False positive fix",
+            "created_at": "2025-01-16T08:00:00Z"
+        },
+        {
+            "domain_id": "dom-003",
+            "domain": "tracking-ads.net",
+            "list_type": "blacklist",
+            "zone_id": "zone-guest",
+            "comment": "Guest zone ad block",
+            "created_at": "2025-01-17T14:20:00Z"
+        },
+        {
+            "domain_id": "dom-004",
+            "domain": "phishing-login.org",
+            "list_type": "blacklist",
+            "zone_id": null,
+            "comment": "Phishing attempt reported by user",
+            "created_at": "2025-01-18T09:15:00Z"
+        },
+        {
+            "domain_id": "dom-005",
+            "domain": "internal-tool.company.com",
+            "list_type": "whitelist",
+            "zone_id": "zone-trusted",
+            "comment": "Internal tool whitelisted",
+            "created_at": "2025-01-19T11:00:00Z"
+        },
+        {
+            "domain_id": "dom-006",
+            "domain": "crypto-miner-pool.xyz",
+            "list_type": "blacklist",
+            "zone_id": null,
+            "comment": "Cryptominer domain",
+            "created_at": "2025-01-20T16:45:00Z"
+        }
+    ],
+    "device_filters": [
+        {
+            "device_mac": "AA:BB:CC:DD:EE:01",
+            "lists": ["adult-block", "malware-block"],
+            "policy_id": "dns-pol-001"
+        },
+        {
+            "device_mac": "AA:BB:CC:DD:EE:02",
+            "lists": ["malware-block"],
+            "policy_id": "dns-pol-002"
+        },
+        {
+            "device_mac": "AA:BB:CC:DD:EE:04",
+            "lists": ["adult-block", "social-block", "malware-block"],
+            "policy_id": "dns-pol-003"
+        },
+        {
+            "device_mac": "AA:BB:CC:DD:EE:10",
+            "lists": ["malware-block"],
+            "policy_id": "dns-pol-004"
+        },
+        {
+            "device_mac": "AA:BB:CC:DD:EE:15",
+            "lists": ["adult-block", "malware-block"],
+            "policy_id": "dns-pol-005"
+        },
+        {
+            "device_mac": "AA:BB:CC:DD:EE:18",
+            "lists": ["adult-block", "social-block", "malware-block"],
+            "policy_id": "dns-pol-006"
+        },
+        {
+            "device_mac": "AA:BB:CC:DD:EE:19",
+            "lists": ["adult-block", "malware-block", "social-block", "ads-block", "gambling-block"],
+            "policy_id": "dns-pol-007"
+        },
+        {
+            "device_mac": "AA:BB:CC:DD:EE:21",
+            "lists": ["adult-block", "malware-block", "social-block", "ads-block", "gambling-block"],
+            "policy_id": "dns-pol-008"
+        }
+    ],
+    "policies": [
+        {
+            "policy_id": "dns-pol-001",
+            "name": "Standard Protection",
+            "description": "Block adult content and malware domains"
+        },
+        {
+            "policy_id": "dns-pol-002",
+            "name": "Minimal Protection",
+            "description": "Block only malware domains"
+        },
+        {
+            "policy_id": "dns-pol-003",
+            "name": "Guest Protection",
+            "description": "Block adult, social media, and malware"
+        },
+        {
+            "policy_id": "dns-pol-004",
+            "name": "Reception Protection",
+            "description": "Block only malware domains"
+        },
+        {
+            "policy_id": "dns-pol-005",
+            "name": "Contractor Protection",
+            "description": "Block adult content and malware"
+        },
+        {
+            "policy_id": "dns-pol-006",
+            "name": "Guest Protection",
+            "description": "Block adult, social media, and malware"
+        },
+        {
+            "policy_id": "dns-pol-007",
+            "name": "Quarantine Block-All",
+            "description": "Block all DNS for quarantined devices"
+        },
+        {
+            "policy_id": "dns-pol-008",
+            "name": "Isolation Block-All",
+            "description": "Block all DNS for isolated devices"
+        }
+    ],
+    "named_lists": [
+        {
+            "list_id": "adult-block",
+            "name": "Adult Content",
+            "description": "Block adult and explicit content",
+            "domains_count": 125000,
+            "enabled": true
+        },
+        {
+            "list_id": "malware-block",
+            "name": "Malware & Phishing",
+            "description": "Block known malware and phishing domains",
+            "domains_count": 85000,
+            "enabled": true
+        },
+        {
+            "list_id": "social-block",
+            "name": "Social Media",
+            "description": "Block social media platforms",
+            "domains_count": 2500,
+            "enabled": true
+        },
+        {
+            "list_id": "ads-block",
+            "name": "Advertising",
+            "description": "Block advertising and tracking domains",
+            "domains_count": 45000,
+            "enabled": true
+        },
+        {
+            "list_id": "gambling-block",
+            "name": "Gambling",
+            "description": "Block gambling and betting sites",
+            "domains_count": 15000,
+            "enabled": true
+        }
+    ],
+    "categories": [
+        {
+            "name": "adult",
+            "description": "Adult content",
+            "domain_count": 125000
+        },
+        {
+            "name": "malware",
+            "description": "Malware and phishing",
+            "domain_count": 85000
+        },
+        {
+            "name": "social_media",
+            "description": "Social media platforms",
+            "domain_count": 2500
+        },
+        {
+            "name": "advertising",
+            "description": "Ads and trackers",
+            "domain_count": 45000
+        },
+        {
+            "name": "gambling",
+            "description": "Gambling and betting",
+            "domain_count": 15000
+        }
+    ],
+    "list_assignments": [
+        {
+            "assignment_id": "asgn-001",
+            "list_id": "adult-block",
+            "scope": "zone",
+            "zone_id": "zone-guest",
+            "action": "block",
+            "priority": 10,
+            "enabled": true
+        },
+        {
+            "assignment_id": "asgn-002",
+            "list_id": "malware-block",
+            "scope": "zone",
+            "zone_id": "zone-trusted",
+            "action": "block",
+            "priority": 20,
+            "enabled": true
+        },
+        {
+            "assignment_id": "asgn-003",
+            "list_id": "malware-block",
+            "scope": "global",
+            "zone_id": null,
+            "action": "block",
+            "priority": 1,
+            "enabled": true
+        },
+        {
+            "assignment_id": "asgn-004",
+            "list_id": "social-block",
+            "scope": "zone",
+            "zone_id": "zone-guest",
+            "action": "block",
+            "priority": 15,
+            "enabled": true
+        }
+    ],
+    "conditional_rules": [
+        {
+            "rule_id": "cond-001",
+            "name": "Banking Protection",
+            "description": "Blocks remote desktop tools when banking sites are visited",
+            "trigger_domains": ["mbank.pl", "ing.pl", "ipko.pl", "pekao24.pl", "millenet.pl"],
+            "blocked_domains": ["teamviewer.com", "anydesk.com", "rustdesk.com", "getscreen.me"],
+            "timeout_minutes": 30,
+            "zone_ids": [],
+            "enabled": true,
+            "is_preset": true,
+            "created_at": "2026-03-01T10:00:00Z",
+            "updated_at": "2026-03-01T10:00:00Z"
+        },
+        {
+            "rule_id": "cond-002",
+            "name": "Investment Protection",
+            "description": "Blocks remote desktop when crypto platforms are accessed",
+            "trigger_domains": ["binance.com", "coinbase.com", "kraken.com", "xtb.com"],
+            "blocked_domains": ["teamviewer.com", "anydesk.com", "rustdesk.com"],
+            "timeout_minutes": 30,
+            "zone_ids": [],
+            "enabled": true,
+            "is_preset": true,
+            "created_at": "2026-03-01T10:00:00Z",
+            "updated_at": "2026-03-01T10:00:00Z"
+        },
+        {
+            "rule_id": "cond-003",
+            "name": "Custom Office Rule",
+            "description": "Block screen sharing during sensitive meetings",
+            "trigger_domains": ["meet.google.com", "zoom.us"],
+            "blocked_domains": ["anydesk.com", "teamviewer.com"],
+            "timeout_minutes": 60,
+            "zone_ids": ["zone-trusted"],
+            "enabled": false,
+            "is_preset": false,
+            "created_at": "2026-03-10T14:30:00Z",
+            "updated_at": "2026-03-12T09:00:00Z"
+        }
+    ],
+    "conditional_activations": [
+        {
+            "activation_id": "act-001",
+            "rule_id": "cond-001",
+            "rule_name": "Banking Protection",
+            "zone_id": "zone-trusted",
+            "source_ip": "10.0.1.15",
+            "trigger_domain": "mbank.pl",
+            "activated_at": "2026-03-17T13:45:00Z",
+            "expires_at": "2026-03-17T14:15:00Z",
+            "status": "active"
+        },
+        {
+            "activation_id": "act-002",
+            "rule_id": "cond-002",
+            "rule_name": "Investment Protection",
+            "zone_id": "zone-trusted",
+            "source_ip": "10.0.1.22",
+            "trigger_domain": "binance.com",
+            "activated_at": "2026-03-17T12:30:00Z",
+            "expires_at": "2026-03-17T13:00:00Z",
+            "status": "active"
+        }
+    ],
+    "conditional_presets": [
+        {
+            "preset_id": "banking_protection",
+            "name": "Banking Protection",
+            "description": "Blocks remote desktop and screen sharing tools when banking sites are visited. Protects against phone scams where attackers convince victims to install remote access software.",
+            "trigger_count": 21,
+            "blocked_count": 17,
+            "timeout_minutes": 30,
+            "trigger_domains": ["mbank.pl", "ing.pl", "ipko.pl", "pekao24.pl", "millenet.pl", "santander.pl"],
+            "blocked_domains": ["teamviewer.com", "anydesk.com", "rustdesk.com", "getscreen.me", "splashtop.com"]
+        },
+        {
+            "preset_id": "investment_protection",
+            "name": "Investment Protection",
+            "description": "Blocks remote desktop tools when cryptocurrency and investment platforms are accessed. Prevents social engineering attacks targeting crypto investors.",
+            "trigger_count": 17,
+            "blocked_count": 12,
+            "timeout_minutes": 30,
+            "trigger_domains": ["binance.com", "coinbase.com", "kraken.com", "xtb.com", "etoro.com"],
+            "blocked_domains": ["teamviewer.com", "anydesk.com", "rustdesk.com", "getscreen.me"]
+        }
+    ],
+    "conditional_log": [
+        {
+            "activation_id": "act-001",
+            "rule_id": "cond-001",
+            "rule_name": "Banking Protection",
+            "zone_id": "zone-trusted",
+            "source_ip": "10.0.1.15",
+            "trigger_domain": "mbank.pl",
+            "action": "activated",
+            "timestamp": "2026-03-17T13:45:00Z"
+        },
+        {
+            "activation_id": "act-002",
+            "rule_id": "cond-002",
+            "rule_name": "Investment Protection",
+            "zone_id": "zone-trusted",
+            "source_ip": "10.0.1.22",
+            "trigger_domain": "binance.com",
+            "action": "activated",
+            "timestamp": "2026-03-17T12:30:00Z"
+        },
+        {
+            "activation_id": "act-003",
+            "rule_id": "cond-001",
+            "rule_name": "Banking Protection",
+            "zone_id": "zone-guest",
+            "source_ip": "10.0.2.8",
+            "trigger_domain": "ing.pl",
+            "action": "activated",
+            "timestamp": "2026-03-17T11:15:00Z"
+        },
+        {
+            "activation_id": "act-003",
+            "rule_id": "cond-001",
+            "rule_name": "Banking Protection",
+            "zone_id": "zone-guest",
+            "source_ip": "10.0.2.8",
+            "trigger_domain": "ing.pl",
+            "action": "deactivated",
+            "timestamp": "2026-03-17T11:45:00Z"
+        }
+    ],
+    "conditional_statistics": {
+        "total_rules": 3,
+        "enabled_rules": 2,
+        "active_activations": 2,
+        "total_activations_24h": 4,
+        "presets_available": 2
+    },
+    "settings": {
+        "safe_search_zones": [
+            "kids"
+        ],
+        "safe_search_device_uuids": [
+            "dev-tablet-01"
+        ],
+        "safe_search_usernames": [
+            "anna"
+        ],
+        "safe_search_router_wide": false,
+        "safe_search_youtube_strict": true,
+        "log_blocked_queries": true,
+        "idn_homograph_action": "block"
+    }
+}

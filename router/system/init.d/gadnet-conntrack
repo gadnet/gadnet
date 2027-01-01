@@ -1,0 +1,29 @@
+#!/sbin/openrc-run
+
+description="GADNET shared read-only Netlink conntrack snapshots"
+supervisor="supervise-daemon"
+command="/usr/bin/python3"
+command_args="-B -E -s /opt/gadnet/scripts/network/conntrack-broker.py"
+pidfile="/run/gadnet-conntrack.pid"
+respawn_delay=5
+respawn_max=3
+respawn_period=60
+output_log="/var/log/gadnet-conntrack.log"
+error_log="/var/log/gadnet-conntrack.log"
+
+depend() {
+    need localmount
+    after overlay-loaded iptables-base
+    before gadnet gadnet-worker
+}
+
+start_pre() {
+    for conntrack_path in /opt /opt/gadnet /opt/gadnet/scripts /opt/gadnet/scripts/network \
+        /opt/gadnet/scripts/network/conntrack-broker.py /opt/gadnet/scripts/network/conntrack_netlink.py; do
+        [ "$(stat -L -c %u "$conntrack_path")" = 0 ] || return 1
+        conntrack_mode="$(stat -L -c %a "$conntrack_path")" || return 1
+        [ $((0$conntrack_mode & 022)) -eq 0 ] || return 1
+    done
+    checkpath -d -m 0750 -o root:gadnet /run/gadnet-conntrack
+    checkpath -f -m 0640 -o root:root /var/log/gadnet-conntrack.log
+}

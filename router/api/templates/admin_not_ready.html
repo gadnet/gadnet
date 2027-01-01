@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    {% include 'partials/security_meta.html' %}
+    <title>GADNET - {{ _("Admin panel not ready") }}</title>
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+    <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+        .readiness-list { list-style: none; margin: 16px 0; padding: 0; }
+        .readiness-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--portal-border); }
+        .readiness-item:last-child { border-bottom: 0; }
+        .readiness-item img { flex: none; width: 24px; height: 24px; margin-top: 2px; }
+        .readiness-item strong { display: block; }
+        .readiness-detail { display: block; font-size: 0.85em; opacity: 0.8; word-break: break-word; }
+        .readiness-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+        .readiness-meta { margin-top: 20px; font-size: 0.8em; opacity: 0.7; word-break: break-all; }
+    </style>
+</head>
+<body class="portal-body portal-body--compact">
+{% set readiness_titles = {
+            "stage_transition_pending": _("Setup was not finished: the router is still running in setup mode"),
+            "finalize_incomplete": _("The last setup step did not complete"),
+            "restart_in_progress": _("GADNET is restarting"),
+            "zone_manager_init_failed": _("Network zones failed to start"),
+            "firewall_init_failed": _("The firewall failed to start"),
+            "backend_unhealthy": _("Core services are not working"),
+            "backend_degraded": _("Some services are running with reduced function"),
+            "startup_phase_failed": _("A startup step failed"),
+            "last_restart_with_issues": _("The last restart finished with problems"),
+            "certificate_not_installed": _("Your certificate is not installed on this device yet. Finish the setup wizard first.")
+        } %}
+    <a href="#main" class="portal-skip-link">{{ _("Skip to main content") }}</a>
+
+    {% set portal_title = _('Router administration') %}
+    {% set portal_subtitle = _('Admin panel not ready') %}
+
+    {% set blocking_codes = readiness.issues | selectattr('blocking') | map(attribute='code') | list %}
+    {% set only_restarting = blocking_codes == ['restart_in_progress'] %}
+    <main id="main" class="portal-container">
+        {% include 'partials/portal_header.html' with context %}
+
+        <div id="readiness-frame" class="portal-info-box {{ 'portal-info-box--info' if only_restarting else 'portal-info-box--warning' }}">
+            <strong id="readiness-frame-title">{{ _("GADNET is restarting") if only_restarting else _("The admin panel cannot load correctly yet.") }}</strong>
+            <span id="readiness-frame-text">{{ _("The dashboard opens by itself as soon as the restart has finished.") if only_restarting else _("Opening the dashboard now would show a panel that does not work. The problems found are listed below.") }}</span>
+        </div>
+
+        <div id="readiness-status" class="portal-status-text" role="status" aria-live="polite">
+            {{ _("Checking the router state...") }}
+        </div>
+
+        <ul id="readiness-list" class="readiness-list" aria-label="{{ _('Problems found') }}">
+            {% for issue in readiness.issues %}
+            <li class="readiness-item">
+                <img src="/static/images/icons/24/{{ 'alert-triangle' if issue.blocking else 'info' }}.png" alt="" class="icon-png">
+                <div>
+                    {% set base_code = issue.code.split(':')[0] %}
+                    <strong>{{ readiness_titles.get(issue.detail if issue.detail == 'certificate_not_installed' else base_code, issue.code) }}</strong>
+                    {% if issue.detail and issue.detail != 'certificate_not_installed' %}<span class="readiness-detail">{{ issue.detail }}</span>{% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+
+        <div id="readiness-message" class="portal-info-box portal-info-box--info" hidden></div>
+
+        <div class="readiness-actions">
+            <button type="button" id="readiness-heal" class="portal-btn portal-btn--primary" hidden>{{ _("Repair now") }}</button>
+            <button type="button" id="readiness-restart" class="portal-btn portal-btn--secondary">{{ _("Restart GADNET") }}</button>
+            <button type="button" id="readiness-recheck" class="portal-btn portal-btn--secondary">{{ _("Check again") }}</button>
+            <a id="readiness-wizard" class="portal-btn portal-btn--secondary" href="/auth/login" hidden>{{ _("Continue setup") }}</a>
+            <a class="portal-btn portal-btn--link" href="/admin/?force=1">{{ _("Open the dashboard anyway") }}</a>
+        </div>
+
+        <p class="readiness-meta">
+            {{ _("Checked at") }} {{ checked_at }} &middot; PID {{ readiness.process_pid }}
+            {% if correlation_id %}&middot; {{ _("Reference") }} {{ correlation_id }}{% endif %}
+        </p>
+    </main>
+
+    <script type="application/json" id="readiness-data"{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>{{ readiness.model_dump(mode="json") | tojson }}</script>
+    <script type="application/json" id="readiness-i18n"{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>{{ {
+        "titles": readiness_titles,
+        "status": {
+            "checking": _("Checking the router state..."),
+            "blocked": _("The panel will open by itself once every problem is resolved."),
+            "healing_finalize": _("Finishing setup and restarting GADNET automatically..."),
+            "healing_restart": _("Restarting GADNET automatically..."),
+            "restarting": _("GADNET is restarting. This usually takes one to two minutes."),
+            "ready": _("Everything is ready. Opening the dashboard..."),
+            "frame_restarting_title": _("GADNET is restarting"),
+            "frame_restarting_text": _("The dashboard opens by itself as soon as the restart has finished."),
+            "frame_blocked_title": _("The admin panel cannot load correctly yet."),
+            "frame_blocked_text": _("Opening the dashboard now would show a panel that does not work. The problems found are listed below."),
+            "cap_reached": _("Automatic repair was already tried. Restart GADNET manually, or power-cycle the router if that does not help."),
+            "heal_failed": _("Automatic repair failed:"),
+            "offline": _("The router is not answering right now. Retrying...")
+        }
+    } | tojson }}</script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/admin-not-ready.js?v={{ asset_version }}"></script>
+</body>
+</html>

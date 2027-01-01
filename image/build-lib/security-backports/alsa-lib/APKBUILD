@@ -1,0 +1,63 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=alsa-lib
+pkgver=1.2.16.1
+pkgrel=1
+pkgdesc="Advanced Linux Sound Architecture (ALSA) library"
+url="https://alsa-project.org/"
+arch="all"
+license="LGPL-2.1-or-later"
+subpackages="$pkgname-dbg $pkgname-dev"
+makedepends="linux-headers"
+checkdepends="python3"
+source="https://alsa-project.org/files/pub/lib/alsa-lib-$pkgver.tar.bz2
+	remove-test.patch
+	1e27d63ef6d1.patch::https://github.com/alsa-project/alsa-lib/commit/1e27d63ef6d1dcf7d1f1a1e1eca3ea779e7de377.patch
+	f84cd4ced7b3.patch::https://github.com/alsa-project/alsa-lib/commit/f84cd4ced7b36fddb8e4ee24404cf7c091d27020.patch
+	f8253a68baf9.patch::https://github.com/alsa-project/alsa-lib/commit/f8253a68baf9a5f57cdff1cd178920d13e5beb2b.patch
+	81c4a89eb445.patch::https://github.com/alsa-project/alsa-lib/commit/81c4a89eb445f8e991ca80ab55b5649530c0aacd.patch
+	edffc5f7d5ac.patch::https://github.com/alsa-project/alsa-lib/commit/edffc5f7d5ac4a58896014ab430491ff2b080849.patch
+	36c34b261b80.patch::https://github.com/alsa-project/alsa-lib/commit/36c34b261b80be2d97bc885fe8ad3894abd22337.patch
+	config-regression.py
+	"
+prepare() {
+	default_prepare
+	update_config_sub
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix=/usr \
+		--disable-python \
+		--disable-static \
+		--disable-resmgr \
+		--enable-rawmidi \
+		--enable-seq \
+		--enable-aload \
+		--disable-dependency-tracking \
+		--without-versioned
+	make
+}
+
+check() {
+	make check
+	python3 "$srcdir/config-regression.py" "$builddir/src/.libs/libasound.so.2"
+}
+
+package() {
+	make -j1 DESTDIR="$pkgdir" install
+	install -d -m755 "$pkgdir"/etc/alsa/conf.d
+}
+
+sha512sums="
+2ddc5eef7fafe73ba6d8e4f79640a5aaa6e27aac2c77075fda9ee8ae61727bddfcda661e257057d8cf2f1647897d33153703f9ba913574ae7f1fbec53db3fa22  alsa-lib-1.2.16.1.tar.bz2
+8d0f34d9a0431a8113e0b0e5dfe69b7166c619fcfe085b5d4823f215d481682473f5cc41fb0dd819371af5909fdc66e6e833b4efaddec05a12afc7168fd09aad  remove-test.patch
+a8e32f482868ed61836b153668a0424cc504aa5cd00d77749ef29efed18c94af42c1bf5f4ae46c3c767554063e0cdfa855df8d7fd3ba2b1ef65fae348ff9861a  1e27d63ef6d1.patch
+c6f65225bdc3cfb9edfadc1961301dd5f7350f8d1b08367b344e2cc94c705d383a481339d04fd598f06d594ee5b3d6639a96d169808bdd56516fd2fb13744131  f84cd4ced7b3.patch
+6c78790ae478a360601aaee538784c96a0b0d84796501667c7ac29214fe106387e7090f23d85cd8cfe3fa879dea8c66bffa10d3ea8f6006182667090d7430fe9  f8253a68baf9.patch
+15f4cebe2b27876aa357f5b229f4e1a28e223e826887ffaefa2a5d67c2ae8cfa118e6830928b12c69a5457109b108eb4e51f8566516319cdadd951cc23d340b6  81c4a89eb445.patch
+f1d3cf7114dda7b305a6515b33258979f726b7d349c7be6a8b32d761c2d3fee878d6bdb3ce340339fd4a7d309438bcef6737d24e0b22d0e1414cf9cc1b1fbc5f  edffc5f7d5ac.patch
+592f4782b572404da34d8590caf999d19cf39894873dff2ff3157efe029f4c98d3ab9a69835f6ff2449942c217dbd118d69cf3d54b5e245904ecbaf4a214345b  36c34b261b80.patch
+9b6435bd7d153a58ae259427ebce15d07951907e8d936308c242f57ed973e7f7b08b2fd50add68d9c5c96f368f585922ae8b65041b388d76913a74aab0221ce9  config-regression.py
+"

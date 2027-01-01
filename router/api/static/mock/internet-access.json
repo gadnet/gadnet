@@ -1,0 +1,277 @@
+{
+  "success": true,
+  "profiles": [
+    {
+      "profile_id": "a1b2c3d4e5f60001",
+      "name": "Time servers",
+      "description": "Public NTP servers",
+      "domains": [
+        "pool.ntp.org",
+        "time.google.com"
+      ],
+      "dns_lists": [],
+      "cidrs": [],
+      "ports": [
+        123
+      ]
+    },
+    {
+      "profile_id": "a1b2c3d4e5f60002",
+      "name": "Camera cloud",
+      "description": "Vendor update and relay servers",
+      "domains": [
+        "update.camvendor.example",
+        "relay.camvendor.example"
+      ],
+      "dns_lists": [],
+      "cidrs": [
+        "203.0.113.0/24"
+      ],
+      "ports": [
+        443,
+        8883
+      ]
+    },
+    {
+      "profile_id": "a1b2c3d4e5f60003",
+      "name": "Streaming",
+      "description": "",
+      "domains": [
+        "netflix.com",
+        "nflxvideo.net",
+        "youtube.com",
+        "googlevideo.com"
+      ],
+      "dns_lists": [
+        "edu-allow"
+      ],
+      "cidrs": [],
+      "ports": []
+    },
+    {
+      "profile_id": "a1b2c3d4e5f60004",
+      "template_id": "school-learning",
+      "name": "School",
+      "description": "Learning platforms",
+      "domains": [
+        "librus.pl",
+        "classroom.google.com",
+        "khanacademy.org"
+      ],
+      "dns_lists": [],
+      "cidrs": [],
+      "ports": [
+        443
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "b1b2c3d4e5f60001",
+      "scope": "zone",
+      "target": "iot",
+      "mode": "allowlist",
+      "profiles": [
+        "a1b2c3d4e5f60001",
+        "a1b2c3d4e5f60002"
+      ],
+      "schedule": null,
+      "learn": true,
+      "note": "Cameras and sensors: vendor cloud only",
+      "enabled": true
+    },
+    {
+      "rule_id": "b1b2c3d4e5f60002",
+      "scope": "zone",
+      "target": "guest",
+      "mode": "block_all",
+      "profiles": [],
+      "schedule": {
+        "monday": [
+          {
+            "start": "00:00",
+            "end": "06:00"
+          },
+          {
+            "start": "22:00",
+            "end": "23:59"
+          }
+        ],
+        "tuesday": [
+          {
+            "start": "00:00",
+            "end": "06:00"
+          },
+          {
+            "start": "22:00",
+            "end": "23:59"
+          }
+        ],
+        "wednesday": [
+          {
+            "start": "00:00",
+            "end": "06:00"
+          },
+          {
+            "start": "22:00",
+            "end": "23:59"
+          }
+        ],
+        "thursday": [
+          {
+            "start": "00:00",
+            "end": "06:00"
+          },
+          {
+            "start": "22:00",
+            "end": "23:59"
+          }
+        ],
+        "friday": [
+          {
+            "start": "00:00",
+            "end": "06:00"
+          },
+          {
+            "start": "22:00",
+            "end": "23:59"
+          }
+        ],
+        "saturday": [],
+        "sunday": [],
+        "timezone": "Europe/Warsaw"
+      },
+      "learn": false,
+      "note": "",
+      "enabled": true
+    },
+    {
+      "rule_id": "b1b2c3d4e5f60003",
+      "scope": "device",
+      "target": "aa:bb:cc:dd:ee:08",
+      "mode": "allowlist",
+      "profiles": [
+        "a1b2c3d4e5f60003"
+      ],
+      "schedule": null,
+      "learn": false,
+      "note": "Conference TV",
+      "enabled": true
+    },
+    {
+      "rule_id": "b1b2c3d4e5f60004",
+      "scope": "user",
+      "target": "jkowalski",
+      "mode": "allowlist",
+      "profiles": [
+        "a1b2c3d4e5f60004",
+        "a1b2c3d4e5f60001"
+      ],
+      "schedule": {
+        "monday": [
+          {
+            "start": "08:00",
+            "end": "15:00"
+          }
+        ],
+        "tuesday": [
+          {
+            "start": "08:00",
+            "end": "15:00"
+          }
+        ],
+        "wednesday": [
+          {
+            "start": "08:00",
+            "end": "15:00"
+          }
+        ],
+        "thursday": [
+          {
+            "start": "08:00",
+            "end": "15:00"
+          }
+        ],
+        "friday": [
+          {
+            "start": "08:00",
+            "end": "15:00"
+          }
+        ],
+        "saturday": [
+          {
+            "start": "10:00",
+            "end": "12:00"
+          }
+        ],
+        "sunday": [],
+        "timezone": "Europe/Warsaw"
+      },
+      "learn": false,
+      "note": "",
+      "enabled": true
+    },
+    {
+      "rule_id": "b1b2c3d4e5f60005",
+      "scope": "role",
+      "target": "child",
+      "mode": "block_all",
+      "profiles": [],
+      "schedule": null,
+      "learn": false,
+      "note": "Paused",
+      "enabled": false
+    }
+  ],
+  "templates": [
+    {
+      "id": "time-servers",
+      "name": "Time servers",
+      "description": "Public NTP servers devices use to set their clock.",
+      "domains": [
+        "pool.ntp.org",
+        "time.google.com",
+        "time.cloudflare.com",
+        "time.apple.com",
+        "time.windows.com",
+        "time.nist.gov"
+      ],
+      "cidrs": [],
+      "ports": [
+        123
+      ]
+    },
+    {
+      "id": "connectivity-checks",
+      "name": "Connectivity checks",
+      "description": "The addresses phones, computers and many smart devices probe to see whether the internet works.",
+      "domains": [
+        "connectivitycheck.gstatic.com",
+        "clients3.google.com",
+        "captive.apple.com",
+        "msftconnecttest.com",
+        "detectportal.firefox.com"
+      ],
+      "cidrs": [],
+      "ports": [
+        80,
+        443
+      ]
+    }
+  ],
+  "dns_lists": [
+    {
+      "list_id": "edu-allow",
+      "name": "Education allowlist",
+      "domain_count": 42
+    }
+  ],
+  "status": {
+    "applied_at": "2026-10-18T15:42:00+00:00",
+    "active_rules": [
+      "b1b2c3d4e5f60001",
+      "b1b2c3d4e5f60003",
+      "b1b2c3d4e5f60004"
+    ]
+  }
+}

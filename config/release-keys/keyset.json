@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "generated": "2026-09-25T17:46:23.084827+00:00",
+  "sequence": 2,
+  "current": "sha256:52db3adcd469d1afce925d73793f58c650af5ee043e32c9d3396fbd3f80a99ea",
+  "keys": [
+    {
+      "id": "sha256:52db3adcd469d1afce925d73793f58c650af5ee043e32c9d3396fbd3f80a99ea",
+      "algorithm": "SLH-DSA-SHA2-128s",
+      "spki": "MDAwCwYJYIZIAWUDBAMUAyEAFnD+ZmDYLJBUK6hGk5acsiIdZVD+WzgQstlege5GrsM=",
+      "status": "current",
+      "not_before": "2026-09-25T17:46:23.084827+00:00",
+      "not_after": "2028-09-24T17:46:23.084827+00:00",
+      "label": "release-prod-slhdsa-pub"
+    },
+    {
+      "id": "sha256:66b274b0ca6b3153c6dd1496ad2951145925b13cc5b414ad857f24cbb3c41431",
+      "algorithm": "SLH-DSA-SHA2-128s",
+      "spki": "MDAwCwYJYIZIAWUDBAMUAyEAlQsm+HEjiNYpNGHEulN3iL/UhNknd8dZG6E8qTmOYdw=",
+      "status": "retired",
+      "not_before": "2026-09-22T16:51:22.265816+00:00",
+      "not_after": "2028-09-21T16:51:22.265816+00:00",
+      "label": "release-public-key-slhdsa"
+    }
+  ]
+}

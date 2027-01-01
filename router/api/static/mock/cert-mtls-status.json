@@ -1,0 +1,6 @@
+{
+    "mtls_enabled": false,
+    "mode": "CERT_NONE",
+    "configured_mtls_enabled": false,
+    "live_mode": "CERT_NONE"
+}

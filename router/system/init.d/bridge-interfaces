@@ -1,0 +1,1471 @@
+#!/sbin/openrc-run
+
+name="Bridge Network Interfaces"
+description="Manage GADNET Zero Trust Network Router bridge interfaces using native kernel commands"
+
+rc_start_timeout=120
+
+LOGFILE="${LOGFILE:-/var/log/bridge-interfaces.log}"
+
+BR_LAN_NAME="${BR_LAN_NAME:-br-lan}"
+BR_LAN_CIDR="${BR_LAN_CIDR:-24}"
+BR_LAN_PORTS="${BR_LAN_PORTS:-}"
+
+REQUIRED_MODULES="br_netfilter bridge"
+
+BRIDGE_SETUP_TIMEOUT="${BRIDGE_SETUP_TIMEOUT:-45}"
+MODULE_VERIFY_TIMEOUT="${MODULE_VERIFY_TIMEOUT:-10}"
+MODULE_VERIFY_RETRIES="${MODULE_VERIFY_RETRIES:-2}"
+STP_DISABLE_RETRIES="${STP_DISABLE_RETRIES:-1}"
+STP_DISABLE_DELAY="${STP_DISABLE_DELAY:-1}"
+INTERFACE_UP_RETRIES="${INTERFACE_UP_RETRIES:-3}"
+INTERFACE_UP_DELAY="${INTERFACE_UP_DELAY:-2}"
+EMERGENCY_GLOBAL_TIMEOUT="${EMERGENCY_GLOBAL_TIMEOUT:-30}"
+
+SKIP_DETECTION_IF_CONFIGURED="${SKIP_DETECTION_IF_CONFIGURED:-yes}"
+STATE_FILE="${STATE_FILE:-/run/bridge-interfaces.state}"
+STAGE1_COMPLETION_FLAG="/etc/gadnet/.stage1-completed"
+
+[ -f /etc/conf.d/bridge-interfaces.local ] && . /etc/conf.d/bridge-interfaces.local 2>/dev/null || true
+
+if [ -r /opt/gadnet/scripts/lib/openrc-logging.sh ]; then
+    . /opt/gadnet/scripts/lib/openrc-logging.sh
+else
+    _bi_tag() { printf '%s' "${RC_SVCNAME:-bridge-interfaces}"; }
+    log_info()  { logger -t "$(_bi_tag)" -p daemon.info    -- "$*"; einfo "$*"; }
+    log_warn()  { logger -t "$(_bi_tag)" -p daemon.warning -- "$*"; ewarn "$*"; }
+    log_error() { logger -t "$(_bi_tag)" -p daemon.err     -- "$*"; eerror "$*"; }
+    log_timing() {
+        _phase="${1:-UNKNOWN}"; shift 2>/dev/null || true
+        logger -t "$(_bi_tag)" -p daemon.info -- "[TIMING][$_phase] $*"
+        case "$_phase" in
+            DEPEND)    einfo "[DEPEND] $*" ;;
+            START_PRE) einfo "[CHECK] $*" ;;
+            START)     einfo "[START] $*" ;;
+            STOP)      einfo "[STOP] $*" ;;
+            *)         einfo "[TIMING] $*" ;;
+        esac
+    }
+fi
+
+get_uptime_seconds() {
+    if [ -r /proc/uptime ]; then
+        cut -d'.' -f1 /proc/uptime 2>/dev/null || echo "0"
+    else
+        date +%s 2>/dev/null || echo "0"
+    fi
+}
+
+_bi_kmsg() {
+    echo "bridge-interfaces: $*" > /dev/kmsg 2>/dev/null || true
+}
+
+_bi_bounded() {
+    _bib_t="$1"; shift
+    if command -v timeout >/dev/null 2>&1; then
+        timeout --kill-after=5 "$_bib_t" "$@"
+    else
+        "$@"
+    fi
+}
+
+_bi_emit_event() {
+    [ -p /run/gadnet/events.fifo ] || return 0
+    _bi_bounded 1 sh -c 'echo "$1" > /run/gadnet/events.fifo' _ "$1" 2>/dev/null || true
+}
+
+_bi_cancel_hard_watchdog() {
+    [ -n "${_hard_watchdog_pid:-}" ] || return 0
+    pkill -TERM -P "$_hard_watchdog_pid" 2>/dev/null || true
+    kill "$_hard_watchdog_pid" 2>/dev/null || true
+}
+
+_bi_load_roles() {
+    if ! command -v load_role_conf >/dev/null 2>&1; then
+        [ -r /opt/gadnet/scripts/lib/load-system-conf.sh ] || return 0
+        . /opt/gadnet/scripts/lib/load-system-conf.sh
+    fi
+    load_role_conf "${1:-/etc/gadnet/network-interfaces.conf}" || true
+}
+
+_bi_role_value() {
+    (
+        eval "$1=''"
+        # shellcheck source=/dev/null
+        _bi_load_roles
+        eval "printf '%s' \"\${$1}\""
+    )
+}
+
+_bi_sync_wan_stanza() {
+    local _bi_restart=0
+    [ -f /etc/gadnet/.first-boot-completed ] && _bi_restart=1
+    (
+        if ! command -v configure_network_interfaces >/dev/null 2>&1; then
+            export GADNET_TEST_MODE=1
+            # shellcheck source=/dev/null
+            [ -f /opt/gadnet/scripts/lib/common.sh ] && . /opt/gadnet/scripts/lib/common.sh
+            # shellcheck source=/dev/null
+            [ -f /opt/gadnet/scripts/lib/network-functions.sh ] &&
+                . /opt/gadnet/scripts/lib/network-functions.sh
+        fi
+        command -v configure_network_interfaces >/dev/null 2>&1 || exit 3
+        _bi_load_roles
+        if [ -z "${WAN_IFACE:-}" ]; then
+            _bi_stale=""
+            for _bi_a in $(_nf_auto_ifaces "${NETWORK_INTERFACES_FILE:-/etc/network/interfaces}"); do
+                _ir_word_in_list "$_bi_a" "${LAN_INTERFACES:-} ${PENDING_INTERFACES:-} ${DISABLED_INTERFACES:-} ${ZONE_INTERFACES:-}" &&
+                    _bi_stale="$_bi_a"
+            done
+            if [ -z "$_bi_stale" ]; then
+                echo "wan-stanza: no WAN resolved - existing stanza kept"
+                exit 0
+            fi
+            echo "wan-stanza: no WAN resolved and $_bi_stale is no longer an uplink"
+        fi
+        [ "${WAN_STATE:-}" = "nocarrier" ] && WAN_STATE="nocarrier-auto"
+        if command -v gadnet_wan_write_peers >/dev/null 2>&1; then
+            gadnet_wan_write_peers /etc/ppp/peers "${WAN_IFACE:-}" "${STANDBY_WAN_IFACE:-}" || true
+        fi
+        NETIF_ROLES_RESOLVED=1
+        NETIF_WAN_RESTART="$_bi_restart"
+        export NETIF_ROLES_RESOLVED NETIF_WAN_RESTART
+        configure_network_interfaces || exit 2
+        echo "wan-stanza changed=${GADNET_WAN_STANZA_CHANGED:-0} file-changed=${GADNET_NETIF_CHANGED:-0} restart=$_bi_restart"
+    ) >>"$LOGFILE" 2>&1
+    case $? in
+        0) log_info "WAN stanza in /etc/network/interfaces matches the resolved roles" ;;
+        3) log_warn "network-functions.sh unavailable - WAN stanza not regenerated" ;;
+        *) log_warn "Could not regenerate the WAN stanza (see $LOGFILE)" ;;
+    esac
+    return 0
+}
+
+depend() {
+    need overlay-loaded
+    need localmount gadnet-initd-sync load-bridge-modules
+    after sysctl
+    provide net bridges
+    keyword -shutdown
+}
+
+start_pre() {
+    if [ -f /run/gadnet-overlay-degraded ]; then
+        eerror "overlay degraded ($(cat /run/gadnet-overlay-degraded 2>/dev/null)) - refusing to start"
+        eerror "evidence: SD .gadnet-logs/ and /var/lib/gadnet/boot-stages.log"
+        return 1
+    fi
+    log_timing "START_PRE" "Pre-start checks beginning"
+    if [ -r /opt/gadnet/scripts/lib/ipv4-boot-gate.sh ]; then
+        . /opt/gadnet/scripts/lib/ipv4-boot-gate.sh
+        if ! arm_ipv4_boot_gate; then
+            eerror "Cannot confirm the IPv4 boot forwarding gate"
+            return 1
+        fi
+    fi
+
+    if [ ! -f "/etc/gadnet/.stage1-completed" ] && [ ! -f "/etc/gadnet/.first-boot-completed" ]; then
+        log_error "First-boot not completed - cannot start bridge-interfaces"
+        log_error "This service requires first-boot to complete and system to restart"
+        log_error "Expected flag: /etc/gadnet/.stage1-completed OR /etc/gadnet/.first-boot-completed"
+        log_error "If this is a fresh installation, wait for first-boot to complete"
+        log_timing "START_PRE" "FAILED - First-boot not completed"
+        return 1
+    fi
+    log_info "[OK]First-boot completion flag found - proceeding with bridge setup"
+
+    if [ ! -f "/etc/gadnet/.first-boot-completed" ] && \
+       [ ! -f "/run/stage2-starting-bridges" ] && \
+       [ ! -f "/var/lib/gadnet/.stage2-attempted" ]; then
+        log_info "First boot detected - deferring to Stage 2"
+        log_info "Stage 2 will start bridge-interfaces when system is ready"
+        log_timing "START_PRE" "DEFERRED - waiting for Stage 2 to call us"
+        log_warn "  Deferral mode: Returning FAILURE to block dependent services (gadnet)"
+        log_warn "  Stage 2 will start bridge-interfaces properly with marker file"
+        return 1
+    fi
+
+    if [ -f "/var/lib/gadnet/.stage2-attempted" ] && [ ! -f "/etc/gadnet/.first-boot-completed" ]; then
+        log_info "Stage 2 retry detected (attempt flag exists) - proceeding with bridge creation"
+    fi
+
+    if ! command -v brctl >/dev/null 2>&1; then
+        log_error "bridge-utils not installed - cannot manage bridges"
+        return 1
+    fi
+
+    log_info "Verifying br_netfilter module with retry logic..."
+
+    local module_check_attempts=0
+    local max_attempts=${MODULE_VERIFY_RETRIES:-3}
+    local module_loaded=false
+
+    while [ $module_check_attempts -lt $max_attempts ]; do
+        module_check_attempts=$((module_check_attempts + 1))
+
+        if [ -d /sys/module/br_netfilter ]; then
+            if [ -d /proc/sys/net/bridge ]; then
+                log_info "  [OK] br_netfilter module loaded and verified (attempt $module_check_attempts)"
+                module_loaded=true
+                break
+            else
+                log_warn "  [WARN] br_netfilter in lsmod but /proc/sys/net/bridge missing (attempt $module_check_attempts)"
+                log_warn "    Module may still be initializing, waiting..."
+            fi
+        else
+            log_warn "  [WARN] br_netfilter module not in lsmod (attempt $module_check_attempts)"
+        fi
+
+        if [ $module_check_attempts -eq 1 ]; then
+            log_info "    Attempting to load br_netfilter module..."
+            if modprobe br_netfilter 2>&1 | logger -t "${RC_SVCNAME:-bridge-interfaces}" -p daemon.info; then
+                log_info "    modprobe command succeeded, verifying..."
+            else
+                log_warn "    modprobe command failed"
+            fi
+        fi
+
+        if [ $module_check_attempts -lt $max_attempts ]; then
+            sleep 1
+        fi
+    done
+
+    if [ "$module_loaded" != "true" ]; then
+        log_error "  [FAIL] CRITICAL: br_netfilter module NOT loaded after $max_attempts attempts!"
+        log_error "  Cannot proceed with bridge configuration - bridge netfilter features will not work"
+        log_error "  Troubleshooting steps:"
+        log_error "    1. Check: rc-service load-bridge-modules status"
+        log_error "    2. Check: /var/log/bridge-modules.log"
+        log_error "    3. Check: /etc/modules-load.d/bridge-netfilter.conf"
+        log_error "    4. Check: dmesg | grep br_netfilter"
+        log_error "    5. Check: modinfo br_netfilter (verify module exists in kernel)"
+        return 1
+    fi
+
+    log_info "Verifying bridge module..."
+    module_check_attempts=0
+    module_loaded=false
+
+    while [ $module_check_attempts -lt $max_attempts ]; do
+        module_check_attempts=$((module_check_attempts + 1))
+
+        if [ -d /sys/module/bridge ]; then
+            log_info "  [OK] bridge module loaded (attempt $module_check_attempts)"
+            module_loaded=true
+            break
+        else
+            log_warn "  [WARN] bridge module not loaded (attempt $module_check_attempts)"
+        fi
+
+        if [ $module_check_attempts -eq 1 ]; then
+            log_info "    Attempting to load bridge module..."
+            modprobe bridge 2>&1 | logger -t "${RC_SVCNAME:-bridge-interfaces}" -p daemon.info || true
+        fi
+
+        if [ $module_check_attempts -lt $max_attempts ]; then
+            sleep 1
+        fi
+    done
+
+    if [ "$module_loaded" != "true" ]; then
+        log_error "  [FAIL] CRITICAL: bridge module NOT loaded after $max_attempts attempts!"
+        log_error "  Cannot proceed with bridge configuration"
+        log_error "  Check: rc-service load-bridge-modules status"
+        log_error "  Check: /var/log/bridge-modules.log"
+        log_error "  Check: modinfo bridge (verify module exists)"
+        return 1
+    fi
+
+    log_info "Verifying bridge netfilter sysctl settings..."
+
+    if [ -d /proc/sys/net/bridge ]; then
+        local iptables_val ip6tables_val arptables_val
+        iptables_val=$(cat /proc/sys/net/bridge/bridge-nf-call-iptables 2>/dev/null || echo "0")
+        ip6tables_val=$(cat /proc/sys/net/bridge/bridge-nf-call-ip6tables 2>/dev/null || echo "0")
+        arptables_val=$(cat /proc/sys/net/bridge/bridge-nf-call-arptables 2>/dev/null || echo "0")
+
+        if [ "$iptables_val" = "1" ] && [ "$ip6tables_val" = "1" ] && [ "$arptables_val" = "1" ]; then
+            log_info "  [OK]All bridge netfilter settings already applied (by sysctl service)"
+        else
+            log_warn "  Bridge netfilter settings not fully applied - applying fallback..."
+            log_warn "  (iptables=$iptables_val, ip6tables=$ip6tables_val, arptables=$arptables_val)"
+
+            sysctl -w net.bridge.bridge-nf-call-iptables=1 >/dev/null 2>&1 || \
+                log_warn "    [WARN] Failed to set net.bridge.bridge-nf-call-iptables"
+            sysctl -w net.bridge.bridge-nf-call-ip6tables=1 >/dev/null 2>&1 || \
+                log_warn "    [WARN] Failed to set net.bridge.bridge-nf-call-ip6tables"
+            sysctl -w net.bridge.bridge-nf-call-arptables=1 >/dev/null 2>&1 || \
+                log_warn "    [WARN] Failed to set net.bridge.bridge-nf-call-arptables"
+
+            iptables_val=$(cat /proc/sys/net/bridge/bridge-nf-call-iptables 2>/dev/null || echo "0")
+            ip6tables_val=$(cat /proc/sys/net/bridge/bridge-nf-call-ip6tables 2>/dev/null || echo "0")
+            arptables_val=$(cat /proc/sys/net/bridge/bridge-nf-call-arptables 2>/dev/null || echo "0")
+
+            if [ "$iptables_val" = "1" ] && [ "$ip6tables_val" = "1" ] && [ "$arptables_val" = "1" ]; then
+                log_info "    [OK]Bridge netfilter settings applied successfully (fallback)"
+            else
+                log_error "    [FAIL] Failed to apply some bridge netfilter settings"
+                log_error "      Check: /etc/sysctl.d/05-bridge-netfilter.conf"
+                log_error "      Check: sysctl -a | grep bridge-nf"
+            fi
+        fi
+    else
+        log_error "  [FAIL] /proc/sys/net/bridge not available!"
+        log_error "  br_netfilter module is NOT loaded properly"
+        log_error "  Bridge netfilter features will NOT work"
+        return 1
+    fi
+
+    if [ -f /opt/gadnet/scripts/lib/load-system-conf.sh ]; then
+        . /opt/gadnet/scripts/lib/load-system-conf.sh
+        if load_system_conf; then
+            log_info "[OK]Loaded system.conf configuration from: ${SYSTEM_CONF_LOADED_FROM}"
+        else
+            log_warn "[WARN] system.conf not found - using fallback default values"
+        fi
+    else
+        log_warn "load-system-conf.sh not found - using defaults"
+    fi
+
+    if [ -z "$ROUTER_IP" ]; then
+        log_warn "[WARN] ROUTER_IP not set in system.conf - using default 192.168.1.1"
+        ROUTER_IP="192.168.1.1"
+    fi
+    if [ -z "$ROUTER_SUBNET" ]; then
+        log_warn "[WARN] ROUTER_SUBNET not set in system.conf - using default 192.168.1.0/24"
+        ROUTER_SUBNET="192.168.1.0/24"
+    fi
+    log_info "[OK]Network config: ${ROUTER_IP}/${ROUTER_SUBNET##*/}"
+
+    if command -v udevadm >/dev/null 2>&1; then
+        _bi_kmsg "step=usb-hat-udev begin"
+        _bi_bounded 15 modprobe r8152 2>/dev/null || true
+        _bi_bounded 15 modprobe usbnet 2>/dev/null || true
+
+        _bi_bounded 15 udevadm trigger --subsystem-match=net 2>/dev/null || true
+        _bi_bounded 12 udevadm settle --timeout=10 2>/dev/null || true
+        _bi_kmsg "step=usb-hat-udev done"
+    fi
+
+    local skip_detection=false
+
+    if [ "${SKIP_DETECTION_IF_CONFIGURED:-yes}" = "yes" ] && [ -f /etc/gadnet/network-interfaces.conf ]; then
+        if [ -f "$STATE_FILE" ]; then
+            local state_age_seconds=0
+            if command -v stat >/dev/null 2>&1; then
+                local state_mtime=$(stat -c %Y "$STATE_FILE" 2>/dev/null || echo "0")
+                local current_time=$(date +%s 2>/dev/null || echo "0")
+                state_age_seconds=$((current_time - state_mtime))
+            fi
+
+            if [ $state_age_seconds -lt 86400 ]; then
+                skip_detection=true
+                log_info "Interface detection skipped - using saved configuration"
+                log_info "  State file age: $((state_age_seconds / 3600)) hours"
+                log_info "  To force re-detection: rm -f $STATE_FILE /etc/gadnet/network-interfaces.conf"
+            else
+                log_info "State file is old ($((state_age_seconds / 3600))h) - running detection"
+            fi
+        else
+            log_info "No state file found - running interface detection"
+        fi
+    fi
+
+    local _bi_saved_conf="" _bi_saved_lan="" _bi_saved_wan="" _bi_saved_status=""
+    if [ -f /etc/gadnet/network-interfaces.conf ]; then
+        _bi_saved_conf=$(mktemp /run/bridge-roles.XXXXXX 2>/dev/null) || _bi_saved_conf=""
+        if [ -n "$_bi_saved_conf" ] &&
+           ! cp /etc/gadnet/network-interfaces.conf "$_bi_saved_conf" 2>/dev/null; then
+            rm -f "$_bi_saved_conf" 2>/dev/null || true
+            _bi_saved_conf=""
+        fi
+        _bi_saved_lan=$(_bi_role_value LAN_INTERFACES)
+        _bi_saved_wan=$(_bi_role_value WAN_IFACE)
+        _bi_saved_status=$(_bi_role_value IFACE_DETECT_STATUS)
+        IFACE_SAVED_WAN_MAC=$(_bi_role_value WAN_MAC)
+        export IFACE_SAVED_WAN_MAC
+    fi
+    IFACE_BOOT_RESOLVE=1
+    export IFACE_BOOT_RESOLVE
+
+    if [ "$skip_detection" = "false" ]; then
+        log_info "Detecting network interfaces (full detection)..."
+
+        if [ -f /opt/gadnet/scripts/lib/common.sh ]; then
+            . /opt/gadnet/scripts/lib/common.sh
+        else
+            log_warn "common.sh not found - using defaults"
+        fi
+
+        if [ -f /opt/gadnet/scripts/lib/network-functions.sh ]; then
+            . /opt/gadnet/scripts/lib/network-functions.sh
+
+            if type detect_interfaces >/dev/null 2>&1; then
+                local detect_output_file
+                detect_output_file=$(mktemp /tmp/bridge-detect.XXXXXX 2>/dev/null || echo "/tmp/bridge-detect.$$")
+                detect_interfaces >"$detect_output_file" 2>&1 || true
+                if [ -s "$detect_output_file" ]; then
+                    while IFS= read -r line; do
+                        log_info "$line"
+                    done <"$detect_output_file"
+                fi
+                rm -f "$detect_output_file" 2>/dev/null || true
+                log_info "Detected: WAN=$WAN_IFACE, LAN=$LAN_INTERFACES"
+            else
+                log_warn "detect_interfaces function not found"
+            fi
+        else
+            log_warn "network-functions.sh not found - using saved config"
+        fi
+    fi
+
+    if [ "$skip_detection" = "false" ] && [ -n "$_bi_saved_conf" ]; then
+        if [ "${IFACE_DETECT_STATUS:-}" != "ok" ] &&
+           { [ -n "$_bi_saved_lan" ] || [ -n "$_bi_saved_wan" ]; }; then
+            log_warn "Detection status ${IFACE_DETECT_STATUS:-unknown} - keeping the saved roles"
+            log_warn "  Saved: WAN=${_bi_saved_wan:-none} LAN=${_bi_saved_lan:-none} (status ${_bi_saved_status:-unknown})"
+            log_warn "  Detected: WAN=${WAN_IFACE:-none} LAN=${LAN_INTERFACES:-none}"
+            cp "$_bi_saved_conf" /etc/gadnet/network-interfaces.conf 2>/dev/null ||
+                log_error "Could not restore the saved roles"
+        elif [ -z "$LAN_INTERFACES" ] && [ -n "$_bi_saved_lan" ]; then
+            log_info "Detection is authoritative: no wired LAN ports on this hardware"
+            log_info "  Ignoring stale saved LAN configuration: $_bi_saved_lan"
+        fi
+    fi
+    [ -n "$_bi_saved_conf" ] && rm -f "$_bi_saved_conf" 2>/dev/null
+
+    if [ -f /etc/gadnet/network-interfaces.conf ]; then
+        _bi_load_roles
+        log_info "Loaded config: WAN=$WAN_IFACE, LAN=$LAN_INTERFACES"
+    else
+        log_warn "No saved network config at /etc/gadnet/network-interfaces.conf"
+        if [ -r /opt/gadnet/scripts/lib/interface-roles.sh ]; then
+            # shellcheck disable=SC1090
+            . /opt/gadnet/scripts/lib/interface-roles.sh
+            IFACE_DETECT_SOURCE="bridge-interfaces"
+            gadnet_iface_resolve_roles --no-probe
+            log_warn "Resolved: WAN=${WAN_IFACE:-none} LAN=${LAN_INTERFACES:-none} topology=${IFACE_TOPOLOGY}"
+            gadnet_iface_write_conf || log_warn "Could not persist resolved interface roles"
+        else
+            WAN_IFACE=""
+            LAN_INTERFACES=""
+            log_warn "interface-roles.sh missing - starting br-lan with no wired members"
+        fi
+    fi
+
+    _bi_sync_wan_stanza
+
+    if [ ! -p /run/gadnet/events.fifo ]; then
+        mkdir -p /run/gadnet
+        mkfifo /run/gadnet/events.fifo 2>/dev/null || true
+    fi
+
+    log_timing "START_PRE" "All pre-start checks passed"
+    return 0
+}
+
+rollback_bridge_creation() {
+    local bridge_name="${1:-br-lan}"
+    local reason="${2:-unknown error}"
+
+    log_warn "=========================================="
+    log_warn "ROLLBACK: Cleaning up partial bridge configuration"
+    log_warn "Reason: $reason"
+    log_warn "=========================================="
+
+    if ! ip link show "$bridge_name" >/dev/null 2>&1; then
+        log_info "  Bridge $bridge_name does not exist - nothing to rollback"
+        return 0
+    fi
+
+    log_info "  Removing bridge: $bridge_name"
+
+    if ip link show "$bridge_name" 2>/dev/null | grep -q "state UP"; then
+        log_info "    Bringing down $bridge_name..."
+        ip link set "$bridge_name" down 2>/dev/null || log_warn "    Failed to bring down $bridge_name"
+    fi
+
+    if ip addr show "$bridge_name" 2>/dev/null | grep -q "inet "; then
+        log_info "    Removing IP addresses from $bridge_name..."
+        ip addr flush dev "$bridge_name" 2>/dev/null || log_warn "    Failed to flush IP addresses"
+    fi
+
+    if command -v brctl >/dev/null 2>&1; then
+        log_info "    Removing member interfaces from $bridge_name..."
+        local members=$(brctl show "$bridge_name" 2>/dev/null | tail -n +2 | awk '{if(NF>1) print $NF; else print $1}' | grep -v "^$")
+
+        if [ -n "$members" ]; then
+            for iface in $members; do
+                [ -z "$iface" ] && continue
+                log_info "      Removing $iface from $bridge_name..."
+                if brctl delif "$bridge_name" "$iface" 2>/dev/null; then
+                    log_info "        [OK] $iface removed"
+                else
+                    log_warn "        [WARN] Failed to remove $iface (may already be removed)"
+                fi
+            done
+        else
+            log_info "      No member interfaces to remove"
+        fi
+    fi
+
+    log_info "    Deleting bridge $bridge_name..."
+    if brctl delbr "$bridge_name" 2>/dev/null; then
+        log_info "      [OK] Bridge $bridge_name deleted successfully"
+    else
+        if ip link delete "$bridge_name" type bridge 2>/dev/null; then
+            log_info "      [OK] Bridge $bridge_name deleted via ip link"
+        else
+            log_error "      [ERROR] Failed to delete bridge $bridge_name"
+            return 1
+        fi
+    fi
+
+    if ip link show "$bridge_name" >/dev/null 2>&1; then
+        log_error "  [ERROR] Rollback failed - bridge $bridge_name still exists"
+        return 1
+    else
+        log_info "  [OK] Rollback complete - bridge $bridge_name removed"
+    fi
+
+    log_warn "=========================================="
+    log_warn "Rollback completed successfully"
+    log_warn "=========================================="
+    return 0
+}
+
+start() {
+    _bi_kmsg "START pid=$$ uptime=$(cut -d'.' -f1 /proc/uptime 2>/dev/null)s"
+
+    local _hard_timeout="${BRIDGE_START_HARD_TIMEOUT:-90}"
+    local _svc_pid=$$
+    (
+        sleep "$_hard_timeout"
+        if grep -qa "bridge-interfaces" "/proc/${_svc_pid}/cmdline" 2>/dev/null; then
+            echo "bridge-interfaces: HARD WATCHDOG fired after ${_hard_timeout}s - killing stuck start() (pid=${_svc_pid})" > /dev/kmsg 2>/dev/null || true
+            logger -t bridge-interfaces -p daemon.err -- "HARD WATCHDOG fired after ${_hard_timeout}s - killing stuck start()" 2>/dev/null || true
+            timeout --kill-after=2 8 sh -c '
+                {
+                    echo "=== bridge-interfaces HARD WATCHDOG @ ${1}s uptime ==="
+                    dmesg 2>/dev/null | grep -a "bridge-interfaces:" | tail -n 10
+                } >> /var/lib/gadnet/boot-stages.log 2>/dev/null
+            ' _ "$(cut -d'.' -f1 /proc/uptime 2>/dev/null || echo 0)" 2>/dev/null || true
+            kill -TERM "$_svc_pid" 2>/dev/null || true
+            sleep 5
+            if grep -qa "bridge-interfaces" "/proc/${_svc_pid}/cmdline" 2>/dev/null; then
+                kill -KILL "$_svc_pid" 2>/dev/null || true
+            fi
+        fi
+    ) >/dev/null 2>&1 &
+    local _hard_watchdog_pid=$!
+
+    log_timing "START" "Service starting (pid=$$)"
+
+    if [ "${BOOT_CONSOLE_VERBOSE:-false}" != "true" ]; then
+        _bi_printk_level="${KERNEL_PRINTK_CONSOLE_LEVEL:-4}"
+        case "$_bi_printk_level" in
+            [1-8]) : ;;
+            *) _bi_printk_level=4 ;;
+        esac
+        echo "$_bi_printk_level 4 1 $_bi_printk_level" > /proc/sys/kernel/printk 2>/dev/null || true
+        dmesg -n "$_bi_printk_level" 2>/dev/null || true
+    fi
+
+    if [ ! -f "/etc/gadnet/.first-boot-completed" ] && \
+       [ ! -f "/run/stage2-starting-bridges" ] && \
+       [ ! -f "/var/lib/gadnet/.stage2-attempted" ]; then
+        log_info "Deferral mode active - skipping bridge creation"
+        log_info "Stage 2 will call us with marker /run/stage2-starting-bridges"
+        log_timing "START" "DEFERRED - Stage 2 will handle bridge creation"
+        _bi_cancel_hard_watchdog
+        eend 1 "Deferred to Stage 2 - service will start when Stage 2 calls us"
+        return 1
+    fi
+    _bi_kmsg "step=deferral-check passed"
+
+    ebegin "Creating and configuring bridge interfaces using native commands"
+
+    local global_start_time
+    global_start_time=$(get_uptime_seconds)
+    local global_timeout=${EMERGENCY_GLOBAL_TIMEOUT:-30}
+    local degraded_state_flag="${STATE_FILE}.degraded"
+    log_info "Bridge-interfaces start() beginning (emergency timeout: ${global_timeout}s)"
+
+    local restart_flag="/run/bridge-interfaces.restart.count"
+    local restart_time_flag="/run/bridge-interfaces.restart.time"
+    local current_time
+    current_time=$(get_uptime_seconds)
+
+    if [ -f "$restart_time_flag" ]; then
+        local last_restart=$(cat "$restart_time_flag")
+        local time_diff=$((current_time - last_restart))
+
+        if [ "$time_diff" -gt 60 ]; then
+            rm -f "$restart_flag" 2>/dev/null
+            echo "0" > "$restart_flag"
+        fi
+    fi
+
+    if [ -f "$restart_flag" ]; then
+        local count=$(cat "$restart_flag")
+        if [ "$count" -ge 3 ]; then
+            log_error "Bridge-interfaces has restarted 3 times in 60 seconds"
+            log_error "Stopping to prevent restart loop (common on RPi5 with module loading issues)"
+            log_error "Manual intervention required: rc-service bridge-interfaces restart"
+            _bi_cancel_hard_watchdog
+            eend 1
+            return 1
+        fi
+        echo $((count + 1)) > "$restart_flag"
+    else
+        echo "1" > "$restart_flag"
+    fi
+    echo "$current_time" > "$restart_time_flag"
+
+    local failed=0
+
+    _bi_kmsg "step=restart-loop-guard passed"
+
+    log_info "=========================================="
+    log_info "WiFi Interface Status"
+    log_info "Managed by: gadnet start_pre()"
+    log_info "=========================================="
+
+    local wireless_iface=""
+    if [ -f "/etc/gadnet/wifi-control.conf" ]; then
+        _bi_load_roles /etc/gadnet/wifi-control.conf
+        if [ -n "${SETUP_AP_INTERFACE:-}" ] && [ -d "/sys/class/net/$SETUP_AP_INTERFACE" ]; then
+            wireless_iface="$SETUP_AP_INTERFACE"
+            if ip link show "$wireless_iface" 2>/dev/null | grep -q "state UP\|UNKNOWN"; then
+                log_info "[OK]WiFi interface $wireless_iface is UP"
+            else
+                log_warn "[WARN] WiFi interface $wireless_iface exists but is DOWN"
+            fi
+        fi
+    else
+        wireless_iface=$(ls /sys/class/net/ 2>/dev/null | grep "^wl" | head -1)
+        if [ -n "$wireless_iface" ]; then
+            if ip link show "$wireless_iface" 2>/dev/null | grep -q "state UP\|UNKNOWN"; then
+                log_info "[OK]Found wireless interface $wireless_iface (UP)"
+            else
+                log_warn "[WARN] Found wireless interface $wireless_iface (DOWN)"
+            fi
+        else
+            log_info "  No wireless interface yet (brcmfmac firmware loads async)"
+            log_info "  Setup AP availability is decided later by the gadnet service"
+        fi
+    fi
+
+    log_info "=========================================="
+
+    if [ -r /opt/gadnet/scripts/lib/port-link-settings.sh ]; then
+        if ! command -v gadnet_iface_enumerate_wired >/dev/null 2>&1 &&
+           [ -r /opt/gadnet/scripts/lib/interface-roles.sh ]; then
+            # shellcheck source=/dev/null
+            . /opt/gadnet/scripts/lib/interface-roles.sh
+        fi
+        # shellcheck source=/dev/null
+        . /opt/gadnet/scripts/lib/port-link-settings.sh
+        gadnet_port_apply_link_settings || true
+    fi
+
+    _bi_kmsg "step=lan-interfaces-up begin (LAN=${LAN_INTERFACES:-none})"
+    _bi_driver_budget="${BRIDGE_DRIVER_LOAD_BUDGET_SEC:-40}"
+    if [ -n "$LAN_INTERFACES" ]; then
+        log_info "Bringing up LAN interfaces..."
+        for iface in $LAN_INTERFACES; do
+            if [ ! -d "/sys/class/net/$iface" ]; then
+                if [ "${_bi_driver_budget:-0}" -le 0 ]; then
+                    log_warn "  Interface $iface not found and driver budget spent - skipping"
+                    continue
+                fi
+                log_warn "  Interface $iface not found, loading USB Ethernet drivers..."
+                _bi_kmsg "step=usb-nic-modprobe begin ($iface missing)"
+
+                for _bi_mod in ${USB_ETHERNET_MODULES:-mii usbnet cdc_ether r8152}; do
+                    [ "${_bi_driver_budget:-0}" -gt 0 ] || break
+                    log_info "    Loading $_bi_mod..."
+                    if ! _bi_bounded 10 modprobe "$_bi_mod" 2>&1 | tee -a "$LOGFILE"; then
+                        log_info "      $_bi_mod not available (harmless if unused)"
+                    fi
+                    _bi_driver_budget=$((_bi_driver_budget - 10))
+                done
+
+                if [ -d /sys/module/r8152 ]; then
+                    log_info "    [OK] r8152 driver loaded (RTL8156 USB HAT)"
+                fi
+
+                if [ -S /run/udev/control ]; then
+                    _bi_kmsg "step=udev-trigger begin"
+                    _bi_bounded 15 udevadm trigger --subsystem-match=net
+                fi
+
+                local usb_timeout="${USB_ENUM_TIMEOUT:-3}"
+
+                if ! echo "$usb_timeout" | grep -qE '^[0-9]+$'; then
+                    log_warn "Invalid USB_ENUM_TIMEOUT value: '$usb_timeout' - using default 3"
+                    usb_timeout=3
+                fi
+
+                if [ "$usb_timeout" -lt 3 ]; then
+                    log_warn "USB_ENUM_TIMEOUT too low ($usb_timeout) - using minimum 3"
+                    usb_timeout=3
+                elif [ "$usb_timeout" -gt 90 ]; then
+                    log_warn "USB_ENUM_TIMEOUT too high ($usb_timeout) - using maximum 90"
+                    usb_timeout=90
+                fi
+
+                log_info "  Waiting up to ${usb_timeout}s for USB interface enumeration..."
+                if [ -S /run/udev/control ]; then
+                    _bi_kmsg "step=udev-settle begin (timeout=${usb_timeout}s)"
+                    _bi_bounded $((usb_timeout + 10)) udevadm settle --timeout="$usb_timeout"
+                else
+                    _bi_settle=0
+                    while [ "$_bi_settle" -lt "$usb_timeout" ]; do
+                        [ -d "/sys/class/net/$iface" ] && break
+                        sleep 1
+                        _bi_settle=$((_bi_settle + 1))
+                    done
+                fi
+
+                if [ ! -d "/sys/class/net/$iface" ]; then
+                    log_warn "  Interface $iface still does not exist"
+                    continue
+                fi
+            fi
+
+            if ! ip link show "$iface" | grep -q "state UP\|UNKNOWN"; then
+                log_info "  Bringing up $iface..."
+
+                local up_error
+                if ! up_error=$(ip link set "$iface" up 2>&1); then
+                    log_error "    FAILED to bring up $iface"
+                    log_error "    Error: $up_error"
+                    log_error "    Diagnostics:"
+                    log_error "      - Interface exists: $([ -d "/sys/class/net/$iface" ] && echo 'YES' || echo 'NO')"
+                    log_error "      - Operstate: $(cat /sys/class/net/$iface/operstate 2>/dev/null || echo 'UNKNOWN')"
+                    log_error "      - Driver bound: $([ -L "/sys/class/net/$iface/device/driver" ] && echo 'YES' || echo 'NO')"
+                    log_error "      - USB device: $(lsusb 2>/dev/null | grep -i '0bda:8156' || echo 'NOT FOUND')"
+
+                    local kernel_errors=$(dmesg | tail -20 | grep -iE "$iface|r8152|usb|rp1" 2>/dev/null || true)
+                    if [ -n "$kernel_errors" ]; then
+                        log_error "      - Kernel messages:"
+                        printf '%s\n' "$kernel_errors" | while IFS= read -r line; do
+                            log_error "        $line"
+                        done
+                    fi
+                    continue
+                fi
+
+                local carrier=$(cat /sys/class/net/$iface/carrier 2>/dev/null || echo "0")
+                if [ "$carrier" = "0" ]; then
+                    log_warn "    $iface has no carrier (cable not connected)"
+                    log_info "    → Interface will be available when cable is plugged in"
+                    log_info "    → Skipping wait for UP state (no cable)"
+                else
+                    local wait_count=0
+                    local max_wait=30
+                    while [ $wait_count -lt $max_wait ]; do
+                        if ip link show "$iface" 2>/dev/null | grep -q "state UP"; then
+                            log_info "    $iface is UP and ready"
+                            break
+                        fi
+                        wait_count=$((wait_count + 1))
+                        usleep 100000 2>/dev/null || sleep 0.1
+                    done
+
+                    if [ $wait_count -ge $max_wait ]; then
+                        local link_state=$(ip link show "$iface" 2>/dev/null | grep -o 'state [A-Z]*' || echo 'UNKNOWN')
+                        log_warn "    $iface did not reach UP state after 3s ($link_state)"
+                        local iface_msgs=$(dmesg | tail -20 | grep -i "$iface" | tail -3 2>/dev/null || true)
+                        if [ -n "$iface_msgs" ]; then
+                            log_warn "    Recent kernel messages for $iface:"
+                            printf '%s\n' "$iface_msgs" | while IFS= read -r line; do
+                                log_warn "      $line"
+                            done
+                        fi
+                    fi
+                fi
+            else
+                log_info "  $iface already UP"
+            fi
+        done
+    fi
+
+    _bi_kmsg "step=bridge-create begin"
+    log_info "Configuring br-lan (${ROUTER_IP}/${ROUTER_SUBNET##*/})..."
+
+    if ! ip link show br-lan >/dev/null 2>&1; then
+        log_info "  Creating br-lan bridge..."
+        if ! _bi_bounded 10 brctl addbr br-lan 2>/dev/null; then
+            log_error "  [ERROR] CRITICAL: Failed to create br-lan bridge"
+            log_error "    Cannot proceed without bridge"
+            failed=$((failed + 1))
+            _bi_cancel_hard_watchdog
+            eend 1
+            return 1
+        fi
+        log_info "    [OK] br-lan bridge created"
+
+        if ! ip link show br-lan >/dev/null 2>&1; then
+            log_error "  [ERROR] CRITICAL: Bridge creation reported success but br-lan doesn't exist"
+            log_error "    This indicates a kernel or brctl issue"
+            _bi_cancel_hard_watchdog
+            eend 1
+            return 1
+        fi
+    else
+        log_info "  Bridge br-lan already exists"
+
+        local early_carrier=$(cat /sys/class/net/br-lan/carrier 2>/dev/null || echo "0")
+        if [ "$early_carrier" = "0" ]; then
+            log_warn "[NO-CARRIER] br-lan exists but no cables - fast path startup"
+            if ! ip addr show br-lan 2>/dev/null | grep -q "${ROUTER_IP}"; then
+                ip addr add ${ROUTER_IP}/${ROUTER_SUBNET##*/} dev br-lan 2>/dev/null || true
+            fi
+            ip link set br-lan up 2>/dev/null || true
+            echo "NO-CARRIER" > /run/bridge-interfaces.state 2>/dev/null || true
+            _bi_emit_event "bridge.br-lan.ready"
+            log_timing "START" "Service started successfully (NO-CARRIER fast path)"
+            _bi_kmsg "step=done (NO-CARRIER fast path, existing bridge)"
+            _bi_cancel_hard_watchdog
+            eend 0
+            return 0
+        fi
+    fi
+
+    if [ -n "$LAN_INTERFACES" ]; then
+        for iface in $LAN_INTERFACES; do
+            if [ -d "/sys/class/net/$iface" ]; then
+                if [ ! -e "/sys/class/net/br-lan/brif/$iface" ]; then
+                    log_info "    Adding $iface to br-lan..."
+                    _bi_kmsg "step=bridge-addif $iface"
+                    _bi_bounded 10 brctl addif br-lan "$iface" 2>/dev/null || log_warn "      Failed to add $iface"
+                else
+                    log_info "    $iface already in br-lan"
+                fi
+            fi
+        done
+    else
+        log_info "  No wired LAN members for br-lan (topology=${IFACE_TOPOLOGY:-unknown})"
+        log_info "  Clients reach the router over the Setup AP, which hostapd bridges in"
+    fi
+
+    local first_lan=$(echo $LAN_INTERFACES | awk '{print $1}')
+    if [ -n "$first_lan" ]; then
+        local lan_mac=$(cat /sys/class/net/$first_lan/address 2>/dev/null)
+        if [ -n "$lan_mac" ]; then
+            log_info "  Pinning br-lan MAC to $first_lan MAC: $lan_mac"
+            ip link set br-lan address "$lan_mac" 2>/dev/null || log_warn "  Failed to pin br-lan MAC"
+        else
+            log_warn "  Could not read $first_lan MAC - br-lan MAC not pinned"
+        fi
+    else
+        _bi_serial=$(awk '/^Serial/ { print $3 }' /proc/cpuinfo 2>/dev/null | tail -1)
+        _bi_serial=$(printf '%s' "$_bi_serial" | tr 'ABCDEF' 'abcdef' | tr -dc '0-9a-f')
+        if [ ${#_bi_serial} -ge 10 ]; then
+            _bi_h="${_bi_serial#"${_bi_serial%??????????}"}"
+            _bi_p1="${_bi_h%????????}"; _bi_r="${_bi_h#??}"
+            _bi_p2="${_bi_r%??????}";   _bi_r="${_bi_r#??}"
+            _bi_p3="${_bi_r%????}";     _bi_r="${_bi_r#??}"
+            _bi_p4="${_bi_r%??}"
+            _bi_p5="${_bi_r#??}"
+            _bi_mac="02:${_bi_p1}:${_bi_p2}:${_bi_p3}:${_bi_p4}:${_bi_p5}"
+            if ip link set br-lan address "$_bi_mac" 2>/dev/null; then
+                log_info "  No wired LAN member - pinned br-lan MAC to derived $_bi_mac"
+            else
+                log_warn "  Could not pin derived br-lan MAC $_bi_mac"
+            fi
+        else
+            log_warn "  No LAN interfaces and no board serial - br-lan MAC not pinned"
+        fi
+    fi
+
+    ip link set br-lan up 2>/dev/null || true
+    local post_create_carrier="0"
+    local _carrier_try=0
+    while [ "$_carrier_try" -lt 20 ]; do
+        post_create_carrier=$(cat /sys/class/net/br-lan/carrier 2>/dev/null || echo "0")
+        [ "$post_create_carrier" = "1" ] && break
+        _carrier_try=$((_carrier_try + 1))
+        usleep 100000 2>/dev/null || sleep 0.1
+    done
+    if [ "$post_create_carrier" = "0" ]; then
+        log_warn "[NO-CARRIER] Newly created br-lan has no cables - fast path startup"
+        if ! ip addr show br-lan 2>/dev/null | grep -q "${ROUTER_IP}"; then
+            ip addr add ${ROUTER_IP}/${ROUTER_SUBNET##*/} dev br-lan 2>/dev/null || true
+        fi
+        ip link set br-lan up 2>/dev/null || true
+        echo "NO-CARRIER" > /run/bridge-interfaces.state 2>/dev/null || true
+        _bi_emit_event "bridge.br-lan.ready"
+        log_timing "START" "Service started successfully (NO-CARRIER fast path, new bridge)"
+        _bi_kmsg "step=done (NO-CARRIER fast path, new bridge)"
+        _bi_cancel_hard_watchdog
+        eend 0
+        return 0
+    fi
+
+    local stp_already_disabled=false
+    if [ -f "/sys/class/net/br-lan/bridge/stp_state" ]; then
+        local current_stp=$(cat /sys/class/net/br-lan/bridge/stp_state 2>/dev/null || echo "1")
+        if [ "$current_stp" = "0" ]; then
+            log_info "STP already disabled on br-lan - skipping disable attempts"
+            stp_already_disabled=true
+        fi
+    fi
+
+    if [ "$stp_already_disabled" = "false" ]; then
+        _bi_kmsg "step=stp-disable begin"
+        log_info "Disabling STP on br-lan to prevent blocking state..."
+
+        local stp_disable_attempts=0
+        local max_stp_attempts=${STP_DISABLE_RETRIES:-3}
+        local stp_delay=${STP_DISABLE_DELAY:-1}
+        local stp_disabled=false
+
+        while [ $stp_disable_attempts -lt $max_stp_attempts ]; do
+            stp_disable_attempts=$((stp_disable_attempts + 1))
+            log_info "  STP disable attempt $stp_disable_attempts of $max_stp_attempts..."
+
+            if _bi_bounded 10 brctl stp br-lan off 2>&1 | grep -qiE "error|failed|invalid"; then
+                log_warn "    brctl stp disable reported error on attempt $stp_disable_attempts"
+                ip link set br-lan type bridge stp_state 0 2>/dev/null || log_warn "    ip link method also failed"
+            fi
+
+            sleep "$stp_delay"
+
+            if [ -f "/sys/class/net/br-lan/bridge/stp_state" ]; then
+                local stp_state=$(cat /sys/class/net/br-lan/bridge/stp_state 2>/dev/null || echo "unknown")
+
+                if [ "$stp_state" = "0" ]; then
+                    log_info "    [OK] STP disabled successfully (state=0 verified after ${stp_delay}s delay)"
+                    stp_disabled=true
+                    break
+                else
+                    log_warn "    [WARN] STP still enabled (state=$stp_state) after attempt $stp_disable_attempts"
+
+                    if [ $stp_disable_attempts -gt 1 ]; then
+                        log_info "    Trying ip link method for attempt $stp_disable_attempts..."
+                        ip link set br-lan type bridge stp_state 0 2>/dev/null || true
+                        sleep "$stp_delay"
+                        stp_state=$(cat /sys/class/net/br-lan/bridge/stp_state 2>/dev/null || echo "unknown")
+                        if [ "$stp_state" = "0" ]; then
+                            log_info "    [OK] STP disabled via ip link (state=0)"
+                            stp_disabled=true
+                            break
+                        fi
+                    fi
+                fi
+            else
+                log_warn "    Cannot verify STP state (sysfs not available)"
+                stp_disabled=true
+                break
+            fi
+
+            if [ $stp_disable_attempts -lt $max_stp_attempts ]; then
+                log_info "    Waiting before retry..."
+                sleep 1
+            fi
+        done
+
+        if [ "$stp_disabled" != "true" ]; then
+            log_error "  [ERROR] Failed to disable STP after $max_stp_attempts attempts!"
+            log_error "    USB HAT interfaces may enter blocking/disabled state"
+            log_error "    Bridge may not forward traffic properly"
+            log_error "    This is a known issue with some kernels and USB Ethernet adapters"
+        fi
+    fi
+
+    if [ -e /sys/class/net/br-lan/bridge/multicast_snooping ]; then
+        echo 1 > /sys/class/net/br-lan/bridge/multicast_snooping 2>/dev/null || \
+            log_warn "  Could not enable multicast_snooping on br-lan"
+    fi
+    if [ -e /sys/class/net/br-lan/bridge/multicast_querier ]; then
+        echo 1 > /sys/class/net/br-lan/bridge/multicast_querier 2>/dev/null || \
+            log_warn "  Could not enable multicast_querier on br-lan"
+    fi
+
+    _bi_kmsg "step=ip-assign begin"
+    log_info "Assigning IP address to br-lan..."
+    if ! ip addr show br-lan 2>/dev/null | grep -q "${ROUTER_IP}"; then
+        if ! _bi_bounded 10 ip addr add ${ROUTER_IP}/${ROUTER_SUBNET##*/} dev br-lan 2>&1 | tee -a "$LOGFILE"; then
+            log_error "  [ERROR] CRITICAL: Failed to assign IP address to br-lan"
+            log_error "    Bridge exists but cannot be used without IP"
+            log_error "    Attempting rollback..."
+            rollback_bridge_creation "br-lan" "IP address assignment failed"
+            failed=$((failed + 1))
+            _bi_cancel_hard_watchdog
+            eend 1
+            return 1
+        fi
+        log_info "    [OK] IP ${ROUTER_IP}/${ROUTER_SUBNET##*/} assigned"
+    else
+        log_info "    IP address already assigned"
+    fi
+
+    _bi_kmsg "step=link-up begin"
+    log_info "Bringing up br-lan interface..."
+    if ! _bi_bounded 10 ip link set br-lan up 2>&1 | tee -a "$LOGFILE"; then
+        log_error "  [ERROR] CRITICAL: Failed to bring up br-lan"
+        log_error "    Bridge configured but cannot be activated"
+        log_error "    Attempting rollback..."
+        rollback_bridge_creation "br-lan" "failed to bring interface up"
+        failed=$((failed + 1))
+        _bi_cancel_hard_watchdog
+        eend 1
+        return 1
+    fi
+    log_info "    [OK] br-lan is UP"
+
+    log_info "Zone bridges (br-isolation, br-trusted, br-iot) will be created by gadnet zones.py"
+
+    _bi_kmsg "step=verify begin"
+    log_info "Verifying br-lan configuration..."
+    log_info "Starting IP assignment verification (max 15s timeout)..."
+
+    _bi_emit_event "bridge.br-lan.created"
+
+    local verification_watchdog_timeout=30
+    (
+        sleep $verification_watchdog_timeout
+        log_error "[WATCHDOG] Verification exceeded ${verification_watchdog_timeout}s - forcing continue"
+        echo "WATCHDOG_TIMEOUT" > /run/bridge-interfaces.watchdog 2>/dev/null
+    ) &
+    local watchdog_pid=$!
+
+    for bridge in br-lan; do
+        if ip link show "$bridge" >/dev/null 2>&1; then
+            local carrier=$(cat /sys/class/net/$bridge/carrier 2>/dev/null || echo "0")
+            if [ "$carrier" = "0" ]; then
+                log_warn "=========================================="
+                log_warn "[NO-CARRIER] $bridge has no cables connected"
+                log_warn "Skipping IP verification wait - bridge configured but not active"
+                log_warn "=========================================="
+                echo "bridge-interfaces: $bridge NO-CARRIER - skip verification wait" > /dev/kmsg 2>/dev/null || true
+                echo "NO-CARRIER" > /run/bridge-interfaces.state 2>/dev/null || true
+                local no_carrier_ip=$(ip -4 addr show "$bridge" 2>/dev/null | grep "inet " | awk '{print $2}')
+                if [ -n "$no_carrier_ip" ]; then
+                    log_info "  [OK] $bridge has IP $no_carrier_ip (NO-CARRIER mode)"
+                    _bi_emit_event "bridge.br-lan.ready"
+                else
+                    log_warn "  [WARN] $bridge has no IP in NO-CARRIER mode"
+                fi
+                log_warn "Bridge will become fully operational when cables are plugged in"
+                continue
+            fi
+
+            local retry=0
+            local max_retry=20
+            local bridge_ip=""
+
+            local loop_start_time=$(get_uptime_seconds)
+            local last_progress_second=0
+
+            local absolute_timeout=10
+
+            while [ $retry -lt $max_retry ]; do
+                if [ -f /run/bridge-interfaces.watchdog ]; then
+                    log_error "[WATCHDOG] External timeout triggered - breaking verification loop"
+                    rm -f /run/bridge-interfaces.watchdog 2>/dev/null
+                    bridge_ip="WATCHDOG_TIMEOUT"
+                    break
+                fi
+
+                if [ -n "$global_start_time" ]; then
+                    local now
+                    now=$(get_uptime_seconds)
+                    local total_elapsed=$((now - global_start_time))
+                    if [ $total_elapsed -ge $global_timeout ]; then
+                        log_error "[WARN] EMERGENCY TIMEOUT: Entire start() exceeded ${global_timeout}s - skipping verification"
+                        log_error "   This prevents infinite hang - system will continue booting"
+                        log_error "   Check /var/log/bridge-interfaces.log for details"
+                        bridge_ip="TIMEOUT_SKIP"
+                        break
+                    fi
+                fi
+
+                if command -v timeout >/dev/null 2>&1; then
+                    bridge_ip=$(timeout 2s ip -4 addr show "$bridge" 2>/dev/null | grep "inet " | awk '{print $2}')
+                else
+                    bridge_ip=$(ip -4 addr show "$bridge" 2>/dev/null | grep "inet " | awk '{print $2}')
+                fi
+
+                if [ -n "$bridge_ip" ]; then
+                    log_info "  [OK]$bridge: $bridge_ip (verified in ${retry}00ms)"
+                    _bi_emit_event "bridge.br-lan.ready"
+                    break
+                fi
+                retry=$((retry + 1))
+
+                local elapsed=$(($(get_uptime_seconds) - loop_start_time))
+                if [ $elapsed -ge $absolute_timeout ]; then
+                    log_error "  [ERROR] TIMEOUT: Bridge IP assignment exceeded ${absolute_timeout}s limit"
+                    log_error "     Elapsed time: ${elapsed}s / ${absolute_timeout}s"
+                    break
+                fi
+
+                if [ $elapsed -gt $last_progress_second ]; then
+                    log_info "  [${elapsed}s] Waiting for $bridge IP assignment... (attempt $retry/${max_retry})"
+                    last_progress_second=$elapsed
+                fi
+
+                if [ $((retry % 10)) -eq 0 ] && [ $retry -gt 0 ]; then
+                    log_warn "  Still waiting for $bridge IP... (attempt $retry/${max_retry}, ${elapsed:-0}s elapsed)"
+
+                    if [ $retry -eq 30 ]; then
+                        log_warn "  Emergency diagnostic - recent kernel messages:"
+                        log_warn "  Checking kernel messages..."
+                        dmesg | tail -10 | grep -iE "netfilter|bridge|rp1|deferred|error" >> "$LOGFILE" 2>&1 || log_warn "  (no relevant kernel errors)"
+
+                        if ! [ -d /sys/module/br_netfilter ]; then
+                            log_error "  [ERROR] CRITICAL: br_netfilter module disappeared!"
+                        fi
+                    fi
+                fi
+
+                usleep 100000 2>/dev/null || sleep 0.1
+            done
+
+            if [ -z "$bridge_ip" ]; then
+                log_warn "  [WARN]$bridge: UP but no IP address after timeout"
+                failed=$((failed+1))
+
+                log_warn "  Attempting manual IP assignment as fallback..."
+                if ip addr add "${ROUTER_IP}/${ROUTER_SUBNET##*/}" dev "$bridge" 2>/dev/null; then
+                    log_info "  [OK]Manually assigned ${ROUTER_IP}/${ROUTER_SUBNET##*/} to $bridge"
+                else
+                    log_error "  [ERROR] Failed to manually assign IP to $bridge"
+                fi
+            fi
+        else
+            log_error "  [FAIL] $bridge: does not exist"
+            failed=$((failed+1))
+        fi
+    done
+
+    kill $watchdog_pid 2>/dev/null || true
+    rm -f /run/bridge-interfaces.watchdog 2>/dev/null
+    log_info "Verification watchdog cancelled - proceeding"
+
+    log_info "Bridge membership:"
+
+    local brctl_output
+    if command -v timeout >/dev/null 2>&1; then
+        brctl_output=$(timeout 5s brctl show 2>/dev/null | grep -E "^br-" || echo "")
+    else
+        brctl_output=$(brctl show 2>/dev/null | grep -E "^br-" || echo "")
+    fi
+
+    if [ -n "$brctl_output" ]; then
+        printf '%s\n' "$brctl_output" | while IFS= read -r line; do
+            bridge=$(echo "$line" | awk '{print $1}')
+            iface=$(echo "$line" | awk '{print $2}')
+            log_info "  $bridge: ${iface:-no members}"
+        done
+    else
+        log_warn "  No bridges found or brctl command timed out"
+    fi
+
+    local stabilize_timeout="${BRIDGE_STABILIZE_TIMEOUT:-1}"
+    if [ "$stabilize_timeout" -gt 10 ]; then
+        log_warn "BRIDGE_STABILIZE_TIMEOUT ($stabilize_timeout) exceeds 10s maximum - capping at 10s"
+        stabilize_timeout=10
+    fi
+    local stabilize_waited=0
+    local all_stable=false
+
+    log_info "Final verification (max ${stabilize_timeout}s)..."
+    log_info "Checking br-lan final readiness state..."
+
+    local final_start_time=$(get_uptime_seconds)
+
+    local max_polls=$((stabilize_timeout * 10))
+    local poll_count=0
+    local last_progress_poll=0
+
+    while [ $poll_count -lt $max_polls ]; do
+        if [ -f /run/bridge-interfaces.watchdog ]; then
+            log_error "[WATCHDOG] External timeout - skipping final verification"
+            rm -f /run/bridge-interfaces.watchdog 2>/dev/null
+            all_stable=true
+            break
+        fi
+
+        if [ -n "$global_start_time" ]; then
+            local now=$(get_uptime_seconds)
+            local total_elapsed=$((now - global_start_time))
+            if [ $total_elapsed -ge $global_timeout ]; then
+                log_error "[WARN] EMERGENCY TIMEOUT: Final verification exceeded ${global_timeout}s global limit - skipping"
+                log_error "   System will continue booting - check logs for issues"
+                all_stable=true
+                break
+            fi
+        fi
+
+        local check_result=""
+        if command -v timeout >/dev/null 2>&1; then
+            check_result=$(timeout 2s ip addr show br-lan 2>/dev/null | grep "inet " || echo "")
+        else
+            check_result=$(ip addr show br-lan 2>/dev/null | grep "inet " || echo "")
+        fi
+
+        local final_elapsed=$(($(get_uptime_seconds) - final_start_time))
+        if [ $final_elapsed -ge $stabilize_timeout ]; then
+            log_warn "Final verification timeout after ${final_elapsed}s - skipping remaining checks"
+            break
+        fi
+
+        if [ -n "$check_result" ]; then
+            log_info "[OK]br-lan is fully configured and ready (verified in $((poll_count * 100))ms)"
+            all_stable=true
+            _bi_emit_event "bridge.br-lan.ready"
+            break
+        fi
+
+        if [ $((poll_count % 10)) -eq 0 ] && [ $poll_count -gt 0 ]; then
+            local seconds_elapsed=$((poll_count / 10))
+            log_info "  [${seconds_elapsed}s] Final verification in progress... ($seconds_elapsed / ${stabilize_timeout}s)"
+        fi
+
+        usleep 100000 2>/dev/null || sleep 0.1
+        poll_count=$((poll_count + 1))
+    done
+
+    if [ "$all_stable" = false ]; then
+        log_warn "br-lan not ready after ${stabilize_timeout}s"
+        log_warn "Application will handle this reactively via events"
+        log_warn "Diagnostic: Check netfilter modules with 'lsmod | grep netfilter'"
+        log_warn "Diagnostic: Check kernel messages with 'dmesg | tail -20'"
+        _bi_emit_event "bridge.br-lan.error"
+    fi
+
+    if [ -n "$global_start_time" ]; then
+        local end_time
+        end_time=$(get_uptime_seconds)
+        local total_time=$((end_time - global_start_time))
+        log_info "Bridge-interfaces start() completed in ${total_time}s"
+    fi
+
+    if [ "$bridge_ip" = "TIMEOUT_SKIP" ] || [ $total_time -ge $global_timeout ]; then
+        log_error "[ERROR] Service exceeded emergency timeout (${global_timeout}s)!"
+        log_error "  Bridge creation may be incomplete or verification failed"
+        log_error "  System is in DEGRADED STATE - networking may not work properly"
+        log_error "  Check: /var/log/bridge-interfaces.log for diagnostic information"
+        log_error "  Check: ip link show br-lan"
+        log_error "  Check: brctl show br-lan"
+
+        echo "degraded:timeout:$(date '+%Y-%m-%d %H:%M:%S')" > "$degraded_state_flag" 2>/dev/null || true
+        log_error "  Degraded state flag set: $degraded_state_flag"
+
+        kill $watchdog_pid 2>/dev/null || true
+        _bi_kmsg "step=done FAILED (emergency timeout)"
+        _bi_cancel_hard_watchdog
+        eend 1
+        return 1
+    fi
+
+    rm -f "$degraded_state_flag" 2>/dev/null || true
+
+    mkdir -p "$(dirname "$STATE_FILE")" 2>/dev/null || true
+    echo "configured:$(date '+%Y-%m-%d %H:%M:%S'):WAN=$WAN_IFACE:LAN=$LAN_INTERFACES" > "$STATE_FILE" 2>/dev/null || true
+    if [ -f "$STATE_FILE" ]; then
+        log_info "State file created: $STATE_FILE"
+    fi
+
+    local br_lan_is_up=false
+    local br_lan_no_carrier=false
+    local br_flags=$(ip link show br-lan 2>/dev/null | head -1)
+
+    if echo "$br_flags" | grep -qE "<[^>]*UP[^>]*>"; then
+        if ip addr show br-lan 2>/dev/null | grep -q "inet "; then
+            br_lan_is_up=true
+            if echo "$br_flags" | grep -q "NO-CARRIER"; then
+                br_lan_no_carrier=true
+            fi
+        fi
+    fi
+
+    if [ "$br_lan_is_up" = true ] && [ $failed -eq 0 ]; then
+        log_info "=========================================="
+        log_info "BRIDGE-INTERFACES SERVICE: SUCCESS"
+        log_info "  br-lan: UP with IP $(ip -4 addr show br-lan 2>/dev/null | awk '/inet / {print $2}' | head -1)"
+        if [ "$br_lan_no_carrier" = true ]; then
+            log_warn "  Note: NO-CARRIER - no cables connected (bridge will activate when cables plugged in)"
+        fi
+        log_info "  Execution time: ${total_time:-0}s"
+        log_info "=========================================="
+        log_timing "START" "Service started successfully"
+        [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+            /opt/gadnet/scripts/lib/boot-breadcrumb.sh br-lan-up 2>/dev/null || true
+        _bi_kmsg "step=done SUCCESS"
+        _bi_cancel_hard_watchdog
+        eend 0
+    elif [ "$br_lan_is_up" = true ] && [ $failed -gt 0 ]; then
+        log_warn "=========================================="
+        log_warn "BRIDGE-INTERFACES SERVICE: SUCCESS (with warnings)"
+        log_warn "  br-lan: UP with IP $(ip -4 addr show br-lan 2>/dev/null | awk '/inet / {print $2}' | head -1)"
+        if [ "$br_lan_no_carrier" = true ]; then
+            log_warn "  Note: NO-CARRIER - no cables connected (bridge will activate when cables plugged in)"
+        fi
+        log_warn "  Warnings: $failed issue(s)"
+        log_warn "=========================================="
+        log_timing "START" "Service started with warnings ($failed issues)"
+        [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+            /opt/gadnet/scripts/lib/boot-breadcrumb.sh br-lan-up 2>/dev/null || true
+        _bi_kmsg "step=done SUCCESS (with warnings: $failed)"
+        _bi_cancel_hard_watchdog
+        eend 0
+    else
+        log_error "=========================================="
+        log_error "BRIDGE-INTERFACES SERVICE: FAILED"
+        log_error "  br-lan is NOT configured correctly - dependent services will fail"
+        log_error "  Check /var/log/bridge-interfaces.log for details"
+        log_error "=========================================="
+        log_timing "START" "Service failed - br-lan not ready"
+        kill $watchdog_pid 2>/dev/null || true
+        _bi_kmsg "step=done FAILED (br-lan not ready)"
+        _bi_cancel_hard_watchdog
+        eend 1
+        return 1
+    fi
+}
+
+stop() {
+    log_timing "STOP" "Service stopping"
+    ebegin "Stopping bridge interfaces using native commands"
+
+    for bridge in br-lan; do
+        if ip link show "$bridge" >/dev/null 2>&1; then
+            einfo "  Stopping $bridge..."
+
+            ip addr flush dev "$bridge" 2>/dev/null
+
+            ip link set "$bridge" down 2>/dev/null
+
+            if [ "$bridge" = "br-lan" ]; then
+                local members=$(brctl show br-lan 2>/dev/null | tail -n +2 | awk '{print $NF}')
+                for member in $members; do
+                    [ -n "$member" ] && brctl delif br-lan "$member" 2>/dev/null
+                done
+            fi
+
+            brctl delbr "$bridge" 2>/dev/null || true
+        fi
+    done
+
+    log_timing "STOP" "Service stopped"
+    eend 0
+}
+
+status() {
+    ebegin "Checking bridge-interfaces service status"
+
+    if ! ip link show br-lan >/dev/null 2>&1; then
+        eerror "br-lan bridge does not exist"
+        eend 1
+        return 1
+    fi
+
+    local br_flags=$(ip link show br-lan 2>/dev/null | head -1)
+    if ! echo "$br_flags" | grep -qE "<[^>]*UP[^>]*>"; then
+        eerror "br-lan bridge exists but is NOT administratively UP"
+        ip link show br-lan 2>&1 | head -3
+        eend 1
+        return 1
+    fi
+
+    if echo "$br_flags" | grep -q "NO-CARRIER"; then
+        ewarn "br-lan is UP but NO-CARRIER (no cables connected)"
+        ewarn "Bridge will become fully operational when cables are plugged in"
+    else
+        einfo "br-lan bridge is UP and operational"
+    fi
+
+    local br_lan_ip=$(ip addr show br-lan 2>/dev/null | grep "inet " | awk '{print $2}')
+    if [ -n "$br_lan_ip" ]; then
+        einfo "br-lan IP address: $br_lan_ip"
+    else
+        ewarn "br-lan has no IP address configured"
+    fi
+
+    if command -v brctl >/dev/null 2>&1; then
+        local members=$(brctl show br-lan 2>/dev/null | tail -n +2 | awk '{if(NF>1) print $NF; else print $1}' | grep -v "^$" | grep -v "^bridge" | tr '\n' ' ')
+
+        if [ -n "$members" ]; then
+            einfo "br-lan member interfaces: $members"
+
+            local expected_lan_interfaces=""
+            if [ -f /etc/gadnet/network-interfaces.conf ]; then
+                _bi_load_roles
+                expected_lan_interfaces="$LAN_INTERFACES"
+            fi
+
+            if [ -n "$expected_lan_interfaces" ]; then
+                local missing_interfaces=""
+                for expected_iface in $expected_lan_interfaces; do
+                    if ! echo "$members" | grep -qw "$expected_iface"; then
+                        missing_interfaces="$missing_interfaces $expected_iface"
+                    fi
+                done
+
+                if [ -n "$missing_interfaces" ]; then
+                    ewarn "Expected interfaces not in bridge:$missing_interfaces"
+                    ewarn "  This may indicate interface detection or bridge setup issues"
+                fi
+            fi
+
+            if [ -f "/sys/class/net/br-lan/bridge/stp_state" ]; then
+                local stp_state=$(cat /sys/class/net/br-lan/bridge/stp_state 2>/dev/null || echo "unknown")
+                if [ "$stp_state" = "0" ]; then
+                    einfo "STP status: disabled (correct for USB HAT compatibility)"
+                else
+                    ewarn "STP status: enabled (state=$stp_state - may cause blocking ports)"
+                fi
+            fi
+        else
+            ewarn "br-lan has no member interfaces!"
+            ewarn "  Bridge exists but no physical interfaces attached"
+            ewarn "  This indicates a bridge setup failure"
+        fi
+    else
+        ewarn "brctl not available - cannot verify bridge members"
+    fi
+
+    local degraded_flag="${STATE_FILE}.degraded"
+    if [ -f "$degraded_flag" ]; then
+        eerror "Service is in DEGRADED STATE!"
+        eerror "  Flag: $degraded_flag"
+        if [ -r "$degraded_flag" ]; then
+            local degraded_info=$(cat "$degraded_flag" 2>/dev/null)
+            eerror "  Reason: $degraded_info"
+        fi
+        eerror "  Check: /var/log/bridge-interfaces.log"
+    fi
+
+    local zone_bridges_up=0
+    local zone_bridges_down=0
+
+    for bridge in $(ip -o link show type bridge 2>/dev/null | sed -n 's/^[0-9]*: \(br-[^:@]*\).*/\1/p' | grep -v '^br-lan$' | sort); do
+        if ip link show "$bridge" up 2>/dev/null | grep -q "state UP"; then
+            einfo "Zone bridge $bridge is UP"
+            zone_bridges_up=$((zone_bridges_up + 1))
+        elif ip link show "$bridge" >/dev/null 2>&1; then
+            ewarn "Zone bridge $bridge exists but is DOWN"
+            zone_bridges_down=$((zone_bridges_down + 1))
+        fi
+    done
+
+    if [ $zone_bridges_up -gt 0 ]; then
+        einfo "Zone bridges operational: $zone_bridges_up UP, $zone_bridges_down DOWN"
+    else
+        einfo "No zone bridges configured (normal if gadnet not started)"
+    fi
+
+    eend 0
+    return 0
+}
+
+restart() {
+    stop
+    start
+}

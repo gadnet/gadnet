@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offline - GADNET - Router Zero Trust</title>
+    <meta name="description" content="GADNET - Router Zero Trust offline page">
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/images/gadnet-logo-192x192.png">
+    <link rel="stylesheet" href="/static/offline.css">
+</head>
+<body>
+    <div class="offline-container">
+        <span class="offline-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <h1 class="offline-title" data-i18n="title">GADNET - Router Zero Trust</h1>
+        <p class="offline-message">
+            <span class="status-indicator" id="connection-status" aria-label="Connection status" data-i18n-aria="status"></span>
+            <span id="status-text" data-i18n="offline">You're currently offline</span>
+        </p>
+        <p class="offline-message" data-i18n="description">
+            Your Zero Trust Network Router is still protecting your network.
+            Some features require an internet connection and will be available when you're back online.
+        </p>
+
+        <button class="retry-button" onclick="checkConnection()" aria-describedby="retry-description" data-i18n="retry">
+            Check Connection
+        </button>
+        <button class="retry-button" onclick="goToAdmin()" aria-describedby="admin-description" data-i18n="admin">
+            Admin Panel
+        </button>
+
+        <div id="retry-description" class="sr-only" data-i18n="retry_desc">
+            Check if internet connection has been restored
+        </div>
+        <div id="admin-description" class="sr-only" data-i18n="admin_desc">
+            Go to the admin panel for local network management
+        </div>
+
+        <div class="features-list">
+            <h3 data-i18n="available">Available Offline:</h3>
+            <ul>
+                <li data-i18n="f1">Local network management</li>
+                <li data-i18n="f2">Device monitoring</li>
+                <li data-i18n="f3">Security dashboard</li>
+                <li data-i18n="f4">Network zone configuration</li>
+                <li data-i18n="f5">Firewall rules management</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let isOnline = navigator.onLine;
+
+        const I18N = {
+            en: {
+                title: "GADNET - Router Zero Trust",
+                offline: "You're currently offline",
+                online: "Connection restored!",
+                status_offline: "Connection status: Offline",
+                status_online: "Connection status: Online",
+                description: "Your Zero Trust Network Router is still protecting your network. Some features require an internet connection and will be available when you're back online.",
+                retry: "Check Connection",
+                admin: "Admin Panel",
+                retry_desc: "Check if internet connection has been restored",
+                admin_desc: "Go to the admin panel for local network management",
+                available: "Available Offline:",
+                f1: "Local network management",
+                f2: "Device monitoring",
+                f3: "Security dashboard",
+                f4: "Network zone configuration",
+                f5: "Firewall rules management"
+            },
+            pl: {
+                title: "GADNET - Router Zero Trust",
+                offline: "Jesteś obecnie offline",
+                online: "Połączenie przywrócone!",
+                status_offline: "Status połączenia: Offline",
+                status_online: "Status połączenia: Online",
+                description: "Twój router Zero Trust nadal chroni sieć lokalną. Niektóre funkcje wymagają połączenia z internetem i będą dostępne po jego przywróceniu.",
+                retry: "Sprawdź połączenie",
+                admin: "Panel administratora",
+                retry_desc: "Sprawdź, czy połączenie z internetem zostało przywrócone",
+                admin_desc: "Przejdź do panelu administratora zarządzania siecią lokalną",
+                available: "Dostępne offline:",
+                f1: "Zarządzanie siecią lokalną",
+                f2: "Monitorowanie urządzeń",
+                f3: "Panel bezpieczeństwa",
+                f4: "Konfiguracja stref sieci",
+                f5: "Zarządzanie regułami firewalla"
+            }
+        };
+        const LOCALE = I18N[document.documentElement.lang] ? document.documentElement.lang : "en";
+        const T = I18N[LOCALE];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.title = T.title + " — Offline";
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (T[key]) el.textContent = T[key];
+            });
+            document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+                el.setAttribute('aria-label', T.status_offline);
+            });
+        });
+
+        function updateConnectionStatus() {
+            const statusIndicator = document.getElementById('connection-status');
+            const statusText = document.getElementById('status-text');
+
+            if (navigator.onLine) {
+                statusIndicator.className = 'status-indicator online';
+                statusIndicator.setAttribute('aria-label', T.status_online);
+                statusText.textContent = T.online;
+
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
+            } else {
+                statusIndicator.className = 'status-indicator';
+                statusIndicator.setAttribute('aria-label', T.status_offline);
+                statusText.textContent = T.offline;
+            }
+        }
+
+        function checkConnection() {
+            updateConnectionStatus();
+
+            fetch('/health', {
+                method: 'GET',
+                cache: 'no-cache',
+                signal: AbortSignal.timeout(5000)
+            })
+            .then(response => {
+                if (response.ok) {
+                    window.location.reload();
+                }
+            })
+            .catch(() => {
+                updateConnectionStatus();
+            });
+        }
+
+        function goToAdmin() {
+            window.location.href = '/admin/';
+        }
+
+        window.addEventListener('online', updateConnectionStatus);
+        window.addEventListener('offline', updateConnectionStatus);
+
+        updateConnectionStatus();
+
+        setInterval(checkConnection, 30000);
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                document.activeElement.blur();
+            }
+
+            if (event.key === 'Enter' && event.target.classList.contains('retry-button')) {
+                event.target.click();
+            }
+        });
+
+        document.querySelectorAll('.retry-button').forEach(button => {
+            button.addEventListener('click', function() {
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = 'scale(1)';
+                }, 150);
+            });
+        });
+    </script>
+</body>
+</html>

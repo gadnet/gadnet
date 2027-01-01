@@ -1,0 +1,404 @@
+{% set prefix = tab_prefix | default('platform') %}
+{% set style = instruction_style | default('compact') %}
+{% set domain = config.domain | default('GADNET') %}
+
+<div class="portal-tab-content" id="{{ prefix }}-windows-instructions" role="tabpanel" aria-labelledby="{{ prefix }}-windows-tab">
+    {% if style == 'detailed' %}
+    <h4>{{ _('Windows Installation') }}</h4>
+
+    <div class="portal-alert portal-alert--critical">
+        <div class="alert-icon">&#9888;&#65039;</div>
+        <div class="alert-content">
+            <strong>{{ _('Install to the "Local Machine" store') }}</strong>
+            <p>{{ _('Edge and Chrome read certificates from the <strong>"Local Machine"</strong> store rather than "Current User". You\'ll need administrator privileges for this step.') | safe }}</p>
+        </div>
+    </div>
+
+    <h5>{{ _('Quick Install via Command Line (Recommended)') }}</h5>
+    <ol>
+        <li>{{ _('Click <strong>"Download CA Certificate"</strong> above (downloads .crt file)') | safe }}</li>
+        <li>{{ _('Open <strong>Command Prompt</strong> or <strong>PowerShell as Administrator</strong>') | safe }}</li>
+        <li>{{ _('Navigate to your Downloads folder:') }} <code>cd %USERPROFILE%\Downloads</code></li>
+        <li>{{ _('Run:') }} <pre><code>certutil -addstore Root gadnet-root-ca.crt</code></pre></li>
+        <li>{{ _('<strong>Close Edge completely</strong> (including background processes via Task Manager), then reopen') | safe }}</li>
+    </ol>
+
+    <h5>{{ _('Alternative: Manual Installation (GUI)') }}</h5>
+    <ol>
+        <li>{{ _('Double-click the downloaded <strong>gadnet-root-ca.crt</strong> file') | safe }}</li>
+        <li>{{ _('Click <strong>"Install Certificate..."</strong>') | safe }}</li>
+        <li>{{ _('Select <strong>"Local Machine"</strong> and click Next (<strong>not</strong> "Current User")') | safe }}</li>
+        <li>{{ _('Select <strong>"Place all certificates in the following store"</strong>') | safe }}</li>
+        <li>{{ _('Click <strong>Browse</strong> and select <strong>"Trusted Root Certification Authorities"</strong>') | safe }}</li>
+        <li>{{ _('Click Next and then <strong>Finish</strong>') | safe }}</li>
+        <li>{{ _('Confirm the security warning by clicking <strong>Yes</strong>') | safe }}</li>
+        <li>{{ _('<strong>Close Edge completely</strong> (Task Manager → End all Edge processes), then reopen') | safe }}</li>
+    </ol>
+    <p class="portal-note">
+        {{ _('Note: You may need administrator privileges. If "Local Machine" is greyed out, right-click the .crt file and select "Run as administrator".') }}
+    </p>
+
+    <div class="portal-alert portal-alert--warning">
+        <div class="alert-icon">&#9888;&#65039;</div>
+        <div class="alert-content">
+            <strong>{{ _('Edge — "Certificate Not Trusted" Troubleshooting') }}</strong>
+            <ol>
+                <li>{{ _('If this opened in a <strong>"Network Login" popup</strong> — close it and open a <strong>regular browser</strong> window. Navigate to') | safe }} <code id="platform-help-router-url">http://{{ setup_ip | default('192.168.100.1') | e }}</code> <button type="button" class="portal-btn portal-btn--secondary portal-btn--xsmall" data-copy-target="platform-help-router-url" data-copy-default-label="{{ _('Copy') }}" aria-label="{{ _('Copy router URL to clipboard') }}">{{ _('Copy') }}</button>.</li>
+                <li>{{ _('Verify the certificate is in <strong>"Local Machine"</strong> store (not "Current User"): run <code>certutil -store Root</code> in an admin Command Prompt and look for GADNET.') | safe }}</li>
+                <li>{{ _('<strong>Close Edge completely</strong> (Task Manager → End all Edge processes), then reopen. Edge caches certificate state and needs a full restart.') | safe }}</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="portal-alert portal-alert--warning">
+        <div class="alert-icon">&#9888;&#65039;</div>
+        <div class="alert-content">
+            <strong>{{ _('Firefox Users — Additional Step Required') }}</strong>
+            <p>{{ _('Firefox uses its own certificate store and does <strong>not</strong> trust Windows certificates by default. Edge and Chrome work immediately after the steps above.') | safe }}</p>
+            <ol>
+                <li>{{ _('<strong>Quick fix (recommended):</strong> Open Firefox, type <code>about:config</code> in the address bar, search for <code>security.enterprise_roots.enabled</code>, and set it to <code>true</code>. Restart Firefox.') | safe }}</li>
+                <li>{{ _('<strong>Manual import:</strong> In Firefox, go to <strong>Settings → Privacy &amp; Security → Certificates → View Certificates → Authorities → Import</strong>. Select the downloaded <strong>gadnet-root-ca.crt</strong> file and check <strong>"Trust this CA to identify websites"</strong>.') | safe }}</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="portal-collapsible">
+        <button type="button" class="portal-collapsible-toggle" aria-expanded="false">
+            <strong>{{ _('Enterprise Deployment (Group Policy)') }}</strong>
+            <span class="toggle-icon">+</span>
+        </button>
+        <div class="portal-collapsible-content">
+            <p>{{ _('For domain-joined computers, deploy the CA certificate via Group Policy:') }}</p>
+
+            <h5>{{ _('Group Policy Management Console (GPMC)') }}</h5>
+            <ol>
+                <li>{{ _('Open <strong>Group Policy Management Console</strong> (gpmc.msc)') | safe }}</li>
+                <li>{{ _('Create or edit a GPO linked to the target OU') }}</li>
+                <li>{{ _('Navigate to: <strong>Computer Configuration → Policies → Windows Settings → Security Settings → Public Key Policies</strong>') | safe }}</li>
+                <li>{{ _('Right-click <strong>Trusted Root Certification Authorities</strong> → <strong>Import...</strong>') | safe }}</li>
+                <li>{{ _('Browse to the downloaded <strong>gadnet-root-ca.crt</strong> file') | safe }}</li>
+                <li>{{ _('Complete the wizard and click <strong>Finish</strong>') | safe }}</li>
+                <li>{{ _('Run <code>gpupdate /force</code> on target machines or wait for policy refresh') | safe }}</li>
+            </ol>
+
+            <h5>{{ _('Microsoft Intune (Azure AD Joined)') }}</h5>
+            <ol>
+                <li>{{ _('Go to') }} <strong>{{ _('Microsoft Intune admin center') }}</strong></li>
+                <li>{{ _('Navigate to <strong>Devices → Configuration profiles → Create profile</strong>') | safe }}</li>
+                <li>{{ _('Select <strong>Windows 10 and later → Templates → Trusted certificate</strong>') | safe }}</li>
+                <li>{{ _('Upload the CA certificate and assign to device groups') }}</li>
+            </ol>
+
+            <h5>{{ _('PowerShell (Single Machine)') }}</h5>
+            <pre><code>Import-Certificate -FilePath ".\gadnet-root-ca.crt" `
+    -CertStoreLocation Cert:\LocalMachine\Root</code></pre>
+
+            <p class="portal-note">
+                {{ _('Note: For LocalMachine store, run PowerShell as Administrator.') }}
+            </p>
+
+            <h5>{{ _('Firefox Enterprise Policy') }}</h5>
+            <p>{{ _('Firefox does not use the Windows certificate store by default. To enable it organization-wide:') }}</p>
+
+            <p>{{ _('<strong>Option 1: policies.json</strong> — Create the file at <code>C:\\Program Files\\Mozilla Firefox\\distribution\\policies.json</code>:') | safe }}</p>
+            <pre><code>{
+  "policies": {
+    "Certificates": {
+      "ImportEnterpriseRoots": true
+    }
+  }
+}</code></pre>
+
+            <p><strong>{{ _('Option 2: Registry (GPO / Intune)') }}</strong></p>
+            <pre><code>HKLM\SOFTWARE\Policies\Mozilla\Firefox\Certificates
+    ImportEnterpriseRoots = 1 (DWORD)</code></pre>
+
+            <p class="portal-note">{{ _('Note: Mozilla provides ADMX templates for Firefox Group Policy management. The <code>ImportEnterpriseRoots</code> setting can also be deployed via Intune configuration profiles.') | safe }}</p>
+        </div>
+    </div>
+    {% else %}
+    <strong>{{ _('Windows:') }}</strong> {{ _('Download CRT → Double-click → Install Certificate → Local Machine → Trusted Root Certification Authorities → Finish') }}
+    <br><small><strong>{{ _('Firefox:') }}</strong> {{ _('Also set') }} <code>about:config</code> {{ _('→') }} <code>security.enterprise_roots.enabled</code> = <code>true</code></small>
+    {% endif %}
+</div>
+
+<div class="portal-tab-content" id="{{ prefix }}-macos-instructions" role="tabpanel" aria-labelledby="{{ prefix }}-macos-tab">
+    {% if style == 'detailed' %}
+    <h4>{{ _('macOS Installation') }}</h4>
+
+    <div class="portal-alert portal-alert--info">
+        <div class="alert-icon"><img class="icon-png" src="/static/images/icons/24/info.png" alt="{{ _('Information') }}" width="24" height="24"></div>
+        <div class="alert-content">
+            <strong>{{ _('Remember to set "Always Trust"') }}</strong>
+            <p>{{ _('After adding to Keychain, double-click the certificate and set <strong>"When using this certificate"</strong> to <strong>"Always Trust"</strong>.') | safe }}</p>
+        </div>
+    </div>
+
+    <ol>
+        <li>{{ _('Click <strong>"Download CA Certificate"</strong> above') | safe }}</li>
+        <li>{{ _('Double-click the downloaded <strong>gadnet-root-ca.pem</strong> file') | safe }}</li>
+        <li>{{ _('<strong>Keychain Access</strong> will open automatically') | safe }}</li>
+        <li>{{ _('Select <strong>"login"</strong> keychain and click <strong>Add</strong>') | safe }}</li>
+        <li>{{ _('Find') }} <strong>"{{ domain | e }} Root CA"</strong> {{ _('in the certificate list') }}</li>
+        <li>{{ _('Double-click it and expand the <strong>"Trust"</strong> section') | safe }}</li>
+        <li>{{ _('Set <strong>"When using this certificate"</strong> to <strong>"Always Trust"</strong>') | safe }}</li>
+        <li>{{ _('Close the window and enter your password to confirm') }}</li>
+    </ol>
+    <p class="portal-note">
+        {{ _('Note: Changes take effect immediately.') }}
+    </p>
+
+    <div class="portal-collapsible">
+        <button type="button" class="portal-collapsible-toggle" aria-expanded="false">
+            <strong>{{ _('Enterprise Deployment (MDM)') }}</strong>
+            <span class="toggle-icon">+</span>
+        </button>
+        <div class="portal-collapsible-content">
+            <p>{{ _('For managed Macs, deploy the CA certificate through MDM:') }}</p>
+
+            <h5>{{ _('Jamf Pro') }}</h5>
+            <ol>
+                <li>{{ _('Go to') }} <strong>{{ _('Computers → Configuration Profiles → New') }}</strong></li>
+                <li>{{ _('Add payload: <strong>Certificate</strong>') | safe }}</li>
+                <li>{{ _('Upload the CA certificate (.pem or .cer)') }}</li>
+                <li>{{ _('Scope to target computers/groups') }}</li>
+            </ol>
+
+            <h5>{{ _('Microsoft Intune') }}</h5>
+            <ol>
+                <li>{{ _('Navigate to <strong>Devices → Configuration profiles → Create profile</strong>') | safe }}</li>
+                <li>{{ _('Select <strong>macOS → Templates → Trusted certificate</strong>') | safe }}</li>
+                <li>{{ _('Upload the certificate and assign to device groups') }}</li>
+            </ol>
+
+            <h5>{{ _('Mosyle') }}</h5>
+            <ol>
+                <li>{{ _('Go to') }} <strong>{{ _('Management → Profiles → Certificate') }}</strong></li>
+                <li>{{ _('Upload the CA certificate') }}</li>
+                <li>{{ _('Assign to device groups') }}</li>
+            </ol>
+
+            <h5>{{ _('Terminal (System Keychain)') }}</h5>
+            <pre><code>sudo security add-trusted-cert -d -r trustRoot \
+    -k /Library/Keychains/System.keychain gadnet-root-ca.pem</code></pre>
+
+            <p class="portal-note">
+                {{ _('Note: MDM-deployed certificates are automatically trusted. User confirmation is not required.') }}
+            </p>
+        </div>
+    </div>
+    {% else %}
+    <strong>{{ _('macOS:') }}</strong> {{ _('Download PEM → Double-click → Keychain Access opens → Add to login keychain → Double-click certificate → Trust → "Always Trust"') }}
+    {% endif %}
+</div>
+
+<div class="portal-tab-content" id="{{ prefix }}-ios-instructions" role="tabpanel" aria-labelledby="{{ prefix }}-ios-tab">
+    {% if style == 'detailed' %}
+    <h4>{{ _('iOS / iPhone Installation') }}</h4>
+
+    <div class="portal-alert portal-alert--critical">
+        <div class="alert-icon"><img class="icon-png" src="/static/images/icons/24/alert-circle.png" alt="{{ _('Warning') }}" width="24" height="24"></div>
+        <div class="alert-content">
+            <strong>{{ _('iOS needs one more step') }}</strong>
+            <p>{{ _('After installing the profile, turn on trust for the certificate:') }}</p>
+            <ol>
+                <li>{{ _('Go to') }} <strong>{{ _('Settings → General → About') }}</strong></li>
+                <li>{{ _('Scroll down and tap <strong>Certificate Trust Settings</strong>') | safe }}</li>
+                <li>{{ _('Enable the toggle for the %(domain)s certificate') | format(domain=domain) | e }}</li>
+            </ol>
+        </div>
+    </div>
+
+    <p class="portal-note portal-note--success">{{ _('<strong>Recommended:</strong> Use the <strong>"iOS Profile"</strong> button above for automatic trust configuration.') | safe }}</p>
+    <ol>
+        <li>{{ _('Tap <strong>"iOS Profile"</strong> or <strong>"Download CA Certificate"</strong> above') | safe }}</li>
+        <li>{{ _('When prompted, tap <strong>"Allow"</strong> to download the profile') | safe }}</li>
+        <li>{{ _('Open the <strong>Settings</strong> app') | safe }}</li>
+        <li>{{ _('Tap <strong>"Profile Downloaded"</strong> at the top') | safe }}</li>
+        <li>{{ _('Tap <strong>"Install"</strong> and enter your device passcode') | safe }}</li>
+        <li>{{ _('Tap <strong>"Install"</strong> again to confirm') | safe }}</li>
+        <li>{{ _("<strong>If using iOS Profile (mobileconfig):</strong> Trust is automatically enabled - you're done!") | safe }}</li>
+        <li>{{ _('<strong>If using CER/PEM:</strong> Go to <strong>Settings → General → About → Certificate Trust Settings</strong>') | safe }}</li>
+        <li>{{ _('Find') }} <strong>"{{ domain | e }} Root CA"</strong> {{ _('and <strong>enable the toggle</strong> to trust it') | safe }}</li>
+    </ol>
+    <p class="portal-note">
+        {{ _('Note: If you don\'t see "Profile Downloaded", go to Settings → General → VPN & Device Management.') }}
+    </p>
+
+    <div class="portal-collapsible">
+        <button type="button" class="portal-collapsible-toggle" aria-expanded="false">
+            <strong>{{ _('Enterprise Deployment (MDM)') }}</strong>
+            <span class="toggle-icon">+</span>
+        </button>
+        <div class="portal-collapsible-content">
+            <p>{{ _('For managed iOS/iPadOS devices, deploy the CA certificate through MDM:') }}</p>
+
+            <h5>{{ _('Jamf Pro') }}</h5>
+            <ol>
+                <li>{{ _('Go to') }} <strong>{{ _('Devices → Configuration Profiles → New') }}</strong></li>
+                <li>{{ _('Add payload: <strong>Certificate</strong>') | safe }}</li>
+                <li>{{ _('Upload the CA certificate') }}</li>
+                <li>{{ _('Scope to target devices/groups') }}</li>
+            </ol>
+
+            <h5>{{ _('Microsoft Intune') }}</h5>
+            <ol>
+                <li>{{ _('Navigate to <strong>Devices → Configuration profiles → Create profile</strong>') | safe }}</li>
+                <li>{{ _('Select <strong>iOS/iPadOS → Templates → Trusted certificate</strong>') | safe }}</li>
+                <li>{{ _('Upload the certificate and assign to device groups') }}</li>
+            </ol>
+
+            <h5>{{ _('Apple Business Manager + MDM') }}</h5>
+            <ol>
+                <li>{{ _('Create a configuration profile with Certificate payload') }}</li>
+                <li>{{ _('Push to devices via your MDM solution') }}</li>
+                <li>{{ _('Certificate Trust Settings is automatically enabled for MDM-deployed certs') }}</li>
+            </ol>
+
+            <p class="portal-note portal-note--success">{{ _('<strong>MDM Advantage:</strong> Certificates deployed via MDM are automatically trusted for SSL/TLS. No manual trust activation required!') | safe }}</p>
+        </div>
+    </div>
+    {% else %}
+    <strong>{{ _('iOS:') }}</strong> {{ _('Download → Settings → Profile Downloaded → Install →') }} <strong>{{ _('Settings → General → About → Certificate Trust Settings → Enable') }}</strong>
+    {% endif %}
+</div>
+
+<div class="portal-tab-content" id="{{ prefix }}-android-instructions" role="tabpanel" aria-labelledby="{{ prefix }}-android-tab">
+    {% if style == 'detailed' %}
+    <h4>{{ _('Android Installation (Android 7.0+)') }}</h4>
+
+    <div class="portal-alert portal-alert--warning">
+        <div class="alert-icon"><img class="icon-png" src="/static/images/icons/24/info.png" alt="{{ _('Information') }}" width="24" height="24"></div>
+        <div class="alert-content">
+            <strong>{{ _('Android browsers only - not most apps') }}</strong>
+            <p>{{ _('On Android 7 and newer, this certificate only works in <strong>web browsers</strong>. Phone apps ignore certificates you install yourself and will not connect to this router.') | safe }}</p>
+        </div>
+    </div>
+
+    <p class="portal-note portal-note--success">{{ _('<strong>Recommended:</strong> Use the <strong>"Android (DER)"</strong> button above for best compatibility.') | safe }}</p>
+    <ol>
+        <li>{{ _('Tap <strong>"Android (DER)"</strong> above to download the certificate') | safe }}</li>
+        <li>{{ _("<strong>Important (Android 11+):</strong> Do NOT tap the download notification - it won't work. You must install through Settings.") | safe }}</li>
+        <li>{{ _('Open the <strong>Settings</strong> app') | safe }}</li>
+        <li>{{ _('Go to <strong>Security</strong> (or Security & Privacy)') | safe }}</li>
+        <li>{{ _('Tap <strong>Encryption & credentials</strong> (or More security settings)') | safe }}</li>
+        <li>{{ _('Tap <strong>Install a certificate</strong> (or Install from device storage)') | safe }}</li>
+        <li>{{ _('Select <strong>CA certificate</strong>') | safe }}</li>
+        <li>{{ _('Tap <strong>"Install anyway"</strong> when warned about risks') | safe }}</li>
+        <li>{{ _('Navigate to <strong>Downloads</strong> folder and select the certificate file (.der)') | safe }}</li>
+        <li>{{ _('Confirm installation') }}</li>
+    </ol>
+    <p class="portal-note portal-note--info">{{ _('<strong>Alternative paths by manufacturer:</strong><br> <strong>Samsung:</strong> Security and privacy → More security settings → Install from phone storage<br> <strong>Xiaomi:</strong> Privacy → Encryption & credentials → Install certificate<br> <strong>Pixel/Stock:</strong> Security → More security settings → Encryption & credentials') | safe }}</p>
+
+    <div class="portal-collapsible">
+        <button type="button" class="portal-collapsible-toggle" aria-expanded="false">
+            <strong>{{ _('For App Developers (Network Security Config)') }}</strong>
+            <span class="toggle-icon">+</span>
+        </button>
+        <div class="portal-collapsible-content">
+            <p>{{ _('Since Android 7.0 (API 24), apps by default do NOT trust user-installed CAs. To make your app trust this CA, you need to configure Network Security Config:') }}</p>
+
+            <h5>{{ _('Step 1: Update AndroidManifest.xml') }}</h5>
+            <pre><code>&lt;application
+    android:networkSecurityConfig="@xml/network_security_config"
+    ... &gt;</code></pre>
+
+            <h5>{{ _('Step 2: Create res/xml/network_security_config.xml') }}</h5>
+            <pre><code>&lt;?xml version="1.0" encoding="utf-8"?&gt;
+&lt;network-security-config&gt;
+    &lt;base-config&gt;
+        &lt;trust-anchors&gt;
+            &lt;!-- Trust system CAs --&gt;
+            &lt;certificates src="system" /&gt;
+            &lt;!-- Trust user-installed CAs --&gt;
+            &lt;certificates src="user" /&gt;
+        &lt;/trust-anchors&gt;
+    &lt;/base-config&gt;
+&lt;/network-security-config&gt;</code></pre>
+
+            <p class="portal-note portal-note--warning">{{ _('<strong>Security Note:</strong> Only enable user CAs for internal/enterprise apps. Public apps should use system CAs only or pin specific certificates.') | safe }}</p>
+        </div>
+    </div>
+
+    <div class="portal-collapsible">
+        <button type="button" class="portal-collapsible-toggle" aria-expanded="false">
+            <strong>{{ _('Enterprise Deployment (Android Enterprise / Work Profile)') }}</strong>
+            <span class="toggle-icon">+</span>
+        </button>
+        <div class="portal-collapsible-content">
+            <p>{{ _('For managed devices, deploy the CA certificate through your EMM/MDM solution:') }}</p>
+
+            <h5>{{ _('Microsoft Intune') }}</h5>
+            <ol>
+                <li>{{ _('Go to') }} <strong>{{ _('Devices → Configuration profiles') }}</strong></li>
+                <li>{{ _('Create a new profile: <strong>Android Enterprise → Trusted certificate</strong>') | safe }}</li>
+                <li>{{ _('Upload the CA certificate (.cer or .pem)') }}</li>
+                <li>{{ _('Assign to device groups') }}</li>
+            </ol>
+
+            <h5>{{ _('VMware Workspace ONE') }}</h5>
+            <ol>
+                <li>{{ _('Navigate to <strong>Resources → Profiles → Add</strong>') | safe }}</li>
+                <li>{{ _('Select <strong>Android → Credentials</strong>') | safe }}</li>
+                <li>{{ _('Upload the certificate and configure as <strong>CA Certificate</strong>') | safe }}</li>
+                <li>{{ _('Assign to Smart Groups') }}</li>
+            </ol>
+
+            <h5>{{ _('Google Admin Console (ChromeOS/Android)') }}</h5>
+            <ol>
+                <li>{{ _('Go to') }} <strong>{{ _('Devices → Chrome → Settings → Users & browsers') }}</strong></li>
+                <li>{{ _('Find <strong>Network → Certificates</strong>') | safe }}</li>
+                <li>{{ _('Upload the CA certificate') }}</li>
+            </ol>
+
+            <p class="portal-note">
+                {{ _('Note: Work Profile CA certificates are automatically trusted by work apps but may require additional configuration for personal profile apps.') }}
+            </p>
+        </div>
+    </div>
+    {% else %}
+    <strong>{{ _('Android:') }}</strong> {{ _('Download DER → Settings → Security → Encryption & credentials → Install certificate → CA certificate') }}
+    {% endif %}
+</div>
+
+{% if show_linux | default(true) %}
+<div class="portal-tab-content" id="{{ prefix }}-linux-instructions" role="tabpanel" aria-labelledby="{{ prefix }}-linux-tab">
+    {% if style == 'detailed' %}
+    <h4>{{ _('Linux Installation') }}</h4>
+    <p class="portal-note portal-note--info">
+        {{ _('Instructions vary by distribution. Below are common methods.') }}
+    </p>
+    <h5>{{ _('Debian / Ubuntu / Mint:') }}</h5>
+    <ol>
+        <li>{{ _('Download the PEM certificate') }}</li>
+        <li>{{ _('Copy to system certificates:') }} <code>sudo cp gadnet-root-ca.pem /usr/local/share/ca-certificates/gadnet.crt</code></li>
+        <li>{{ _('Update certificate store:') }} <code>sudo update-ca-certificates</code></li>
+    </ol>
+    <h5>{{ _('Fedora / RHEL / CentOS:') }}</h5>
+    <ol>
+        <li>{{ _('Download the PEM certificate') }}</li>
+        <li>{{ _('Copy to system certificates:') }} <code>sudo cp gadnet-root-ca.pem /etc/pki/ca-trust/source/anchors/</code></li>
+        <li>{{ _('Update certificate store:') }} <code>sudo update-ca-trust</code></li>
+    </ol>
+    <p class="portal-note">
+        {{ _('Note: You may need to restart applications or your browser for changes to take effect.') }}
+    </p>
+
+    <h5>{{ _('Firefox on Linux') }}</h5>
+    <p>{{ _('Firefox uses its own certificate store (NSS) and does <strong>not</strong> read system certificates by default.') | safe }}</p>
+    <ol>
+        <li>{{ _('<strong>Quick fix (recommended):</strong> Open Firefox, type <code>about:config</code> in the address bar, search for <code>security.enterprise_roots.enabled</code>, and set it to <code>true</code>. Restart Firefox.') | safe }}</li>
+        <li><strong>{{ _('Manual import (certutil):') }}</strong>
+            <pre><code>sudo apt install libnss3-tools   # Debian/Ubuntu
+certutil -d sql:$HOME/.mozilla/firefox/*.default-release \
+    -A -t "C,," -n "GADNET Root CA" -i gadnet-root-ca.pem</code></pre>
+        </li>
+    </ol>
+    <p class="portal-note">{{ _('Note: The profile directory name varies. Run <code>ls ~/.mozilla/firefox/</code> to find the folder ending in <code>.default-release</code>.') | safe }}</p>
+    {% else %}
+    <strong>{{ _('Linux:') }}</strong> <code>sudo cp gadnet-root-ca.pem /usr/local/share/ca-certificates/gadnet.crt && sudo update-ca-certificates</code>
+    <br><small><strong>{{ _('Firefox:') }}</strong> {{ _('Also set') }} <code>about:config</code> {{ _('→') }} <code>security.enterprise_roots.enabled</code> = <code>true</code></small>
+    {% endif %}
+</div>
+{% endif %}
+

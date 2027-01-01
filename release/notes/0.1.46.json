@@ -1,0 +1,18 @@
+{
+  "kind": "security",
+  "summary": "Closes a local path to full control of the router, writes far less to the SD card and makes the health check fast.",
+  "summary_pl": "Zamyka lokalną drogę do pełnej kontroli nad routerem, znacznie mniej zapisuje na kartę SD i przyspiesza sprawdzanie stanu.",
+  "fix": [
+    "Routers installed from an image had application files any local process could change, and a job running with full privileges used them every minute; file permissions are corrected and that job now runs with the service's own limited rights",
+    "The log rotation settings can no longer be changed by the service account",
+    "Far fewer writes to the SD card: saves triggered by DNS list refreshes happen at most once an hour, each save keeps one copy fewer, and logs copied to the boot partition only get their new lines",
+    "The health check answers in milliseconds instead of most of a second, and shows details only to the router itself",
+    "Port-scan logging no longer reports normal use of the router's own services or broadcast traffic",
+    "Network scans use only a fixed set of safe options",
+    "Withdrawing SSH access ends sessions that are already open",
+    "Restarting the application from Settings works again when its log file belongs to the system",
+    "Remaining English messages translated into Polish; settings spacing and the Overview layout on laptops fixed"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "security",
+  "summary": "Run catalogue refreshes in the DNS owner and report trained model freshness accurately.",
+  "summary_pl": "Naprawa odświeżania źródeł katalogu, wieku modeli ML i zbędnej pracy przy aktualizacji DNS.",
+  "fix": [
+    "Delegate signed catalogue refreshes to the initialized DNS scheduler, including retries of failed sources",
+    "Preserve staggered scheduling and deferred persistence when refreshing catalogue lists",
+    "Skip DNS reapplication when a changed source payload contains identical rules",
+    "Keep full Unbound validation at lower CPU priority",
+    "Compute ML model age from trained cohorts while preserving warmup and genuinely stale model alerts"
+  ],
+  "min_from": "0.1.73",
+  "reboot_required": false
+}

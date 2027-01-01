@@ -1,0 +1,18 @@
+{
+  "kind": "security",
+  "summary": "Unify the admin panel and improve connection diagnostics, SSH settings and live country blocking.",
+  "summary_pl": "Spójny panel administratora oraz poprawki diagnostyki połączeń, ustawień SSH i blokowania krajów.",
+  "fix": [
+    "Repair native CSS selectors for buttons, cards, forms and alerts",
+    "Prevent credential page styles from affecting other tabs during navigation",
+    "Unify text buttons, tabs, filters and pagination at 15px with 44px minimum targets",
+    "Unify text fields, selects and search inputs at 15px and 44px with consistent spacing",
+    "Preserve multiline editing, technical font faces and space for search icons",
+    "Allow values in narrow statistic cards to shrink and wrap",
+    "Add connection diagnostics, guarded network adapter restarts and a separate country-blocking tab",
+    "Persist SSH access settings and reliably apply and verify live country-blocking policies",
+    "Ship filelock 4.2.1 with corrected SQLite reader/writer locking while retaining verified Forge signature-verification restrictions"
+  ],
+  "min_from": "0.1.53",
+  "reboot_required": true
+}

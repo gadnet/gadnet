@@ -1,0 +1,31 @@
+{
+    "records": [
+        {
+            "record_id": "local-001",
+            "domain": "printer.lan",
+            "ip": "192.168.1.200",
+            "cert_serial": "0x2A7F",
+            "cert_expiry": "2025-03-03T00:00:00Z",
+            "status": "valid",
+            "auto_renew": true
+        },
+        {
+            "record_id": "local-002",
+            "domain": "nas.lan",
+            "ip": "192.168.1.10",
+            "cert_serial": "0x2A55",
+            "cert_expiry": "2025-02-09T00:00:00Z",
+            "status": "valid",
+            "auto_renew": true
+        },
+        {
+            "record_id": "local-003",
+            "domain": "homeassistant.lan",
+            "ip": "192.168.3.100",
+            "cert_serial": null,
+            "cert_expiry": null,
+            "status": "pending",
+            "auto_renew": false
+        }
+    ]
+}

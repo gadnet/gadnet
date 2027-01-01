@@ -1,0 +1,21 @@
+{% set aura_pl = current_locale().startswith('pl') %}
+<form id="gn-aura-search-form" class="gn-aura-search" role="search" autocomplete="off" hidden>
+    <div class="gn-aura-search-field">
+        <button type="submit" aria-label="{{ _('Search') }}" title="{{ _('Search') }}">
+            <img src="/static/images/icons/24/search.png" alt="" width="18" height="18">
+        </button>
+        <input type="search" id="gn-aura-search" aria-label="{{ _('Search') }}" placeholder="{{ 'Szukaj w panelu' if aura_pl else 'Search dashboard' }}" maxlength="128" enterkeyhint="search">
+        <button type="button" id="gn-aura-recent-toggle" aria-label="{{ 'Ostatnie wyszukiwania' if aura_pl else 'Recent searches' }}" aria-controls="gn-aura-recent" aria-expanded="false">
+            <img src="/static/images/icons/16/chevron-down.png" alt="" width="16" height="16">
+        </button>
+    </div>
+    <div id="gn-aura-recent" class="gn-aura-recent" hidden>
+        <header>
+            <strong>{{ 'Ostatnie wyszukiwania' if aura_pl else 'Recent searches' }}</strong>
+            <button id="gn-aura-recent-clear" type="button">{{ _('Clear') }}</button>
+        </header>
+        <ul id="gn-aura-recent-list"></ul>
+        <p id="gn-aura-recent-empty">{{ 'Tu pojawią się wpisane wyszukiwania.' if aura_pl else 'Your recent searches will appear here.' }}</p>
+    </div>
+</form>
+<a id="gn-aura-previous-link" href="/admin" class="btn btn-secondary" data-router-skip hidden>{{ 'Wróć do układu AURA' if aura_pl else 'Return to the AURA layout' }}</a>

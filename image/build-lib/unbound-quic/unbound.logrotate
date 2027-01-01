@@ -1,0 +1,14 @@
+/var/log/unbound/*.log {
+	rotate 7
+	daily
+	missingok
+	notifempty
+	compress
+	delaycompress
+	sharedscripts
+	postrotate
+		if [ -f /run/unbound.pid ]; then
+			/usr/sbin/unbound-control reload >/dev/null 2>&1 || true
+		fi
+	endscript
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "security",
+  "summary": "Harden certificate validation and recovery, improve iOS captive-portal onboarding, and refine the AURA dashboard.",
+  "summary_pl": "Wzmocnienie walidacji certyfikatów i mechanizmów odzyskiwania, poprawa konfiguracji iOS w portalu przechwytującym oraz ulepszenia panelu AURA.",
+  "fix": [
+    "Harden certificate validation, release signature trust, and Redis state protection",
+    "Include OpenPGP recovery tools in router images and OTA updates",
+    "Improve iOS captive-portal passkey onboarding and browser handoff during Root CA installation",
+    "Refine AURA dashboard status freshness, device rule labels, and LAN sharing request scoping"
+  ],
+  "min_from": "0.1.79",
+  "reboot_required": true
+}

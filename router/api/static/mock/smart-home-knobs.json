@@ -1,0 +1,7 @@
+{
+    "avahi_log_level": "warn",
+    "mdns_filter_drop_log_limit": "5/min",
+    "cast_receiver_tcp_ports": "8008,8009,8443,9000,10001",
+    "cast_receiver_udp_ports": "5353,1900,5350",
+    "source": "default"
+}

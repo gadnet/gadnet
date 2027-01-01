@@ -1,0 +1,58 @@
+@view-transition {
+    navigation: none;
+}
+
+html {
+    scrollbar-gutter: auto;
+}
+
+.aura-agent-page {
+    --bg-surface: var(--aura-surface-solid);
+    --bg-card: var(--aura-surface-soft);
+    --bg-secondary: var(--aura-surface-soft);
+    --text-main: var(--aura-ink);
+    --text-primary: var(--aura-ink);
+    --text-muted: var(--aura-muted);
+    --text-secondary: var(--aura-muted);
+    --border: var(--aura-border);
+    --border-primary: var(--aura-border);
+    --accent-cyan: var(--aura-accent);
+    --color-action: #0b5d54;
+    --color-on-action: #fff;
+    margin: 0;
+    padding: 16px;
+    background: var(--aura-surface-solid);
+    color: var(--aura-ink);
+    font: 14px/1.5 system-ui, sans-serif;
+}
+
+[data-aura-theme="cosmos"] .aura-agent-page {
+    color-scheme: dark;
+}
+
+.aura-agent-page a {
+    color: var(--aura-accent);
+}
+
+.aura-agent-note {
+    margin: 12px 0 6px;
+    color: var(--aura-muted);
+}
+
+.aura-agent-page #voiceCommandInput:focus-visible {
+    outline: 2px solid var(--aura-accent);
+    outline-offset: 2px;
+}
+
+.aura-agent-page .modal-content {
+    background: var(--aura-surface-solid);
+    color: var(--aura-ink);
+}
+
+.aura-agent-page .voice-history-panel {
+    max-height: calc(100dvh - 124px);
+}
+
+[data-aura-theme="cosmos"] .aura-agent-page .modal-close img {
+    filter: invert(1);
+}

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% set current_page = 'privacy' %}
+
+{% block title %}{{ _("Privacy & Data Subject Rights") }} - GADNET{% endblock %}
+
+{% block description %}{{ _("Exercise GDPR Article 15 (access) and Article 17 (erasure) for a data subject on this router.") }}{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header">
+        <h1>{{ _("Privacy & Data Subject Rights") }}</h1>
+        <p class="description">
+            {{ _("Look up everything this router holds about one person or device, export it, or erase it. These are the two rights the privacy notice promises: Article 15 (access) and Article 17 (erasure).") }}
+        </p>
+    </div>
+
+    <section class="card card-glass" aria-labelledby="privacy-subject-title">
+        <h3 id="privacy-subject-title">{{ _("Identify the subject") }}</h3>
+        <p class="description">
+            {{ _("Give exactly one identifier. Everything keyed to it — devices, sessions, certificates, traffic records — is gathered together.") }}
+        </p>
+
+        <form id="privacy-subject-form" novalidate>
+            <div class="filters">
+                <label class="form-label" for="subject-kind">{{ _("Identifier type") }}</label>
+                <select id="subject-kind" class="filter-input" aria-label="{{ _('Identifier type') }}">
+                    <option value="mac">{{ _("MAC address") }}</option>
+                    <option value="user">{{ _("Username") }}</option>
+                    <option value="email">{{ _("Email") }}</option>
+                    <option value="device_uuid">{{ _("Device UUID") }}</option>
+                    <option value="cert_serial">{{ _("Certificate serial") }}</option>
+                </select>
+
+                <label class="form-label" for="subject-value">{{ _("Value") }}</label>
+                <input type="text" id="subject-value" class="filter-input"
+                       placeholder="{{ _('aa:bb:cc:dd:ee:ff') }}"
+                       autocomplete="off" spellcheck="false"
+                       aria-label="{{ _('Identifier value') }}">
+
+                <button type="submit" class="btn btn-primary" id="privacy-lookup-btn">
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/search.png" alt="" class="icon-png" loading="lazy"></span>
+                    {{ _("Find data") }}
+                </button>
+            </div>
+        </form>
+
+        <p class="settings-updates__error hidden" id="privacy-error" role="alert" aria-atomic="true"></p>
+    </section>
+
+    <section class="card card-glass" id="privacy-result" hidden aria-labelledby="privacy-result-title">
+        <h3 id="privacy-result-title">{{ _("What the router holds") }}</h3>
+
+        <dl class="settings-updates__facts" id="privacy-subject-facts">
+            <div class="settings-updates__fact">
+                <dt>{{ _("Records") }}</dt><dd data-field="records">—</dd>
+            </div>
+            <div class="settings-updates__fact">
+                <dt>{{ _("Username") }}</dt><dd data-field="username">—</dd>
+            </div>
+            <div class="settings-updates__fact">
+                <dt>{{ _("MAC") }}</dt><dd data-field="mac">—</dd>
+            </div>
+            <div class="settings-updates__fact">
+                <dt>{{ _("Device UUID") }}</dt><dd data-field="device_uuid">—</dd>
+            </div>
+            <div class="settings-updates__fact">
+                <dt>{{ _("Exported at") }}</dt><dd data-field="generated_at">—</dd>
+            </div>
+        </dl>
+
+        <p class="description">
+            {{ _("Integrity digest (HMAC-SHA256):") }}
+            <code id="privacy-integrity">—</code>
+        </p>
+
+        <div class="table-responsive">
+            <table class="admin-table" id="privacy-records-table">
+                <caption class="sr-only">{{ _("Stored records for this subject") }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _("Storage key") }}</th>
+                        <th scope="col">{{ _("Value") }}</th>
+                    </tr>
+                </thead>
+                <tbody id="privacy-records-body"></tbody>
+            </table>
+        </div>
+
+        <div class="page-actions">
+            <button type="button" class="btn btn-primary" id="privacy-download-btn">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/download.png" alt="" class="icon-png" loading="lazy"></span>
+                {{ _("Download Article 15 export") }}
+            </button>
+        </div>
+    </section>
+
+    <section class="card card-glass" id="privacy-erase" hidden aria-labelledby="privacy-erase-title">
+        <h3 id="privacy-erase-title">{{ _("Erase this subject (Article 17)") }}</h3>
+
+        <div class="info-box info-box-warning">
+            <strong>{{ _("This cannot be undone.") }}</strong>
+            <p class="description">
+                {{ _("Security audit records are retained regardless — Article 17(3)(b) permits keeping them for the controller's legal obligations. The response lists exactly what was removed and what was kept.") }}
+            </p>
+        </div>
+
+        <div class="filters">
+            <label class="form-label" for="erase-mode">{{ _("Method") }}</label>
+            <select id="erase-mode" class="filter-input" aria-label="{{ _('Erasure method') }}">
+                <option value="delete">{{ _("Delete — remove the records entirely") }}</option>
+                <option value="pseudonymize">{{ _("Pseudonymize — keep the records, strip the personal fields") }}</option>
+            </select>
+        </div>
+        <p class="description" id="erase-mode-hint"></p>
+
+        <div class="page-actions">
+            <button type="button" class="btn btn-danger" id="privacy-erase-btn">
+                {{ _("Erase subject data") }}
+            </button>
+        </div>
+
+        <div id="privacy-erase-result" hidden>
+            <h4>{{ _("Erasure receipt") }}</h4>
+            <dl class="settings-updates__facts">
+                <div class="settings-updates__fact">
+                    <dt>{{ _("Method") }}</dt><dd data-field="mode">—</dd>
+                </div>
+                <div class="settings-updates__fact">
+                    <dt>{{ _("Removed") }}</dt><dd data-field="deleted">—</dd>
+                </div>
+                <div class="settings-updates__fact">
+                    <dt>{{ _("Pseudonymized") }}</dt><dd data-field="pseudonymized">—</dd>
+                </div>
+                <div class="settings-updates__fact">
+                    <dt>{{ _("Failed") }}</dt><dd data-field="failed">—</dd>
+                </div>
+                <div class="settings-updates__fact">
+                    <dt>{{ _("Executed at") }}</dt><dd data-field="executed_at">—</dd>
+                </div>
+            </dl>
+            <p class="description" id="privacy-legal-basis"></p>
+            <p class="settings-updates__unmatched" id="privacy-retained" hidden></p>
+            <div class="page-actions">
+                <button type="button" class="btn btn-secondary" id="privacy-receipt-btn">
+                    {{ _("Download erasure receipt") }}
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <div id="privacy-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/privacy-page.js?v={{ asset_version }}"></script>
+{% endblock %}

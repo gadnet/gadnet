@@ -1,0 +1,18 @@
+{
+  "default_polish_voice": "darkman",
+  "source": "https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0",
+  "files": {
+    "pl_PL-darkman-medium.MODEL_CARD": "a6e4e7d320d45407ba6c78e0519452f1be207825015286514fe0c46d4f524ea0",
+    "pl_PL-gosia-medium.MODEL_CARD": "0b9b919260bc42750d945791e940aae22dde757d64d665a0580eaadc32b5bb62",
+    "pl_PL-mc_speech-medium.MODEL_CARD": "defd8213e3a438ebb80130dc1db17b6995bf5bf8d57fdee7b5b74a5a69c2c0d2",
+    "en_US-lessac-medium.MODEL_CARD": "ce49eb457742208166d399a40cdec2c7fa9db77960930031564ab56f12882645",
+    "pl_PL-darkman-medium.onnx": "db505438a5364e8e2e0242c4324130a873ed660dfbe8d9689cef428ffb1b645f",
+    "pl_PL-darkman-medium.onnx.json": "70f999f11fa8ad13d3ef779041ee93c9f38be5abdbacdfad42449712fe91c81b",
+    "pl_PL-gosia-medium.onnx": "38f66464240ed74f186e6b7dc13c6e3b22e023426299f25c2b3cc9dfa9373fbc",
+    "pl_PL-gosia-medium.onnx.json": "1aefb31a9d53ffe44a8163ff73ec833acb7a6253848f6bb0403d8a66f9c7510d",
+    "pl_PL-mc_speech-medium.onnx": "a6b043358bc81e6c111a5140606a21959ce7f34969b8b7207f62869787cc3907",
+    "pl_PL-mc_speech-medium.onnx.json": "b8bb11228e15c505219846a88fdc129e93f57e774ed7f9bac263156d1aa3d324",
+    "en_US-lessac-medium.onnx": "5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f",
+    "en_US-lessac-medium.onnx.json": "efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0"
+  }
+}

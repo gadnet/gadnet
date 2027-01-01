@@ -1,0 +1,103 @@
+#!/sbin/openrc-run
+
+description="GADNET audit-mode IPP listener (ippeveprinter)"
+extra_started_commands="reload"
+
+depend() {
+    need overlay-loaded redis
+    use avahi-daemon bridge-interfaces
+    after gadnet iptables-base avahi-daemon
+    keyword -shutdown
+}
+
+_setup_complete=/etc/gadnet/.setup-complete
+_mode_overlay=/etc/gadnet/config/print_mode
+_system_conf=/etc/gadnet/system.conf
+_spool=/var/spool/gadnet/ippeveprinter
+_command_wrapper=/usr/local/bin/gadnet-ippeve-job
+_pidfile=/run/ippeveprinter/pid
+_service_name="GADNET-Printer"
+
+_resolve_print_mode() {
+    local mode=""
+    if [ -f "$_mode_overlay" ]; then
+        mode="$(head -n 1 "$_mode_overlay" 2>/dev/null | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+    fi
+    if [ -z "$mode" ] && [ -f "$_system_conf" ]; then
+        # shellcheck source=/dev/null
+        . "${GADNET_HOME:-/opt/gadnet}/scripts/lib/load-system-conf.sh" && load_system_conf_file "$_system_conf" 2>/dev/null || true
+        if [ -n "$PRINT_MODE" ]; then
+            mode="$(printf '%s' "$PRINT_MODE" | tr '[:upper:]' '[:lower:]')"
+        fi
+    fi
+    [ -z "$mode" ] && mode="disabled"
+    printf '%s' "$mode"
+}
+
+_resolve_ipp_port() {
+    local port=""
+    if [ -f "$_system_conf" ]; then
+        # shellcheck source=/dev/null
+        . "${GADNET_HOME:-/opt/gadnet}/scripts/lib/load-system-conf.sh" && load_system_conf_file "$_system_conf" 2>/dev/null || true
+        port="$IPP_LISTEN_PORT"
+    fi
+    [ -z "$port" ] && port="8631"
+    printf '%s' "$port"
+}
+
+start_pre() {
+    if [ -f /run/gadnet-overlay-degraded ]; then
+        eerror "overlay degraded ($(cat /run/gadnet-overlay-degraded 2>/dev/null)) - refusing to start"
+        eerror "evidence: SD .gadnet-logs/ and /var/lib/gadnet/boot-stages.log"
+        return 1
+    fi
+    if [ ! -f "$_setup_complete" ]; then
+        einfo "Stage 1 (no admin yet) - ippeveprinter idle"
+        return 1
+    fi
+    local mode
+    mode="$(_resolve_print_mode)"
+    if [ "$mode" != "audit" ]; then
+        einfo "PRINT_MODE=$mode - ippeveprinter idle (only runs in audit mode)"
+        return 1
+    fi
+    mkdir -p "$_spool" 2>/dev/null || true
+    chown gadnet-app:gadnet-app "$_spool" 2>/dev/null || true
+    chmod 0750 "$_spool" 2>/dev/null || true
+    mkdir -p /run/ippeveprinter 2>/dev/null || true
+    chown gadnet-app:gadnet-app /run/ippeveprinter 2>/dev/null || true
+    if [ ! -x "$_command_wrapper" ]; then
+        eerror "Command wrapper missing at $_command_wrapper"
+        eerror "  Image build should install it via alpine-packages.sh."
+        return 1
+    fi
+    return 0
+}
+
+start() {
+    local port
+    port="$(_resolve_ipp_port)"
+    ebegin "Starting ippeveprinter on TCP/$port"
+    start-stop-daemon --start --background \
+        --user gadnet-app --group gadnet-app \
+        --make-pidfile --pidfile "$_pidfile" \
+        --exec /usr/bin/ippeveprinter -- \
+            -p "$port" \
+            -c "$_command_wrapper" \
+            -m "image/urf,image/pwg-raster,application/pdf" \
+            -d "$_spool" \
+            "$_service_name"
+    eend $?
+}
+
+stop() {
+    ebegin "Stopping ippeveprinter"
+    start-stop-daemon --stop --pidfile "$_pidfile" --retry TERM/10/KILL/5
+    eend $?
+}
+
+reload() {
+    ebegin "Reloading ippeveprinter (stop + start)"
+    stop
+    start
+}

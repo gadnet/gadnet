@@ -1,0 +1,157 @@
+#!/sbin/openrc-run
+
+name="GADNET Boot Progress"
+description="Displays normal boot progress on TTY1"
+
+depend() {
+    before *
+    keyword -shutdown
+}
+
+start() {
+    if [ -x /opt/gadnet/scripts/deployment/gadnet-boot-snapshot.sh ]; then
+        /opt/gadnet/scripts/deployment/gadnet-boot-snapshot.sh >/dev/null 2>&1 || true
+    fi
+
+    if [ ! -f /etc/gadnet/.first-boot-completed ] && [ ! -f /etc/gadnet/.setup-complete ]; then
+        return 0
+    fi
+    if [ -f /etc/gadnet/.first-boot-pending ] || [ -f /etc/gadnet/.stage1-failed ]; then
+        return 0
+    fi
+
+    if [ ! -r /opt/gadnet/scripts/lib/boot-console.sh ]; then
+        ewarn "boot-console.sh missing - console progress unavailable"
+        return 0
+    fi
+    . /opt/gadnet/scripts/lib/boot-console.sh
+    boot_console_init
+
+    ebegin "Starting GADNET boot progress tracking"
+
+    (
+        BOOT_BANNER_SETTLE_TIMEOUT_SEC=900
+        if [ -f /opt/gadnet/scripts/lib/load-system-conf.sh ]; then
+            . /opt/gadnet/scripts/lib/load-system-conf.sh
+            load_system_conf 2>/dev/null || true
+        fi
+
+        _bp_uptime() { cut -d'.' -f1 /proc/uptime 2>/dev/null || echo 0; }
+        _bp_deadline=$(( $(_bp_uptime) + BOOT_BANNER_SETTLE_TIMEOUT_SEC ))
+
+        _bp_nat_ready() {
+            nft list table inet gadnet 2>/dev/null | grep -q masquerade
+        }
+        _bp_app_and_net_ready() {
+            if command -v curl >/dev/null 2>&1; then
+                curl -k -s -f --noproxy '*' --connect-timeout 2 --max-time 5 \
+                    "https://localhost:${GADNET_PORT:-8443}/livez" \
+                    >/dev/null 2>&1 || return 1
+            fi
+            ip route show default 2>/dev/null | grep -q . || return 1
+            _bp_nat_ready
+        }
+
+        while :; do
+            boot_console_poll
+            boot_console_waiting
+            if [ -f /run/gadnet/default-settled ]; then
+                break
+            fi
+            if [ "$(_bp_uptime)" -ge "$_bp_deadline" ]; then
+                break
+            fi
+            sleep 0.5
+        done
+
+        boot_console_line 'Checking router application and network readiness...'
+        while [ "$(_bp_uptime)" -lt "$_bp_deadline" ]; do
+            boot_console_poll
+            if [ -f /run/gadnet/default-settled ] && _bp_app_and_net_ready; then
+                break
+            fi
+            boot_console_line 'Waiting for application health, default route and firewall...'
+            sleep 5
+        done
+
+        _bp_settled=0
+        [ -f /run/gadnet/default-settled ] && _bp_settled=1
+        _bp_failed=""
+        if [ -d /run/openrc/failed ]; then
+            _bp_failed=$(ls -1 /run/openrc/failed 2>/dev/null | tr '\n' ' ')
+        elif command -v rc-status >/dev/null 2>&1; then
+            _bp_failed=$(rc-status --crashed 2>/dev/null | awk '{print $1}' | tr '\n' ' ')
+        fi
+        _bp_healthy=0
+        if [ "$_bp_settled" -eq 1 ] && [ -e /run/openrc/started/gadnet ] && \
+           [ ! -f /run/gadnet-overlay-degraded ] && [ -z "${_bp_failed% }" ] && \
+           _bp_app_and_net_ready; then
+            _bp_healthy=1
+        fi
+
+        if [ "$_bp_healthy" -eq 1 ]; then
+            boot_console_line 'System Ready'
+            [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+                /opt/gadnet/scripts/lib/boot-breadcrumb.sh system-ready 2>/dev/null || true
+        else
+            boot_console_line 'Boot finished with errors'
+            [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+                /opt/gadnet/scripts/lib/boot-breadcrumb.sh banner-diagnostic 2>/dev/null || true
+        fi
+        if [ -w /dev/tty1 ]; then
+            _bp_ip=$(ip -4 addr show br-lan 2>/dev/null \
+                | awk '/inet /{print $2}' | cut -d/ -f1 | head -n1)
+            if [ "$_bp_healthy" -eq 1 ]; then
+                {
+                    printf '\n'
+                    printf '========================================\n'
+                    printf '  GADNET router is READY\n\n'
+                    printf '  Admin panel:  https://admin.gadnet.lan\n'
+                    [ -n "$_bp_ip" ] && printf '  or:           https://%s\n' "$_bp_ip"
+                    printf '  Network (Wi-Fi + LAN) is active.\n\n'
+                    printf '  Local login: press Enter for a prompt.\n'
+                    printf '========================================\n'
+                } >> /dev/tty1 2>/dev/null || true
+            elif [ ! -f /run/gadnet/console-diag-shown ]; then
+                mkdir -p /run/gadnet 2>/dev/null || true
+                : > /run/gadnet/console-diag-shown 2>/dev/null || true
+                {
+                    printf '\n'
+                    printf '========================================\n'
+                    printf '  GADNET boot did NOT complete cleanly\n\n'
+                    [ "$_bp_settled" -eq 0 ] && \
+                        printf '  Default runlevel has not settled.\n'
+                    [ -n "${_bp_failed% }" ] && \
+                        printf '  Failed services: %s\n' "$_bp_failed"
+                    [ -f /run/gadnet-overlay-degraded ] && \
+                        printf '  Overlay: DEGRADED (%s)\n' "$(cat /run/gadnet-overlay-degraded 2>/dev/null)"
+                    [ ! -e /run/openrc/started/gadnet ] && \
+                        printf '  gadnet app is NOT running.\n'
+                    if command -v curl >/dev/null 2>&1 && \
+                       ! curl -k -s --max-time 5 \
+                         "https://localhost:${GADNET_PORT:-8443}/health" \
+                         >/dev/null 2>&1; then
+                        printf '  gadnet app is not answering /health yet.\n'
+                    fi
+                    if ! { ip route show default 2>/dev/null | grep -q . && \
+                           _bp_nat_ready; }; then
+                        printf '  No internet egress (default route / NAT not ready).\n'
+                    fi
+                    printf '\n  Evidence: /var/lib/gadnet/boot-stages.log\n'
+                    printf '            SD card FAT: .gadnet-logs/\n'
+                    printf '            dmesg | grep -E "bridge-interfaces|overlay-check|net-recovery"\n'
+                    printf '  Serial login: ttyAMA0 115200 8N1.\n'
+                    printf '  This screen: press Enter for a login prompt.\n'
+                    printf '========================================\n'
+                } >> /dev/tty1 2>/dev/null || true
+            fi
+            stty sane < /dev/tty1 > /dev/tty1 2>/dev/null || true
+        fi
+    ) >/dev/null 2>&1 &
+
+    eend 0
+}
+
+stop() {
+    return 0
+}

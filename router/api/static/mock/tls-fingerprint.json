@@ -1,0 +1,130 @@
+{
+  "statistics": {
+    "total_entries": 142,
+    "blocked_connections_24h": 9,
+    "observed_fingerprints_24h": 318,
+    "active_feeds": 2,
+    "zones_enabled": 3,
+    "capture_status": "running"
+  },
+  "entries": {
+    "total": 3,
+    "items": [
+      {
+        "entry_id": "ent-001",
+        "hash_value": "e7d705a3286e19ea42f587b344ee6865",
+        "fingerprint_type": "ja3",
+        "action": "block",
+        "label": "Cobalt Strike default",
+        "zone_id": "Global",
+        "hit_count": 7,
+        "last_seen": "2025-05-29T14:22:00Z",
+        "expires_at": null
+      },
+      {
+        "entry_id": "ent-002",
+        "hash_value": "a0e9f5d64349fb13191bc781f81f42e1",
+        "fingerprint_type": "ja3",
+        "action": "allow",
+        "label": "Corporate VPN client",
+        "zone_id": "trusted",
+        "hit_count": 1284,
+        "last_seen": "2025-05-30T08:11:00Z",
+        "expires_at": null
+      },
+      {
+        "entry_id": "ent-003",
+        "hash_value": "51c64c77e60f3980eea90869b68c58a8",
+        "fingerprint_type": "ja4",
+        "action": "block",
+        "label": "Sliver implant",
+        "zone_id": "iot",
+        "hit_count": 2,
+        "last_seen": "2025-05-28T19:40:00Z",
+        "expires_at": "2025-06-28T19:40:00Z"
+      }
+    ]
+  },
+  "feeds": {
+    "data": [
+      {
+        "feed_id": "feed-abuse-ja3",
+        "name": "abuse.ch JA3 blocklist",
+        "url": "https://sslbl.abuse.ch/blacklist/ja3_fingerprints.csv",
+        "format": "csv",
+        "fingerprint_type": "ja3",
+        "entry_count": 128,
+        "refresh_interval_minutes": 1440,
+        "status": "active"
+      },
+      {
+        "feed_id": "feed-internal-ja4",
+        "name": "Internal JA4 watchlist",
+        "url": "https://intel.gadnet.local/ja4.txt",
+        "format": "txt",
+        "fingerprint_type": "ja4",
+        "entry_count": 14,
+        "refresh_interval_minutes": 360,
+        "status": "active"
+      }
+    ]
+  },
+  "zones": {
+    "data": [
+      { "zone_id": "trusted", "enabled": true, "enforcement_mode": "log_only" },
+      { "zone_id": "iot", "enabled": true, "enforcement_mode": "block" },
+      { "zone_id": "guest", "enabled": true, "enforcement_mode": "block" },
+      { "zone_id": "isolation", "enabled": false, "enforcement_mode": "disabled" }
+    ]
+  },
+  "observed": {
+    "data": [
+      {
+        "hash_value": "e7d705a3286e19ea42f587b344ee6865",
+        "fingerprint_type": "ja3",
+        "source_ip": "192.168.20.42",
+        "destination_ip": "203.0.113.10",
+        "server_name": "cdn.example-c2.net",
+        "hit_count": 7,
+        "last_seen": "2025-05-29T14:22:00Z",
+        "action_taken": "block"
+      },
+      {
+        "hash_value": "a0e9f5d64349fb13191bc781f81f42e1",
+        "fingerprint_type": "ja3",
+        "source_ip": "192.168.1.15",
+        "destination_ip": "104.16.85.20",
+        "server_name": "vpn.corp.example.com",
+        "hit_count": 1284,
+        "last_seen": "2025-05-30T08:11:00Z",
+        "action_taken": "allow"
+      }
+    ]
+  },
+  "blocked": {
+    "data": [
+      {
+        "hash_value": "e7d705a3286e19ea42f587b344ee6865",
+        "fingerprint_type": "ja3",
+        "source_ip": "192.168.20.42",
+        "destination_ip": "203.0.113.10",
+        "server_name": "cdn.example-c2.net",
+        "timestamp": "2025-05-29T14:22:00Z"
+      },
+      {
+        "hash_value": "51c64c77e60f3980eea90869b68c58a8",
+        "fingerprint_type": "ja4",
+        "source_ip": "192.168.20.88",
+        "destination_ip": "198.51.100.7",
+        "server_name": "update.suspicious.example",
+        "timestamp": "2025-05-28T19:40:00Z"
+      }
+    ]
+  },
+  "enforcer_rules": {
+    "data": [
+      { "ip": "203.0.113.10", "reason": "JA3 match: Cobalt Strike default", "remaining": "42m" },
+      { "ip": "198.51.100.7", "reason": "JA4 match: Sliver implant", "remaining": "11m" }
+    ]
+  }
+}

@@ -1,0 +1,122 @@
+# Contributor: Sören Tempel <soeren+alpine@soeren-tempel.net>
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=wpa_supplicant
+pkgver=2.12.2
+pkgrel=0
+pkgdesc="utility providing key negotiation for WPA wireless networks"
+url="https://w1.fi/wpa_supplicant/"
+arch="all"
+check() {
+    cd "$builddir"/wpa_supplicant
+    ./wpa_supplicant -v | grep -F "wpa_supplicant v$pkgver"
+    ./wpa_cli -v | grep -F "wpa_cli v$pkgver"
+}
+license="BSD-3-Clause"
+subpackages="$pkgname-doc $pkgname-openrc $pkgname-systemd"
+makedepends="linux-headers openssl-dev>3 dbus-dev libnl3-dev pcsc-lite-dev"
+provides="nm-wifi-backend"
+provider_priority=10
+source="https://w1.fi/releases/wpa_supplicant-$pkgver.tar.gz
+	wpa_supplicant.initd
+	wpa_supplicant.confd
+	wpa_cli.confd
+	wpa_cli.initd
+
+	alpine-0001-nl80211-add-extra-ies-only-if-allowed-by-driver.patch::https://raw.githubusercontent.com/alpinelinux/aports/5fb38a96688189a1f18cd580f69af6e639a8a2f3/main/wpa_supplicant/0001-nl80211-add-extra-ies-only-if-allowed-by-driver.patch
+	alpine-0002-AP-guard-FT-SAE-code-with-CONFIG_IEEE80211R_AP.patch::https://raw.githubusercontent.com/alpinelinux/aports/5fb38a96688189a1f18cd580f69af6e639a8a2f3/main/wpa_supplicant/0002-AP-guard-FT-SAE-code-with-CONFIG_IEEE80211R_AP.patch
+
+	alpine-0003-wpa_ctrl-Align-client-socket-file-permissions-with-d.patch::https://raw.githubusercontent.com/alpinelinux/aports/5fb38a96688189a1f18cd580f69af6e639a8a2f3/main/wpa_supplicant/0003-wpa_ctrl-Align-client-socket-file-permissions-with-d.patch
+	config
+	wpa_cli.sh
+	"
+
+# secfixes:
+#   2.10-r11:
+#     - CVE-2023-52160
+#   2.9-r13:
+#     - CVE-2021-30004
+#   2.9-r12:
+#     - CVE-2021-27803
+#   2.9-r10:
+#     - CVE-2021-0326
+#   2.9-r5:
+#     - CVE-2019-16275
+#   2.7-r3:
+#     - CVE-2019-11555
+#   2.7-r2:
+#     - CVE-2019-9494
+#     - CVE-2019-9495
+#     - CVE-2019-9497
+#     - CVE-2019-9498
+#     - CVE-2019-9499
+#   2.6-r14:
+#     - CVE-2018-14526
+#   2.6-r7:
+#     - CVE-2017-13077
+#     - CVE-2017-13078
+#     - CVE-2017-13079
+#     - CVE-2017-13080
+#     - CVE-2017-13081
+#     - CVE-2017-13082
+#     - CVE-2017-13086
+#     - CVE-2017-13087
+#     - CVE-2017-13088
+
+prepare() {
+	default_prepare
+
+	cp "$srcdir"/config "$builddir"/wpa_supplicant/.config
+}
+
+build() {
+	export CFLAGS="$CFLAGS -flto=auto"
+	cd "$builddir"/wpa_supplicant
+	make LIBDIR=/lib BINDIR=/sbin
+	make LIBDIR=/lib BINDIR=/sbin eapol_test
+}
+
+package() {
+	cd "$builddir"/wpa_supplicant
+	make DESTDIR="$pkgdir" LIBDIR=/lib BINDIR=/sbin install
+	install -Dm644 wpa_supplicant.conf \
+		"$pkgdir"/usr/share/doc/wpa_supplicant/examples/wpa_supplicant.conf
+	install -Dm755 "$srcdir"/wpa_cli.sh \
+		"$pkgdir"/etc/wpa_supplicant/wpa_cli.sh
+
+	local man=
+	for man in doc/docbook/*.?; do
+		install -Dm644 "$man" \
+			"$pkgdir"/usr/share/man/man${man##*.}/${man##*/}
+	done
+	install -Dm755 eapol_test "$pkgdir"/sbin/eapol_test
+
+	install -Dm644 dbus/dbus-wpa_supplicant.conf \
+		"$pkgdir"/usr/share/dbus-1/system.d/wpa_supplicant.conf
+	install -Dm644 dbus/fi.w1.wpa_supplicant1.service \
+		-t "$pkgdir"/usr/share/dbus-1/system-services
+
+	install -Dm755 "$srcdir"/wpa_supplicant.initd \
+		"$pkgdir"/etc/init.d/wpa_supplicant
+	install -Dm644 "$srcdir"/wpa_supplicant.confd \
+		"$pkgdir"/etc/conf.d/wpa_supplicant
+	install -Dm755 "$srcdir"/wpa_cli.initd \
+		"$pkgdir"/etc/init.d/wpa_cli
+	install -Dm644 "$srcdir"/wpa_cli.confd \
+		"$pkgdir"/etc/conf.d/wpa_cli
+
+	install -Dm644 systemd/*.service \
+		-t "$pkgdir"/usr/lib/systemd/system/
+}
+
+sha512sums="
+8ec95f7cd215ab310d569fb2dc63fb822d93d24cf93dd34c829b620b313c6912f82b33228d6d377beb47e63d430b0314e220febb47b1400ec90bbe89742dd8c1  wpa_supplicant-2.12.2.tar.gz
+8e5f0958f6086c465d7a13e793be7dedc021fae2162f0f3b29d00919c355f13e1c257744ae99ae063cca525fb8fa03abd5c117efe0ba9c6812b560ce62366846  wpa_supplicant.initd
+24bc4d46f3a8923890f233e433928c3f1204ab5f15a1c32b21dca220af89e2474026059e1040834db88cd3d8f6b61c46abb5cf18bda906e78dcd8fccd0f2a382  wpa_supplicant.confd
+c3db077fa78dd296d90d07626cb4e684f87618a77ffd51c1ae04b47be7bc0db1e9a3e0f7442acef21c081f6bb782f150cbbd3d0bf245d6ab43f19da3899b53b9  wpa_cli.confd
+f4b9c86530a2b10cd50e6014c9bee1d143714ab9f86bf29119dcd2c86dec5239c356518a36147d6418e4eb31aa4a7df3e5c86647779d2b4626bffcfe6685f362  wpa_cli.initd
+fb328872087268056b035802f71df2f7af8d11699822fe68611201a07dc693c4fdb8c50dd4fd509ed6db4cca89f6003ce3303770951686a35633977f466f4fb5  alpine-0001-nl80211-add-extra-ies-only-if-allowed-by-driver.patch
+b6460a30174175be191249649a5be1f891cf29e503abfab782fcb6001f685e11a2e79ceb95e0707f3f102d613b227d673b3bcd784e48868fb8a58a4d84f2eef0  alpine-0002-AP-guard-FT-SAE-code-with-CONFIG_IEEE80211R_AP.patch
+76aead3c9049f30decd117356d30850894ece01ad8244b16bb3175ec7af26ecbbb102bc85cf2a4a3bf923e7f89d717193027cfedbef9de56ba76d967494a14a7  alpine-0003-wpa_ctrl-Align-client-socket-file-permissions-with-d.patch
+5808bbfc01b97ab784d12b1cb5a7e5fed70d6c3befc4e5451a6107d7f33d4bd1027f8a818ea27856f5553ff1b51abb8b9f43975c7399e4950b275ed655a209e8  config
+212c4265afce2e72b95a32cd785612d6c3e821b47101ead154136d184ac4add01434ada6c87edbb9a98496552e76e1a4d79c6b5840e3a5cfe5e6d602fceae576  wpa_cli.sh
+"

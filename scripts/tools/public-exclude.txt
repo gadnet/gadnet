@@ -1,0 +1,40 @@
+# Paths of this repository that never go to the published tree.
+# Read by scripts/tools/export_public_tree.py. One path per line: a file, or a
+# directory with everything below it. "!path" keeps it anyway, a trailing "*"
+# matches the rest of the name.
+
+# Internal reports: device evidence, addresses, open findings
+audit-reports
+!audit-reports/README.md
+!audit-reports/waivers
+docs/history
+docs/marketing
+docs/strategy
+
+# Setup marker of one installation
+config/.setup-complete
+
+# AI tooling and workstation files
+.agents
+.claude
+.geminirules
+.graphify*
+.mcp.json
+AGENTS.md
+CLAUDE.md
+alpine.code-workspace
+docs/graphify.md
+scripts/audit/csrf_dep_inventory.py
+scripts/claude-hooks
+scripts/tools/graph*
+tests/test_h11_apkbuild_placeholder.py
+tests/test_h12_skill_frontmatter.py
+tests/unit/scripts/test_graph_explorer.py
+
+# Separately deployed services and what cannot work without them
+dev/wp-agent-lab
+scripts/tools/vps-logs
+services
+tests/policy/test_distribution_registry_palette.py
+tests/unit/federation/test_federation_real_relay.py
+tests/unit/wp_agent/test_agent_contract.py

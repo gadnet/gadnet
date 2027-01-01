@@ -1,0 +1,23 @@
+{
+  "success": true,
+  "events": [
+    {
+      "timestamp": 1748600400,
+      "severity": "info",
+      "event_type": "dns_apply_success",
+      "details": { "protocol": "dot", "resolvers": 2, "dnssec": "strict" }
+    },
+    {
+      "timestamp": 1748596800,
+      "severity": "info",
+      "event_type": "dns_doq_listener_skipped",
+      "details": { "bridge": "br-lan", "reason": "doq_server_enabled=false" }
+    },
+    {
+      "timestamp": 1748593200,
+      "severity": "warning",
+      "event_type": "dns_port_desync_warning",
+      "details": { "expected": 853, "observed": 0 }
+    }
+  ]
+}

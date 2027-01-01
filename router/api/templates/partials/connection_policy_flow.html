@@ -1,0 +1,17 @@
+<figure class="connection-policy-flow">
+    <figcaption>{{ _('Where the connection is checked') }}</figcaption>
+    <ol>
+        <li>
+            <strong>{{ _('Domain Filtering') }}</strong>
+            <p>{{ _('The resolver checks the requested domain against DNS lists and categories. A blocked lookup returns no usable IP address.') }}</p>
+        </li>
+        <li>
+            <strong>{{ _('Internet Access') }}</strong>
+            <p>{{ _('The firewall checks the destination IP and port when the device opens an internet connection.') }}</p>
+        </li>
+    </ol>
+    <p class="form-hint">{{ _('Each permission applies at its own stage. A connection using a known IP starts at the firewall stage.') }}</p>
+    {% if current_page == 'dns-filter' %}
+    <a href="/admin/internet-access#inet-check">{{ _('Check where a destination is blocked') }}</a>
+    {% endif %}
+</figure>

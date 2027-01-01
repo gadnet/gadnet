@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+
+description="GADNET dedicated IPv6 IA_NA / IA_PD client"
+command="/sbin/dhcpcd"
+command_args="--nobackground --ipv6only --config /etc/gadnet/ipv6-ce/dhcpcd.conf"
+command_background="yes"
+pidfile="/run/gadnet-ipv6-ce.pid"
+
+depend() {
+    need net
+    after bridge-interfaces iptables-base
+}
+
+start_pre() {
+    [ -r /etc/gadnet/ipv6-ce/dhcpcd.conf ] || return 1
+    command -v dhcpcd >/dev/null 2>&1 || return 1
+    if rc-service dhcpcd status >/dev/null 2>&1; then
+        eerror "The stock dhcpcd service already owns the DHCP client"
+        return 1
+    fi
+}

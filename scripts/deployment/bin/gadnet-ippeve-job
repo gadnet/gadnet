@@ -1,0 +1,3 @@
+#!/bin/sh
+printf '%s\n' 'ERROR: Audit printing requires a private job receiver with verified device identity.' >&2
+exit 1

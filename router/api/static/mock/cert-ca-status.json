@@ -1,0 +1,22 @@
+{
+    "root_ca": {
+        "exists": true,
+        "status": "healthy",
+        "subject": "CN=GADNET Root CA,O=GADNET",
+        "not_valid_after": "2034-01-01T00:00:00Z",
+        "days_remaining": 3270,
+        "key_size": 384,
+        "signature_algorithm": "ecdsa-with-SHA384"
+    },
+    "intermediate_ca": {
+        "exists": true,
+        "status": "healthy",
+        "subject": "CN=GADNET Intermediate CA,O=GADNET",
+        "not_valid_after": "2030-01-01T00:00:00Z",
+        "days_remaining": 1810,
+        "key_size": 384,
+        "signature_algorithm": "ecdsa-with-SHA384"
+    },
+    "certificates_issued": 4,
+    "infrastructure_ready": true
+}

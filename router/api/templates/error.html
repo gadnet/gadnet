@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}{% block error_code_title %}{{ error_code | default('Error') | e }}{% endblock %} - GADNET{% endblock %}
+
+{% block description %}{% block error_description %}{{ error_message | default(_("An error occurred")) | e }}{% endblock %}{% endblock %}
+
+
+
+{% block content %}
+<div class="error-page">
+    <div class="error-card" role="alert" aria-labelledby="error-title">
+        <p class="error-code" aria-hidden="true">{% block error_code %}{{ error_code | default('Error') | e }}{% endblock %}</p>
+        <h1 id="error-title" class="error-title">{% block error_title %}{{ error_title | default(_("Something went wrong")) | e }}{% endblock %}</h1>
+        <p class="error-message">{% block error_message %}{{ error_message | default(_("The page you were looking for could not be loaded. This has been logged; please try again or return to the home page.")) | e }}{% endblock %}</p>
+
+        {% if error_id %}
+        <p class="error-id">
+            <span class="sr-only">{{ _("Error reference") }}:</span>
+            {{ error_id | e }}
+        </p>
+        {% endif %}
+
+        <div class="error-actions">
+            <a href="javascript:history.back()" class="btn btn-secondary">{{ _("Back") }}</a>
+            <a href="/" class="btn btn-primary">{{ _("Home") }}</a>
+            {% if contact_admin_url %}
+            <a href="{{ contact_admin_url | e }}" class="btn btn-tertiary">{{ _("Contact administrator") }}</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

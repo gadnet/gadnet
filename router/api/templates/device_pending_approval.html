@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    <title>{{ _('Waiting for approval') }}</title>
+    <meta http-equiv="refresh" content="20">
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    {% if portal_css %}
+    <style>{{ portal_css | safe }}</style>
+    {% else %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+    {% endif %}
+</head>
+<body class="portal-body portal-body--compact">
+    {% set portal_title = _('Network access') %}
+    {% set portal_subtitle = _('Waiting for approval') %}
+    <main id="pending-approval" class="portal-container" aria-label="{{ _('Waiting for approval') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+        <div class="portal-info-box portal-info-box--warning">
+            {% if held_by_protection %}
+            <strong>{{ _('This connection is on hold') }}</strong>
+            <p>{{ _('Network protection paused this device after unusual traffic. The administrator has to accept your connection before it can use the network again.') }}</p>
+            {% else %}
+            <strong>{{ _('The administrator has to accept your connection') }}</strong>
+            <p>{{ _('This device has joined the network, but it has no access to the internet or to other devices until the administrator of this router approves it.') }}</p>
+            {% endif %}
+            <p>{{ _('Ask the person who manages this network to approve this device. Nothing needs to be typed here.') }}</p>
+        </div>
+
+        <div class="portal-surface-box">
+            <strong>{{ _('Tell the administrator which device this is') }}</strong>
+            <p class="portal-text-caption">{{ _('Address of this device: %(ip)s') % {'ip': client_ip} }}</p>
+            <p class="portal-text-helper">{{ _('After approval, disconnect from the network and connect again if this page keeps appearing.') }}</p>
+        </div>
+        {% if admin_device_recognize_url %}
+        <img src="{{ admin_device_recognize_url }}" alt="" width="1" height="1" class="sr-only" aria-hidden="true">
+        {% endif %}
+    </main>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "kind": "feature",
+  "summary": "SSH access to the router for the admin, switched on from Settings: keys made in the browser or your own, or a temporary session file that works only for the time you choose.",
+  "summary_pl": "Dostęp SSH do routera dla admina, włączany w Ustawieniach: klucze tworzone w przeglądarce albo własne, lub plik sesji tymczasowej ważny tylko przez wybrany czas.",
+  "fix": [
+    "Settings > Security > SSH access: allow SSH from the admin zone only, keys only - no passwords - with post-quantum key exchange and modern ciphers; off until you switch it on",
+    "Permanent keys: generate an Ed25519 key in the browser (the private key is downloaded and never sent to the router) or paste a public key, including a FIDO2 security key with its PIN required",
+    "Temporary session file (.cmd for Windows, .sh for macOS and Linux): one click prepares a one-off key and a router-signed certificate valid 15 minutes to 8 hours, only from your device's address; running the file opens the session and removes the key afterwards. Sessions can be revoked at any time",
+    "Sign in as admin and become root with doas and a password the panel shows once; root login stays off unless you allow it for a root key",
+    "Every SSH sign-in and every change of SSH access is logged and sent as an admin alert; emergency recovery and taking the admin role away end SSH access too",
+    "Failed SSH sign-ins are counted by the brute-force detector again (OpenSSH 10 logs them under a new name)"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

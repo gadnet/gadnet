@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.26)
+project(gadnet_piper LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_path(ONNX_INCLUDE onnxruntime_cxx_api.h PATH_SUFFIXES onnxruntime REQUIRED)
+find_library(ONNX_LIBRARY onnxruntime REQUIRED)
+find_library(ESPEAK_LIBRARY espeak-ng REQUIRED)
+add_library(piper SHARED
+    ${PIPER_SOURCE}/libpiper/src/piper.cpp
+    ${PIPER_SOURCE}/libpiper/src/chinese_phonemizer.cpp)
+target_include_directories(piper PUBLIC ${PIPER_SOURCE}/libpiper/include ${ONNX_INCLUDE})
+target_compile_definitions(piper PRIVATE PIPER_VERSION="1.8.0")
+target_link_libraries(piper PRIVATE ${ONNX_LIBRARY} ${ESPEAK_LIBRARY})
+function(enable_clang_tidy target)
+endfunction()
+add_subdirectory(${PIPER_SOURCE}/libpiper/src/main main)
+set_target_properties(piper_exe PROPERTIES OUTPUT_NAME piper INSTALL_RPATH /usr/local/lib)
+install(TARGETS piper LIBRARY DESTINATION lib)

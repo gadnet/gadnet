@@ -1,0 +1,11 @@
+{
+  "alpine_recipe_sha256": "ea459c051ee8d846c06f1d47d09d0f737778502c01de88c9696e96a208de5943",
+  "patches": {
+    "CVE-2026-95692": "257a3427aa0ef8d9dd2ef5b3e2d1c021a221b116",
+    "CVE-2026-107496": "a0051cfe699bf5a047bc1c4faef65f80f7987366",
+    "CVE-2026-95691": "f6244675833e097c2429a40d1b206d95385bd42f",
+    "CVE-2026-88823": "159e1de0c448d7b9f09ad768c8e141def4aa1eb4",
+    "CVE-2026-88822": "1a73dc590cbad62d6f0329ea4779eadaa8d8fd75"
+  },
+  "advisory": "https://openssl-library.org/news/secadv/20261110.txt"
+}

@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "generated": "2026-12-26T10:42:52Z",
+  "version": "3.55.0-r1",
+  "vulnerabilities": {
+    "pkg:apk/alpine/sqlite-libs@3.55.0-r1?arch=aarch64&distro=alpine-3.24.4&upstream=sqlite": [
+      {
+        "cve": "CVE-2026-152923",
+        "severity": "medium",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/sqlite/sqlite/blob/version-3.55.0/ext/fts5/fts5_main.c#L2983-L3005",
+          "https://github.com/sqlite/sqlite/blob/version-3.55.0/ext/fts5/fts5_main.c#L898-L906",
+          "https://github.com/sqlite/sqlite/commit/3504ed01978e059f6cdc1610d91e6ce77b59cd2b",
+          "https://sqlite.org/bugs/forumpost/85a5ac063a",
+          "https://sqlite.org/src/info/c4b3ee0d69",
+          "https://www.vulncheck.com/advisories/sqlite-through-3.55.0-use-after-free-via-fts5-auxiliary-function"
+        ]
+      },
+      {
+        "cve": "CVE-2026-154739",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/sqlite/sqlite/blob/version-3.55.0/ext/fts5/fts5_config.c#L937-L941",
+          "https://github.com/sqlite/sqlite/blob/version-3.55.0/ext/fts5/fts5_expr.c#L933-L937",
+          "https://github.com/sqlite/sqlite/blob/version-3.55.0/ext/fts5/fts5_index.c#L4515-L4524",
+          "https://github.com/sqlite/sqlite/commit/2f98790dd224128726c92a5771334d50fbab5f3a",
+          "https://sqlite.org/bugs/forumpost/9c774e7435",
+          "https://sqlite.org/src/info/bbbd431a20",
+          "https://www.vulncheck.com/advisories/sqlite-through-3.55.0-heap-buffer-overflow-via-fts5-near-query"
+        ]
+      },
+      {
+        "cve": "CVE-2026-154740",
+        "severity": "high",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/sqlite/sqlite/blob/version-3.55.0/ext/fts5/fts5_buffer.c#L188-L196",
+          "https://github.com/sqlite/sqlite/blob/version-3.55.0/ext/fts5/fts5_index.c#L6553-L6566",
+          "https://github.com/sqlite/sqlite/commit/2e21a28e8d6f579abceae3e995797a866e83356e",
+          "https://sqlite.org/bugs/forumpost/3004005afe",
+          "https://sqlite.org/src/info/89c3edfb3a",
+          "https://www.vulncheck.com/advisories/sqlite-through-3.55.0-heap-buffer-overflow-via-fts5-fts5mergeprefixlists"
+        ]
+      },
+      {
+        "cve": "CVE-2026-154741",
+        "severity": "medium",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/sqlite/sqlite/blob/version-3.55.0/ext/fts5/fts5_main.c#L2983-L3006",
+          "https://github.com/sqlite/sqlite/blob/version-3.55.0/ext/fts5/fts5_main.c#L3120-L3126",
+          "https://github.com/sqlite/sqlite/commit/028c36f0c9d947aae67fe00aa37b7464c6596d7a",
+          "https://sqlite.org/bugs/forumpost/84df900bc8",
+          "https://sqlite.org/src/info/e9fd3210bc",
+          "https://www.vulncheck.com/advisories/sqlite-through-3.55.0-use-after-free-via-fts5-highlight-forged-cursor-id"
+        ]
+      },
+      {
+        "cve": "CVE-2026-154742",
+        "severity": "medium",
+        "fixed_in": null,
+        "status": "affected",
+        "urls": [
+          "https://github.com/sqlite/sqlite/blob/version-3.55.0/ext/fts5/fts5_index.c#L2296-L2303",
+          "https://github.com/sqlite/sqlite/blob/version-3.55.0/ext/fts5/fts5_index.c#L6014-L6030",
+          "https://github.com/sqlite/sqlite/commit/2e21a28e8d6f579abceae3e995797a866e83356e",
+          "https://sqlite.org/bugs/forumpost/ea229da1bf",
+          "https://sqlite.org/src/info/89c3edfb3a",
+          "https://www.vulncheck.com/advisories/sqlite-through-3.55.0-heap-buffer-over-read-via-fts5-fts5flushonehash"
+        ]
+      }
+    ]
+  },
+  "scope": "signed-apk-backport",
+  "recipe_sha256": "f0177c2456282decf06a4db5e953b516d7c72452b389b66a9ef8c1056e235249"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "node-forge",
+  "version": "1.5.0",
+  "source": "https://registry.npmjs.org/node-forge/-/node-forge-1.5.0.tgz",
+  "npm_integrity": "sha512-tgu4P1sZf7VLoFb6MYApMTG1R2wEItBN7GFtY180fgwO7ePGH7yIzRK97YsRiRJJZZTwEFOHnz+naCvz8DJgMQ==",
+  "upstream_sha256": "f71574f7455d55e92b10f42f06ddfa821298d730563a8cc87a0489fb5c663b42",
+  "sha256": "a1839ced4702927e77a7e4374bb3f1b56f1a5e3e2a5bb5b4653f6fc04463b0f4",
+  "restriction": "RSA and certificate-chain signature verification disabled; encrypted PKCS#12 export only",
+  "advisory": "CVE-2026-85393"
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "security",
+  "summary": "Release signing keys are now kept in a root-only store verified by an independent chain checker, curl and SQLite receive security updates, and updates, EST, backups, DSAR and anomaly detection are hardened.",
+  "summary_pl": "Klucze podpisu wydań są teraz w magazynie tylko dla roota z niezależną weryfikacją łańcucha, curl i SQLite otrzymują poprawki bezpieczeństwa, a aktualizacje, EST, kopie zapasowe, DSAR i detekcja anomalii zostały wzmocnione.",
+  "fix": [
+    "Updates: release signing keys moved to a root-only store verified independently; unchained web key replacement is refused in favor of a root-only rescue command",
+    "Updated curl 8.24.0, libcurl 8.24.0 and sqlite-libs 3.55.0-r1 with upstream security fixes",
+    "Updates and EST: sensitive administrative changes now require a fresh passkey or PIN confirmation",
+    "EST: renewals supersede prior certificates, prevent parallel forks, and cascade revocations across renewal chains",
+    "PKI: post-quantum issuer certificates, CRLs and OCSP are served at corrected paths on port 80",
+    "Anomaly detection: router metric baselines are protected from eviction by device bursts, and security event scans filter before capping",
+    "Privacy and backups: DSAR exports and erases AI usage records and alert exceptions; backups check for cleartext secrets and isolate lock files to a root-only directory",
+    "Browser policy, notifications and root scripts: fail-closed SafeSearch fallback, SMTP timeout and outbound secret redaction, Slack consent gating, and symlink-safe atomic writes",
+    "WordPress security agents: enroll remote WordPress host agents over mTLS/relay, stream FIM/DB/release alerts, and manage revocation in the admin panel"
+  ],
+  "min_from": "0.1.84",
+  "reboot_required": true
+}

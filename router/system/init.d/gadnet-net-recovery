@@ -1,0 +1,159 @@
+#!/sbin/openrc-run
+
+name="GADNET Network Recovery"
+description="Retries the network service cluster when a boot-time start failure left the LAN dead"
+
+NET_RECOVERY_ATTEMPTS="${NET_RECOVERY_ATTEMPTS:-3}"
+NET_RECOVERY_SETTLE_TIMEOUT="${NET_RECOVERY_SETTLE_TIMEOUT:-240}"
+NET_RECOVERY_CHECK_DELAY="${NET_RECOVERY_CHECK_DELAY:-15}"
+NET_RECOVERY_GADNET_START_TIMEOUT="${NET_RECOVERY_GADNET_START_TIMEOUT:-900}"
+NET_RECOVERY_CHAIN="${NET_RECOVERY_CHAIN:-bridge-interfaces gadnet-dnsmasq-guard dnsmasq unbound chronyd gadnet iptables-zones hostapd}"
+
+depend() {
+    keyword -shutdown
+}
+
+_nr_kmsg() {
+    echo "gadnet-net-recovery: $*" > /dev/kmsg 2>/dev/null || true
+}
+
+_nr_console() {
+    printf 'gadnet-net-recovery: %s\n' "$*" > /dev/tty1 2>/dev/null || true
+    printf 'gadnet-net-recovery: %s\n' "$*" > /dev/console 2>/dev/null || true
+}
+
+_nr_log() {
+    logger -t gadnet-net-recovery -- "$*" 2>/dev/null || true
+    _nr_kmsg "$*"
+}
+
+_nr_breadcrumb() {
+    [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+        /opt/gadnet/scripts/lib/boot-breadcrumb.sh "$1" 2>/dev/null || true
+}
+
+_nr_bounded() {
+    _nrb_t="$1"; shift
+    if command -v timeout >/dev/null 2>&1; then
+        timeout --kill-after=10 "$_nrb_t" "$@"
+    else
+        "$@"
+    fi
+}
+
+NET_RECOVERY_OPENRC_STARTED_DIR="${NET_RECOVERY_OPENRC_STARTED_DIR:-/run/openrc/started}"
+NET_RECOVERY_OPENRC_STARTING_DIR="${NET_RECOVERY_OPENRC_STARTING_DIR:-/run/openrc/starting}"
+
+_nr_wait_starting() {
+    _nrs_waited=0
+    while :; do
+        _nrs_busy=0
+        for _nrs_svc in $NET_RECOVERY_CHAIN; do
+            if [ -e "${NET_RECOVERY_OPENRC_STARTING_DIR}/$_nrs_svc" ]; then
+                _nrs_busy=1
+                break
+            fi
+        done
+        [ "$_nrs_busy" -eq 1 ] || return 0
+        [ "$_nrs_waited" -lt "$NET_RECOVERY_GADNET_START_TIMEOUT" ] || {
+            _nr_log "startup still busy after ${_nrs_waited}s - checking recovery"
+            return 0
+        }
+        sleep 5
+        _nrs_waited=$((_nrs_waited + 5))
+    done
+}
+
+_nr_svc_running() {
+    [ -e "${NET_RECOVERY_OPENRC_STARTED_DIR}/$1" ] || return 1
+    _nr_bounded 20 rc-service "$1" status >/dev/null 2>&1
+}
+
+_nr_wifi_broken() {
+    [ -f /etc/hostapd/hostapd.conf ] || return 1
+    [ -e /etc/runlevels/default/hostapd ] || return 1
+    [ -e /etc/init.d/hostapd ] || return 1
+    _nr_svc_running hostapd && return 1
+    return 0
+}
+
+_nr_cluster_broken() {
+    [ -d /sys/class/net/br-lan ] || return 0
+    for _svc in bridge-interfaces dnsmasq gadnet; do
+        [ -e "/etc/init.d/$_svc" ] || continue
+        _nr_svc_running "$_svc" || return 0
+    done
+    _nr_wifi_broken && return 0
+    return 1
+}
+
+_nr_worker() {
+    _waited=0
+    while [ ! -f /run/gadnet/default-settled ] && \
+          [ "$_waited" -lt "$NET_RECOVERY_SETTLE_TIMEOUT" ]; do
+        sleep 5
+        _waited=$((_waited + 5))
+    done
+    sleep "$NET_RECOVERY_CHECK_DELAY"
+
+    if [ ! -f /etc/gadnet/.setup-complete ]; then
+        _nr_log "pre-admin boot - recovery disabled (Stage 1/2 own orchestration)"
+        return 0
+    fi
+
+    _nr_wait_starting
+    if ! _nr_cluster_broken; then
+        _nr_log "network cluster healthy - nothing to do"
+        return 0
+    fi
+
+    _attempt=1
+    while [ "$_attempt" -le "$NET_RECOVERY_ATTEMPTS" ]; do
+        _nr_log "network cluster broken - recovery attempt ${_attempt}/${NET_RECOVERY_ATTEMPTS}"
+        _nr_console "network did not come up - recovery attempt ${_attempt}/${NET_RECOVERY_ATTEMPTS}"
+        _nr_breadcrumb "net-recovery-attempt-${_attempt}"
+
+        for _svc in $NET_RECOVERY_CHAIN; do
+            [ -e "/etc/init.d/$_svc" ] || continue
+            _nr_svc_running "$_svc" && continue
+            _nr_log "zap + start: $_svc"
+            if ! _nr_bounded 60 rc-service "$_svc" stop >/dev/null 2>&1; then
+                _nr_log "$_svc stop failed - refusing overlapping start"
+                continue
+            fi
+            _nr_bounded 60 rc-service "$_svc" zap >/dev/null 2>&1 || true
+            _start_bound=150
+            [ "$_svc" != gadnet ] || _start_bound=$NET_RECOVERY_GADNET_START_TIMEOUT
+            if ! _nr_bounded "$_start_bound" rc-service "$_svc" start >/dev/null 2>&1; then
+                _nr_log "$_svc start failed (attempt ${_attempt})"
+            fi
+        done
+
+        sleep 10
+        if ! _nr_cluster_broken; then
+            _nr_log "network cluster recovered on attempt ${_attempt}"
+            _nr_console "network recovered (attempt ${_attempt})"
+            _nr_breadcrumb "net-recovered"
+            return 0
+        fi
+        _attempt=$((_attempt + 1))
+    done
+
+    _nr_log "network cluster STILL broken after ${NET_RECOVERY_ATTEMPTS} attempts - manual intervention required"
+    _nr_console "NETWORK RECOVERY FAILED after ${NET_RECOVERY_ATTEMPTS} attempts."
+    _nr_console "Log in and run: rc-service bridge-interfaces restart; then: rc-service gadnet start"
+    _nr_console "Evidence: dmesg | grep -E 'bridge-interfaces|net-recovery' ; /var/lib/gadnet/boot-stages.log"
+    _nr_breadcrumb "net-recovery-failed"
+    return 0
+}
+
+start() {
+    ebegin "Starting network recovery watchdog (detached worker)"
+    ( _nr_worker ) </dev/null >/dev/null 2>&1 &
+    eend 0
+}
+
+stop() {
+    ebegin "Stopping network recovery watchdog"
+    eend 0
+}

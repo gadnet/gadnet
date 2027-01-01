@@ -1,0 +1,17 @@
+{
+  "kind": "security",
+  "summary": "Reliability and security fixes found on a router updated to 0.1.39: system package security updates install again, the service watchdog no longer restarts a healthy router service, and an update no longer signs a passkey administrator out.",
+  "summary_pl": "Poprawki niezawodności i bezpieczeństwa znalezione na routerze zaktualizowanym do 0.1.39: aktualizacje bezpieczeństwa pakietów systemowych znów się instalują, strażnik usług nie restartuje już działającej usługi routera, a aktualizacja nie wylogowuje administratora z kluczem dostępu.",
+  "fix": [
+    "Nightly security updates of system packages fetched nothing since Alpine's new package tool and installed no update; they download and install again",
+    "The service watchdog read a healthy router service as stopped and restarted it after every update; it now reads the real service state",
+    "The service watchdog no longer switches itself off after restarting a service",
+    "The DNS and firewall enforcement service is restarted with every update, so its fixes take effect",
+    "New network ports are detected while the router runs on routers updated from older releases",
+    "A passkey administrator stays signed in across an update; an expired session on the update screen leads to sign-in",
+    "The configuration backup keeps password-policy and token settings instead of hiding them",
+    "Removed thousands of false warnings from the system log"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

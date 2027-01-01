@@ -1,0 +1,6 @@
+{
+  "roles": [
+    {"slug": "assisted", "name": "Assisted", "description": "Extra protection against scams for a person who needs help online", "member_count": 1},
+    {"slug": "child", "name": "Child", "description": "Age-appropriate filtering, SafeSearch and bedtime hours", "member_count": 2}
+  ]
+}

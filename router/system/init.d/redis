@@ -1,0 +1,125 @@
+#!/sbin/openrc-run
+
+name="Redis"
+description="Redis In-Memory Database for GADNET Zero Trust Network Router"
+
+[ -z "$REDIS_CONF" ] && REDIS_CONF=/etc/redis.conf
+[ -z "$REDIS_USER" ] && REDIS_USER=redis
+[ -z "$REDIS_GROUP" ] && REDIS_GROUP=redis
+[ -z "$REDIS_DIR" ] && REDIS_DIR=/var/lib/redis
+[ -z "$REDIS_PIDFILE" ] && REDIS_PIDFILE=/run/redis/redis.pid
+[ -z "$REDIS_LOG_FILE" ] && REDIS_LOG_FILE=/var/log/redis/redis.log
+
+[ -f /etc/conf.d/redis.local ] && . /etc/conf.d/redis.local 2>/dev/null || true
+
+command="/usr/bin/redis-server"
+command_args="${REDIS_CONF} --daemonize no"
+if [ -r "$REDIS_CONF" ] && awk '
+    tolower($1) == "maxmemory-policy" { policy = tolower($2) }
+    END { exit !(policy == "allkeys-lru") }
+' "$REDIS_CONF"; then
+    command_args="$command_args --maxmemory-policy noeviction"
+fi
+supervisor="supervise-daemon"
+respawn_delay=5
+respawn_max=3
+respawn_period=60
+command_user="${REDIS_USER}:${REDIS_GROUP}"
+pidfile="${REDIS_PIDFILE}"
+directory="${REDIS_DIR}"
+
+output_log="${REDIS_LOG_FILE}"
+error_log="$(dirname "$REDIS_LOG_FILE")/redis-error.log"
+
+depend() {
+    need overlay-loaded
+    need localmount
+    use logger
+    after iptables-base
+}
+
+start_pre() {
+    if [ -f /run/gadnet-overlay-degraded ]; then
+        eerror "overlay degraded ($(cat /run/gadnet-overlay-degraded 2>/dev/null)) - refusing to start"
+        eerror "evidence: SD .gadnet-logs/ and /var/lib/gadnet/boot-stages.log"
+        return 1
+    fi
+    checkpath --directory --owner "${REDIS_USER}:${REDIS_GROUP}" --mode 0755 "$(dirname "$REDIS_PIDFILE")"
+    checkpath --directory --owner "${REDIS_USER}:${REDIS_GROUP}" --mode 0750 "${REDIS_DIR}"
+    checkpath --directory --owner "${REDIS_USER}:${REDIS_GROUP}" --mode 0750 "$(dirname "$REDIS_LOG_FILE")"
+
+    ebegin "Validating Redis configuration file"
+    if [ ! -f "${REDIS_CONF}" ]; then
+        eerror "Redis configuration file not found: ${REDIS_CONF}"
+        return 1
+    fi
+
+    if ! [ -r "${REDIS_CONF}" ]; then
+        eerror "Redis configuration file not readable: ${REDIS_CONF}"
+        return 1
+    fi
+
+    if grep -q "REDIS_PASSWORD_PLACEHOLDER" "${REDIS_CONF}" 2>/dev/null; then
+        eerror "CRITICAL: Redis password placeholder not replaced!"
+        eerror "Config file: ${REDIS_CONF}"
+        eerror "First-boot setup failed to replace password placeholder"
+        eerror "This will prevent Redis from starting (security protection)"
+        eerror "DIAGNOSTIC COMMANDS:"
+        eerror "  grep requirepass ${REDIS_CONF}"
+        eerror "  tail -100 /var/log/gadnet/first-boot.log"
+        eerror "MANUAL FIX:"
+        eerror "  1. Generate password: openssl rand -base64 32 | tr -d '/+=' | head -c 40"
+        eerror "  2. Edit config: vi ${REDIS_CONF}"
+        eerror "  3. Replace REDIS_PASSWORD_PLACEHOLDER with generated password"
+        eerror "  4. Save and restart: rc-service redis restart"
+        return 1
+    fi
+
+    einfo "  [OK] Redis password validation passed (no placeholder found)"
+
+    if [ ! -d "${REDIS_DIR}" ]; then
+        ewarn "Redis data directory does not exist, creating: ${REDIS_DIR}"
+        checkpath --directory --owner "${REDIS_USER}:${REDIS_GROUP}" --mode 0750 "${REDIS_DIR}"
+    fi
+
+    if [ -f "${REDIS_DIR}/gadnet.rdb" ] || [ -d "${REDIS_DIR}/appendonlydir" ]; then
+        einfo "  [OK] Redis persistence files found - will restore previous data"
+    else
+        einfo "  No persistence files found (normal on first boot)"
+    fi
+
+    if [ -f /etc/lbu/lbu.conf ]; then
+        local lbu_list="/etc/apk/protected_paths.d/lbu.list"
+        if ! grep -q "^+var/lib/redis" "$lbu_list" 2>/dev/null; then
+            eerror "Redis data directory NOT in LBU overlay — data WILL be lost on reboot"
+            eerror "First-boot setup should have done this automatically (REDIS-BACKUP-01)"
+            eerror "To fix: lbu include /var/lib/redis && lbu commit -d"
+            return 1
+        fi
+    fi
+
+    if command -v findmnt >/dev/null 2>&1; then
+        local fstype
+        fstype=$(findmnt -n -o FSTYPE --target "${REDIS_DIR}" 2>/dev/null || echo "")
+        case "$fstype" in
+            tmpfs|ramfs)
+                eerror "Redis data directory is on ${fstype} — silent mount failure!"
+                eerror "  ${REDIS_DIR} resolves to a volatile filesystem (${fstype})"
+                eerror "  RDB / AOF would survive runtime but vanish on next reboot"
+                eerror "  7-year audit_log retention promise CANNOT be honoured here"
+                eerror "DIAGNOSTIC:"
+                eerror "  findmnt --target ${REDIS_DIR}"
+                eerror "  df -h ${REDIS_DIR}"
+                eerror "  lsblk"
+                eerror "Likely root cause: partition-expand failure on first boot."
+                return 1
+                ;;
+        esac
+    fi
+
+    eend 0 "Configuration file validated"
+}
+
+stop_post() {
+    rm -f "${REDIS_PIDFILE}" 2>/dev/null || true
+}

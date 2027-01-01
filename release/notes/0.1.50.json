@@ -1,0 +1,19 @@
+{
+  "kind": "security",
+  "summary": "Locks the boot partition down to root, keeps app backups out of the configuration overlay and makes every admin page readable in both themes.",
+  "summary_pl": "Partycja rozruchowa dostępna tylko dla roota, kopie aplikacji poza nakładką konfiguracji i czytelne strony panelu w obu motywach.",
+  "fix": [
+    "The FAT boot partition is mounted readable by root only; updated routers switch over on restart",
+    "Application backups stay on the system disk instead of growing the configuration overlay",
+    "An overlay commit is refused when it would leave too little space on the boot card",
+    "Nightly backup tolerates files replaced while it copies them",
+    "The boot health check waits for network bridges to settle",
+    "Every admin page meets WCAG 2.2 AA contrast in the light and dark theme; the light theme dashboard no longer shows white text on white cards",
+    "One colour palette across the panel: buttons, status badges and zone colours match on every page",
+    "WiFi settings show the current network and edit it in place",
+    "Smart Home, printing and camera pages report their state clearly",
+    "Zone settings are complete and the collapsed sidebar shows labels"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": true
+}

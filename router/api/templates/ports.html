@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% set current_page = 'ports' %}
+
+{% block title %}{{ _('Network ports') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('The router\'s network ports, what each one does, and new ports waiting for a role.') }}{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/js/admin-ports.js?v={{ asset_version }}" as="script">
+    <link rel="preload" href="/static/js/admin-switches.js?v={{ asset_version }}" as="script">
+{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/ports.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content network-page bg-dark-gradient ports-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header">
+        <div class="network-heading">
+            <h1>{{ _('Network ports') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+            <p class="description">
+                {{ _('Plug in a USB Ethernet adapter and it appears here within a few seconds. A new port carries no traffic until you choose what it is for.') }}
+            </p>
+        </div>
+    </div>
+
+
+    <div id="ports-error" class="info-box info-box-danger hidden" role="alert">
+        <strong>{{ _('Something went wrong') }}</strong>
+        <p class="description" id="ports-error-detail"></p>
+    </div>
+
+    <div id="ports-switch" class="info-box info-box-warning hidden" role="alert" aria-live="assertive">
+        <strong id="ports-switch-title"></strong>
+        <p class="description" id="ports-switch-text"></p>
+        <div class="ports-switch-actions">
+            <button type="button" class="btn btn-primary" id="ports-switch-keep" hidden>{{ _('Keep this setting') }}</button>
+        </div>
+    </div>
+
+    <div class="ports-workspace">
+        <nav class="card card-glass ports-topology" aria-labelledby="ports-topology-title">
+            <h2 class="card-title" id="ports-topology-title">{{ _('Network Topology') }}</h2>
+            <button type="button" class="ports-topology-node" id="ports-topology-router" aria-controls="ports-device-router">
+                <span class="ports-topology-icon ports-topology-router" aria-hidden="true"></span>
+                <span>{{ _('Router') }}</span>
+            </button>
+            <div id="ports-topology-branches"></div>
+        </nav>
+
+        <div class="card card-glass ports-devices">
+            <section class="ports-device" id="ports-device-router" aria-labelledby="ports-panel-title" tabindex="-1">
+                <div class="card-header">
+                    <h2 class="card-title" id="ports-panel-title">{{ _('Router ports') }}</h2>
+                    <span class="ports-live" id="ports-live" aria-live="polite"></span>
+                </div>
+                <ul class="ports-legend" aria-label="{{ _('Legend') }}">
+                    <li><span class="ports-swatch role-wan"></span>{{ _('Internet (WAN)') }}</li>
+                    <li><span class="ports-swatch role-wan2"></span>{{ _('Spare internet') }}</li>
+                    <li><span class="ports-swatch role-lan"></span>{{ _('LAN') }}</li>
+                    <li><span class="ports-swatch role-zone"></span>{{ _('Zone') }}</li>
+                    <li><span class="ports-swatch role-trunk"></span>{{ _('VLAN trunk') }}</li>
+                    <li><span class="ports-swatch role-off"></span>{{ _('Unused') }}</li>
+                    <li><span class="ports-swatch role-new"></span>{{ _('New - waiting for you') }}</li>
+                    <li><span class="ports-led on"></span>{{ _('Cable connected') }}</li>
+                </ul>
+                <div class="ports-chassis" id="ports-chassis" role="list" aria-label="{{ _('Router ports') }}">
+                    <div class="ports-chassis-empty" id="ports-chassis-empty">{{ _('Loading ports...') }}</div>
+                </div>
+                <div class="ports-device-detail" id="ports-detail">
+                    <p class="description">{{ _('Select a port on the panel above.') }}</p>
+                </div>
+            </section>
+
+            <section aria-labelledby="switches-title">
+                <div class="card-header">
+                    <h2 class="card-title" id="switches-title">{{ _('Managed switches') }}</h2>
+                    <span class="ports-live" id="switches-live" aria-live="polite"></span>
+                </div>
+                <p class="description">{{ _('Switches with VLANs behind the router: which zone each of their ports is in, and the cable to the router. A TP-Link Easy Smart switch is found by itself; a switch of another brand is added by its address over SNMPv3.') }}</p>
+                <p class="description switches-mode" id="switches-mode"></p>
+                <div class="switch-actions switches-toolbar">
+                    <button type="button" class="btn btn-secondary" id="switches-discover">{{ _('Find switches') }}</button>
+                    <button type="button" class="btn btn-primary" id="switches-add">{{ _('Add switch over SNMPv3') }}</button>
+                </div>
+                <div id="switches-error" class="info-box info-box-danger hidden" role="alert">
+                    <strong>{{ _('Something went wrong') }}</strong>
+                    <p class="description" id="switches-error-detail"></p>
+                </div>
+                <p class="description" id="switches-empty" hidden>{{ _('No managed switch yet. Plug one in and press "Find switches", or add one by its address.') }}</p>
+                <div class="switches-list" id="switches-list">
+                    {% for switch in initial_switches %}
+                    <article class="ports-device switch-unit" id="ports-device-switch-{{ switch.mac | replace(':', '') | lower }}" aria-label="{{ switch.name }}" tabindex="-1">
+                        <header class="switch-unit-header">
+                            <div>
+                                <h3 class="switch-unit-title">{{ switch.name }}</h3>
+                                <p class="switch-unit-sub">{{ [switch.ip, switch.mac, switch.router_port] | select | join(' · ') }}</p>
+                            </div>
+                        </header>
+                        {% if switch.ports %}
+                        <div class="ports-chassis switch-chassis" role="list" aria-label="{{ switch.name }}">
+                            {% for number in range(1, ([switch.ports, 64] | min) + 1) %}
+                            <div class="port role-off" role="listitem">
+                                <span class="port-socket" aria-hidden="true"></span>
+                                <span class="port-name">{{ _('Port') }} {{ number }}</span>
+                                <span class="port-role">{{ _('Unknown') }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </article>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <section class="card card-glass" aria-labelledby="ports-checks-title">
+        <div class="card-header">
+            <h2 class="card-title" id="ports-checks-title">{{ _('Best practices') }}</h2>
+        </div>
+        <p class="description">{{ _('What the router can check about its own ports, with the standard each rule comes from.') }}</p>
+        <ul class="ports-checks" id="ports-checks"></ul>
+    </section>
+
+    <section class="card card-glass hidden" id="ports-absent-card" aria-labelledby="ports-absent-title">
+        <div class="card-header">
+            <h2 class="card-title" id="ports-absent-title">{{ _('Unplugged ports with a role') }}</h2>
+        </div>
+        <p class="description">{{ _('These adapters keep their role for the day they are plugged in again. Forget one you no longer use - a missing internet port is replaced by choosing another port as the internet port.') }}</p>
+        <ul class="ports-unsupported" id="ports-absent"></ul>
+    </section>
+
+    <section class="card card-glass hidden" id="ports-unsupported-card" aria-labelledby="ports-unsupported-title">
+        <div class="card-header">
+            <h2 class="card-title" id="ports-unsupported-title">{{ _('Adapters without a driver') }}</h2>
+        </div>
+        <ul class="ports-unsupported" id="ports-unsupported"></ul>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin-ports.js?v={{ asset_version }}" nonce="{{ csp_nonce }}" defer></script>
+<script src="/static/js/admin-switches.js?v={{ asset_version }}" nonce="{{ csp_nonce }}" defer></script>
+{% endblock %}

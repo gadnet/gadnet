@@ -1,0 +1,581 @@
+{
+    "success": true,
+    "status": {
+        "service_active": true,
+        "ssid": "GADNET-Corporate",
+        "channel": 36,
+        "security_mode": "wpa3_enterprise",
+        "connected_clients": 8,
+        "connected_clients_error": false,
+        "total_connected_clients": 8,
+        "uptime_seconds": 864000,
+        "last_restart": "2025-01-05T10:00:00Z",
+        "cpu_usage_percent": 12,
+        "memory_usage_percent": 35,
+        "band": "5GHz",
+        "channel_width": "80",
+        "effective_channel_width": "80",
+        "dfs_channel": false,
+        "pmf_mode": "required",
+        "tx_power_dbm": 20,
+        "wmm_enabled": true,
+        "beacon_interval": 100,
+        "dtim_period": 2,
+        "country_code": "PL",
+        "max_clients": 100
+    },
+    "configured": true,
+    "networks": [
+        {
+            "id": "wifi-corp",
+            "ssid": "GADNET-Corporate",
+            "security_mode": "wpa3_enterprise",
+            "band": "5GHz",
+            "channel": 36,
+            "hidden": false,
+            "max_clients": 100,
+            "vlan_id": 1,
+            "zone": "trusted",
+            "status": {
+                "active": true,
+                "connected_clients": 2,
+                "signal_strength": "excellent"
+            }
+        },
+        {
+            "id": "wifi-iot",
+            "ssid": "GADNET-IoT",
+            "security_mode": "wpa2",
+            "band": "2.4GHz",
+            "channel": 6,
+            "hidden": true,
+            "max_clients": 50,
+            "vlan_id": 20,
+            "zone": "iot",
+            "status": {
+                "active": true,
+                "connected_clients": 4,
+                "signal_strength": "good"
+            }
+        },
+        {
+            "id": "wifi-guest",
+            "ssid": "GADNET-Guest",
+            "security_mode": "wpa2_wpa3",
+            "band": "dual",
+            "channel": 11,
+            "hidden": false,
+            "max_clients": 30,
+            "vlan_id": 10,
+            "zone": "guest",
+            "captive_portal": true,
+            "bandwidth_limit_mbps": 50,
+            "session_timeout_minutes": 60,
+            "status": {
+                "active": true,
+                "connected_clients": 1,
+                "signal_strength": "good"
+            }
+        },
+        {
+            "id": "wifi-dmz",
+            "ssid": "GADNET-DMZ",
+            "security_mode": "wpa3",
+            "band": "5GHz",
+            "channel": 40,
+            "hidden": true,
+            "max_clients": 10,
+            "vlan_id": 30,
+            "zone": "dmz",
+            "status": {
+                "active": true,
+                "connected_clients": 1,
+                "signal_strength": "good"
+            }
+        }
+    ],
+    "hardware": {
+        "interface": "wlan0",
+        "driver": "ath10k_pci",
+        "chipset": "Qualcomm Atheros QCA9880",
+        "capabilities": [
+            "802.11ac",
+            "802.11n",
+            "802.11a",
+            "802.11g",
+            "802.11b"
+        ],
+        "supported_bands": [
+            "2.4GHz",
+            "5GHz"
+        ],
+        "max_tx_power_dbm": 23
+    },
+    "global_settings": {
+        "country_code": "PL",
+        "regulatory_domain": "ETSI",
+        "beacon_interval_ms": 100,
+        "dtim_period": 2,
+        "rts_threshold": 2347,
+        "fragmentation_threshold": 2346,
+        "channel_width": "80",
+        "tx_power_dbm": 20,
+        "pmf_mode": "required",
+        "wmm_enabled": true,
+        "ap_max_inactivity": 300,
+        "disable_legacy_rates": true
+    },
+    "channels_2ghz": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+    ],
+    "channels_5ghz": [
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        100,
+        104,
+        108,
+        112,
+        116,
+        120,
+        124,
+        128,
+        132,
+        136,
+        140
+    ],
+    "connected_clients": [
+        {
+            "mac": "AA:BB:CC:DD:EE:02",
+            "network": "wifi-corp",
+            "signal_dbm": -45,
+            "rx_rate_mbps": 866,
+            "tx_rate_mbps": 780
+        },
+        {
+            "mac": "AA:BB:CC:DD:EE:13",
+            "network": "wifi-corp",
+            "signal_dbm": -50,
+            "rx_rate_mbps": 600,
+            "tx_rate_mbps": 540
+        },
+        {
+            "mac": "AA:BB:CC:DD:EE:05",
+            "network": "wifi-iot",
+            "signal_dbm": -62,
+            "rx_rate_mbps": 72,
+            "tx_rate_mbps": 65
+        },
+        {
+            "mac": "AA:BB:CC:DD:EE:08",
+            "network": "wifi-iot",
+            "signal_dbm": -58,
+            "rx_rate_mbps": 144,
+            "tx_rate_mbps": 130
+        },
+        {
+            "mac": "AA:BB:CC:DD:EE:14",
+            "network": "wifi-iot",
+            "signal_dbm": -70,
+            "rx_rate_mbps": 54,
+            "tx_rate_mbps": 48
+        },
+        {
+            "mac": "AA:BB:CC:DD:EE:17",
+            "network": "wifi-iot",
+            "signal_dbm": -65,
+            "rx_rate_mbps": 65,
+            "tx_rate_mbps": 58
+        },
+        {
+            "mac": "AA:BB:CC:DD:EE:18",
+            "network": "wifi-guest",
+            "signal_dbm": -55,
+            "rx_rate_mbps": 433,
+            "tx_rate_mbps": 400
+        },
+        {
+            "mac": "AA:BB:CC:DD:EE:15",
+            "network": "wifi-dmz",
+            "signal_dbm": -52,
+            "rx_rate_mbps": 650,
+            "tx_rate_mbps": 585
+        }
+    ],
+    "capabilities": {
+        "wpa3_sae": true,
+        "dfs_channels": true,
+        "wifi6_11ax": false,
+        "wps": false,
+        "band_5ghz": true,
+        "tx_power_control": true
+    },
+    "bands": [
+        {
+            "value": "2.4GHz",
+            "label": "2.4 GHz (802.11b/g/n)"
+        },
+        {
+            "value": "5GHz",
+            "label": "5 GHz (802.11a/n/ac)"
+        }
+    ],
+    "channel_widths": [
+        {
+            "value": "auto",
+            "label": "Auto",
+            "hint": "20 MHz on 2.4 GHz, 80 MHz on 5 GHz"
+        },
+        {
+            "value": "20",
+            "label": "20 MHz",
+            "hint": "Most compatible"
+        },
+        {
+            "value": "40",
+            "label": "40 MHz",
+            "hint": "802.11n HT40"
+        },
+        {
+            "value": "80",
+            "label": "80 MHz",
+            "hint": "802.11ac VHT80, 5 GHz only"
+        }
+    ],
+    "pmf_modes": [
+        {
+            "value": "auto",
+            "label": "Auto (follow security mode)"
+        },
+        {
+            "value": "disabled",
+            "label": "Disabled"
+        },
+        {
+            "value": "optional",
+            "label": "Optional"
+        },
+        {
+            "value": "required",
+            "label": "Required"
+        }
+    ],
+    "radio_defaults": {
+        "channel_width": "auto",
+        "tx_power_dbm": 0,
+        "pmf_mode": "auto",
+        "wmm_enabled": true,
+        "beacon_interval": 100,
+        "dtim_period": 2,
+        "ap_max_inactivity": 300,
+        "rts_threshold": -1,
+        "fragm_threshold": -1,
+        "disable_legacy_rates": false,
+        "ap_isolation": true
+    },
+    "radio_limits": {
+        "beacon_interval": [
+            15,
+            65535
+        ],
+        "dtim_period": [
+            1,
+            255
+        ],
+        "ap_max_inactivity": [
+            10,
+            86400
+        ],
+        "rts_threshold": [
+            -1,
+            2347
+        ],
+        "fragm_threshold": [
+            -1,
+            2346
+        ],
+        "tx_power_dbm": [
+            0,
+            30
+        ],
+        "max_clients": [
+            1,
+            200
+        ]
+    },
+    "channels_detail": [
+        {
+            "channel": 1,
+            "band": "2.4GHz",
+            "frequency_mhz": 2412,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 2,
+            "band": "2.4GHz",
+            "frequency_mhz": 2417,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 3,
+            "band": "2.4GHz",
+            "frequency_mhz": 2422,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 4,
+            "band": "2.4GHz",
+            "frequency_mhz": 2427,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 5,
+            "band": "2.4GHz",
+            "frequency_mhz": 2432,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 6,
+            "band": "2.4GHz",
+            "frequency_mhz": 2437,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 7,
+            "band": "2.4GHz",
+            "frequency_mhz": 2442,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 8,
+            "band": "2.4GHz",
+            "frequency_mhz": 2447,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 9,
+            "band": "2.4GHz",
+            "frequency_mhz": 2452,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 10,
+            "band": "2.4GHz",
+            "frequency_mhz": 2457,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 11,
+            "band": "2.4GHz",
+            "frequency_mhz": 2462,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 12,
+            "band": "2.4GHz",
+            "frequency_mhz": 2467,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 13,
+            "band": "2.4GHz",
+            "frequency_mhz": 2472,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "40"
+        },
+        {
+            "channel": 36,
+            "band": "5GHz",
+            "frequency_mhz": 5180,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 40,
+            "band": "5GHz",
+            "frequency_mhz": 5200,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 44,
+            "band": "5GHz",
+            "frequency_mhz": 5220,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 48,
+            "band": "5GHz",
+            "frequency_mhz": 5240,
+            "dfs": false,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 52,
+            "band": "5GHz",
+            "frequency_mhz": 5260,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 56,
+            "band": "5GHz",
+            "frequency_mhz": 5280,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 60,
+            "band": "5GHz",
+            "frequency_mhz": 5300,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 64,
+            "band": "5GHz",
+            "frequency_mhz": 5320,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 100,
+            "band": "5GHz",
+            "frequency_mhz": 5500,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 104,
+            "band": "5GHz",
+            "frequency_mhz": 5520,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 108,
+            "band": "5GHz",
+            "frequency_mhz": 5540,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 112,
+            "band": "5GHz",
+            "frequency_mhz": 5560,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 116,
+            "band": "5GHz",
+            "frequency_mhz": 5580,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 120,
+            "band": "5GHz",
+            "frequency_mhz": 5600,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 124,
+            "band": "5GHz",
+            "frequency_mhz": 5620,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 128,
+            "band": "5GHz",
+            "frequency_mhz": 5640,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 132,
+            "band": "5GHz",
+            "frequency_mhz": 5660,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 136,
+            "band": "5GHz",
+            "frequency_mhz": 5680,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        },
+        {
+            "channel": 140,
+            "band": "5GHz",
+            "frequency_mhz": 5700,
+            "dfs": true,
+            "selectable": true,
+            "max_width": "80"
+        }
+    ]
+}

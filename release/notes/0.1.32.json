@@ -1,0 +1,14 @@
+{
+  "kind": "feature",
+  "summary": "Support additional administrator devices and provide clear network anomaly alerts with device identity, evidence and repeat suppression.",
+  "summary_pl": "Obsługa kolejnych urządzeń administratora oraz czytelne alerty anomalii sieciowych z nazwą urządzenia, adresem IP, przyczyną i ograniczeniem powtórzeń.",
+  "fix": [
+    "Additional administrator devices can move from Trusted to Admin when assigned to the administrator; devices bound to another account remain protected",
+    "Passkey authentication and session recovery identify the credential used on the current device",
+    "Device zone errors display the server explanation",
+    "Network anomaly notifications show device name, hostname, IP address and measured evidence",
+    "Repeated noncritical findings respect notification cooldown while critical alerts remain immediate"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": true
+}

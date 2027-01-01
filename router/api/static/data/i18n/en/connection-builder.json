@@ -1,0 +1,229 @@
+{
+  "connectionTypes": {
+    "allow_communication": {
+      "label": "Allow Communication",
+      "description": "Allow network traffic between devices"
+    },
+    "see_network": {
+      "label": "See Network",
+      "description": "Allow network discovery but not communication"
+    },
+    "block_communication": {
+      "label": "Block Communication",
+      "description": "Explicitly block communication between devices"
+    },
+    "log_only": {
+      "label": "Log Only",
+      "description": "Log connection attempts; the zone policy still decides whether they pass"
+    },
+    "priority_traffic": {
+      "label": "Priority Traffic",
+      "description": "Allow with QoS priority (gaming, video, VoIP)"
+    },
+    "rate_limited": {
+      "label": "Rate Limited",
+      "description": "Allow with bandwidth limit"
+    },
+    "scheduled_access": {
+      "label": "Scheduled Access",
+      "description": "Allow only during specified hours"
+    },
+    "internet_only": {
+      "label": "Internet Only",
+      "description": "Allow internet but block LAN access"
+    },
+    "hub_only": {
+      "label": "Hub Only",
+      "description": "Allow communication only through designated hub"
+    },
+    "quarantine": {
+      "label": "Quarantine",
+      "description": "Block all traffic between these devices while one is under review"
+    }
+  },
+  "trafficDirections": {
+    "allow_communication": {
+      "bidirectional": {
+        "label": "Bidirectional",
+        "description": "Both devices can initiate communication"
+      },
+      "from_to": {
+        "label": "One-way (From \u2192 To)",
+        "description": "Only source device can initiate communication"
+      },
+      "to_from": {
+        "label": "One-way (To \u2192 From)",
+        "description": "Only destination device can initiate communication"
+      }
+    },
+    "see_network": {
+      "bidirectional": {
+        "label": "Bidirectional",
+        "description": "Allow discovery in both directions"
+      },
+      "from_to": {
+        "label": "One-way (From \u2192 To)",
+        "description": "Source can discover destination only"
+      },
+      "to_from": {
+        "label": "One-way (To \u2192 From)",
+        "description": "Destination can discover source only"
+      }
+    },
+    "block_communication": {
+      "bidirectional": {
+        "label": "Bidirectional",
+        "description": "Block traffic in both directions"
+      },
+      "from_to": {
+        "label": "One-way (From \u2192 To)",
+        "description": "Block traffic from source to destination"
+      },
+      "to_from": {
+        "label": "One-way (To \u2192 From)",
+        "description": "Block traffic from destination to source"
+      }
+    },
+    "log_only": {
+      "bidirectional": {
+        "label": "Bidirectional",
+        "description": "Log traffic in both directions"
+      },
+      "from_to": {
+        "label": "One-way (From \u2192 To)",
+        "description": "Log traffic from source to destination only"
+      },
+      "to_from": {
+        "label": "One-way (To \u2192 From)",
+        "description": "Log traffic from destination to source only"
+      }
+    },
+    "priority_traffic": {
+      "bidirectional": {
+        "label": "Bidirectional",
+        "description": "Prioritize traffic in both directions"
+      },
+      "from_to": {
+        "label": "Upload Priority",
+        "description": "Prioritize outgoing traffic only"
+      },
+      "to_from": {
+        "label": "Download Priority",
+        "description": "Prioritize incoming traffic only"
+      }
+    },
+    "rate_limited": {
+      "bidirectional": {
+        "label": "Bidirectional",
+        "description": "Limit traffic in both directions"
+      },
+      "from_to": {
+        "label": "Upload Limit",
+        "description": "Limit outgoing traffic only"
+      },
+      "to_from": {
+        "label": "Download Limit",
+        "description": "Limit incoming traffic only"
+      }
+    },
+    "scheduled_access": {
+      "bidirectional": {
+        "label": "Bidirectional",
+        "description": "Schedule access in both directions"
+      },
+      "from_to": {
+        "label": "One-way (From \u2192 To)",
+        "description": "Schedule outgoing access only"
+      },
+      "to_from": {
+        "label": "One-way (To \u2192 From)",
+        "description": "Schedule incoming access only"
+      }
+    },
+    "internet_only": {
+      "bidirectional": {
+        "label": "Full Internet",
+        "description": "Allow all internet traffic, block LAN"
+      },
+      "from_to": {
+        "label": "Upload Only",
+        "description": "Device can send to internet only"
+      },
+      "to_from": {
+        "label": "Download Only",
+        "description": "Device can receive from internet only"
+      }
+    },
+    "hub_only": {
+      "bidirectional": {
+        "label": "Bidirectional",
+        "description": "Communicate through hub in both directions"
+      },
+      "from_to": {
+        "label": "To Hub Only",
+        "description": "Device can only send to hub"
+      },
+      "to_from": {
+        "label": "From Hub Only",
+        "description": "Device can only receive from hub"
+      }
+    },
+    "quarantine": {
+      "bidirectional": {
+        "label": "Isolated",
+        "description": "Device is fully isolated"
+      },
+      "from_to": {
+        "label": "Outbound Block",
+        "description": "Device cannot send traffic"
+      },
+      "to_from": {
+        "label": "Inbound Block",
+        "description": "Device cannot receive traffic"
+      }
+    }
+  },
+  "trafficScope": {
+    "allow_communication": "Traffic to ALLOW",
+    "see_network": "Traffic to DISCOVER",
+    "block_communication": "Traffic to BLOCK",
+    "log_only": "Traffic to LOG",
+    "priority_traffic": "Traffic to PRIORITIZE",
+    "rate_limited": "Traffic to LIMIT",
+    "scheduled_access": "Traffic to SCHEDULE",
+    "internet_only": "Traffic to ISOLATE",
+    "hub_only": "Traffic through HUB",
+    "quarantine": "QUARANTINE mode"
+  },
+  "ui": {
+    "partialSave": "{n} rules saved. Retry to save the remaining rules. ",
+    "modalTitle": "Create Connection Rule",
+    "steps": {
+      "devices": "Select Devices",
+      "configuration": "Configure Rule",
+      "review": "Review & Create"
+    },
+    "sections": {
+      "connectionType": "Connection Type",
+      "trafficDirection": "Traffic Direction",
+      "trafficScope": "Traffic Scope",
+      "advancedOptions": "Advanced Options"
+    }
+  },
+  "schedule": {
+    "title": "Access Schedule",
+    "activeHours": "Active Hours",
+    "timeRangeHelp": "Time range when access is allowed",
+    "to": "to",
+    "activeDays": "Active Days",
+    "days": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    }
+  }
+}

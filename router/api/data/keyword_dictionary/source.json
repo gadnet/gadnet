@@ -1,0 +1,11 @@
+{
+  "project": "LibreOffice/dictionaries: pl_PL (SJP)",
+  "revision": "67032ee957631908098a72edf48dc81cac27e369",
+  "license": "Apache-2.0 (one of the upstream license choices)",
+  "sha256": {
+    "pl_PL.aff": "82973651651aa930335c865b339b98db376ca3dbf3a661b70b9eeb71fdf41dca",
+    "pl_PL.dic": "c0848440599eb88e5aca500418d5f389e562ec2c157b63dbe39d354658ffba49",
+    "README_pl.txt": "ce3ad7ab1d3a8b767b8f7dcc870796fbda76bc7ad8cde22f6312b0cf86a5bd11"
+  },
+  "rules": "Suffix forms only; negating prefixes are deliberately excluded."
+}

@@ -1,0 +1,183 @@
+#ai-tab-dashboard .ai-dashboard-actions {
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.ai-dashboard-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.ai-activity-section {
+    margin-top: var(--space-5);
+}
+
+#ai-activity-table th.num,
+#ai-activity-table td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+#ai-activity-table .ai-refused {
+    color: var(--tone-red);
+    font-weight: var(--font-weight-semibold);
+}
+
+#ai-rule-modal .radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+#ai-rule-modal .radio-option {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 var(--space-3);
+    align-items: start;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--glass-border-subtle);
+    border-radius: var(--border-radius-lg);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#ai-rule-modal .radio-option:hover {
+    background: var(--glass-bg-subtle);
+}
+
+#ai-rule-modal .radio-option:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--glass-bg-subtle);
+}
+
+#ai-rule-modal .radio-option input[type="radio"] {
+    margin-top: var(--space-1);
+    accent-color: var(--color-action);
+}
+
+#ai-rule-modal .radio-option-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+#ai-rule-modal .radio-option-help {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+#ai-rule-modal fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+#ai-rule-error {
+    color: var(--tone-red);
+    font-size: var(--font-size-sm);
+    margin: 0;
+}
+
+.ai-service-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-height: 18rem;
+    overflow-y: auto;
+    padding: var(--space-3);
+    border: 1px solid var(--glass-border-subtle);
+    border-radius: var(--border-radius-lg);
+}
+
+.ai-service-picker h4 {
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.ai-service-picker .checkbox-row {
+    margin-bottom: 0;
+}
+
+.ai-preview-form {
+    align-items: end;
+    margin: var(--space-4) 0;
+}
+
+.ai-preview-submit {
+    display: flex;
+    align-items: flex-end;
+}
+
+.ai-service-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+
+.ai-service-tile {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--glass-border-subtle);
+    border-left-width: 4px;
+    border-radius: var(--border-radius-lg);
+    background: var(--glass-bg-subtle);
+    font-size: var(--font-size-sm);
+    min-width: 0;
+}
+
+.ai-service-tile.is-allowed {
+    border-left-color: var(--accent);
+}
+
+.ai-service-tile.is-blocked {
+    border-left-color: var(--tone-red);
+}
+
+.ai-service-tile-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ai-domains,
+.ai-meta {
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    word-break: break-word;
+}
+
+.ai-domains {
+    font-family: var(--font-family-mono);
+}
+
+.ai-rule-actions {
+    display: flex;
+    gap: var(--space-1);
+    justify-content: flex-end;
+}
+
+.ai-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+@media (max-width: 640px) {
+    .ai-service-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ai-preview-submit .btn {
+        width: 100%;
+    }
+}

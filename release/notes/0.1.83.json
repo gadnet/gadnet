@@ -1,0 +1,18 @@
+{
+  "kind": "feature",
+  "summary": "Trusted GADNET routers can open chosen services to each other through a relay, signed with post-quantum keys. The Home Hub explains each unusual network event and shows a device's internet traffic over time.",
+  "summary_pl": "Zaufane routery GADNET mogą udostępniać sobie wybrane usługi przez przekaźnik, z podpisami odpornymi na komputery kwantowe. Home Hub wyjaśnia każde nietypowe zdarzenie w sieci i pokazuje ruch internetowy urządzenia w czasie.",
+  "fix": [
+    "Router federation: verify another GADNET router by its post-quantum key, trust fleets and routers after a fingerprint check",
+    "Router federation: connection terms per trusted router, signed service offers and a relay chosen per partner",
+    "Router federation: devices in chosen zones reach a partner's HTTP, HTTPS, WebSocket, TCP and UDP services by name; calls go through the partner's TURN relay",
+    "Home Hub: the router reviews each anomaly alert and says whether it looks normal and why",
+    "Device profile: internet traffic chart over the last hour, day, week and month",
+    "Traffic history now agrees with Traffic Destinations",
+    "Home Hub: tips next to the chameleon in steady bubbles with pages, refresh moved to the top bar, advanced tools with icons",
+    "Router logs: clearer admin binding errors, an idle Direct VPN no longer loops, a C2 alert is not repeated after a restart",
+    "The startup health check waits for the security monitor"
+  ],
+  "min_from": "0.1.82",
+  "reboot_required": true
+}

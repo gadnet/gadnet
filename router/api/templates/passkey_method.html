@@ -1,0 +1,9 @@
+{% set passkey_ua = request.headers.get('user-agent', '') | lower %}
+{% set passkey_android = 'android' in passkey_ua %}
+{% set passkey_local = child_pairing or passkey_android or 'iphone' in passkey_ua or 'ipad' in passkey_ua or 'ipod' in passkey_ua %}
+<fieldset class="portal-passkey-method">
+    <legend class="portal-label">{{ _('Where is your passkey?') }}</legend>
+    <label class="portal-passkey-choice"><input type="radio" name="passkey-method" value="external"{% if not passkey_local %} checked{% endif %}><span><strong>{{ _('Security key (YubiKey)') }}</strong><small>{{ _('Connect your key. Confirm with its PIN and touch the key when asked.') }}</small></span></label>
+    <label class="portal-passkey-choice"><input type="radio" name="passkey-method" value="platform"{% if passkey_local %} checked{% endif %}><span><strong>{% if passkey_android %}{{ _('Android phone or tablet') }}{% elif 'windows' in passkey_ua %}{{ _('This device (Windows Hello on a PC)') }}{% else %}{{ _('This device') }}{% endif %}</strong><small>{{ _('Use a passkey saved on this device. Confirm with its PIN, fingerprint or face.') }}</small></span></label>
+    <label class="portal-passkey-choice"><input type="radio" name="passkey-method" value="phone"><span><strong>{{ _('Another phone') }}</strong><small>{{ _('Scan the QR code shown by your browser and confirm on your phone.') }}</small></span></label>
+</fieldset>

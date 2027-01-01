@@ -1,0 +1,26 @@
+{
+  "name": "scripts",
+  "version": "1.0.0",
+  "description": "Helper scripts, developer tools, and automation for the GADNET project.",
+  "main": "generate_icons.js",
+  "directories": {
+    "lib": "lib",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "Michal Maciak",
+  "license": "AGPL-3.0-only",
+  "type": "commonjs",
+  "dependencies": {
+    "lucide-static": "^0.575.0",
+    "node-forge": "1.5.0",
+    "sharp": "^0.35.5",
+    "swagger-ui-dist": "5.33.0"
+  },
+  "scarfSettings": {
+    "enabled": false
+  }
+}

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% set current_page = 'devices' %}
+
+{% block title %}{{ _('Network Devices') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Manage registered network devices') }}{% endblock %}
+
+{% block styles %}
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content network-page devices-page bg-dark-gradient">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header">
+        <div class="network-heading">
+            <h1>{{ _('Network Devices') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+            <p class="description">{{ _('Manage registered network devices.') }}</p>
+        </div>
+        <button type="button" class="btn btn-secondary network-refresh page-refresh" id="btn-refresh" aria-label="{{ _('Refresh device list') }}">
+                <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm"> {{ _('Refresh') }}
+            </button>
+    </div>
+
+    <div class="card card-glass tabs-container">
+    <nav class="tab-nav devices-tab-nav" role="tablist" aria-label="{{ _('Device sections') }}">
+        <button type="button" class="tab-btn active" id="devices-tab-network" role="tab" aria-selected="true" aria-controls="devices-panel-network" tabindex="0" data-devices-tab="network">{{ _('Network Devices') }}</button>
+        <button type="button" class="tab-btn" id="devices-tab-shared" role="tab" aria-selected="false" aria-controls="devices-panel-shared" tabindex="-1" data-devices-tab="shared">{{ _('Shared services') }}</button>
+    </nav>
+    <div id="devices-panel-network" class="tab-content" role="tabpanel" aria-labelledby="devices-tab-network">
+    <div class="page-actions">
+        <div class="btn-group">
+
+            <div class="scan-controls">
+                <select id="scan-profile" class="filter-input filter-input--inline" aria-label="{{ _('Scan profile') }}">
+                    <option value="quick">{{ _('Quick (ping)') }}</option>
+                    <option value="standard">{{ _('Standard') }}</option>
+                    <option value="detailed">{{ _('Detailed') }}</option>
+                </select>
+                <button class="btn btn-primary" id="btn-scan-network" aria-label="{{ _('Scan network with nmap') }}">
+                    <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm"> {{ _('Scan Network') }}
+                </button>
+                <span id="scan-status-indicator" class="scan-status-indicator hidden">
+                    <span class="spinner-sm"></span>
+                    <span id="scan-status-text">{{ _('Scanning...') }}</span>
+                </span>
+            </div>
+            <button class="btn btn-primary" id="devices-add-device" type="button" aria-haspopup="dialog">
+                <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm"> {{ _('Add Device') }}
+            </button>
+            <button class="btn btn-danger" id="devices-block-device" type="button" aria-haspopup="dialog">
+                <img src="/static/images/icons/18/shield-off.png" alt="" class="icon-png icon-sm"> {{ _('Block Device') }}
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-grid" id="stats">
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="total-devices">-</div>
+            <div class="stat-label">{{ _('Total Devices') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="active-sessions">-</div>
+            <div class="stat-label">{{ _('Active Sessions') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="admin-devices">-</div>
+            <div class="stat-label">{{ _('Admin Devices') }}</div>
+        </div>
+    </div>
+
+    <section id="devices-merge-proposals" class="card card-glass hidden" aria-labelledby="devices-merge-title">
+        <div class="card-header">
+            <h2 id="devices-merge-title">{{ _('Same device, new address?') }}</h2>
+            <p class="description">{{ _('These devices came back under a new MAC address with the same DHCP fingerprint as a known device. Their BLOCK rules already follow them; name, zone and allow rules move only when you confirm.') }}</p>
+        </div>
+        <ul id="devices-merge-list" class="merge-proposal-list" aria-live="polite"></ul>
+    </section>
+
+    <div class="card card-glass">
+        <div class="filter-bar">
+            <div class="filters">
+                <input type="text" id="filter-search" class="filter-input" placeholder="{{ _('Search devices...') }}" aria-label="{{ _('Search devices') }}">
+                <select id="filter-status" class="filter-input" aria-label="{{ _('Filter by status') }}">
+                    <option value="">{{ _('All Status') }}</option>
+                    <option value="discovered">{{ _('Discovered') }}</option>
+                    <option value="registered">{{ _('Registered') }}</option>
+                </select>
+                <select id="filter-zone" class="filter-input" aria-label="{{ _('Filter by zone') }}">
+                    <option value="">{{ _('All Zones') }}</option>
+                </select>
+                <select id="filter-type" class="filter-input" aria-label="{{ _('Filter by device type') }}">
+                    <option value="">{{ _('All Types') }}</option>
+                    <option value="mobile">{{ _('Mobile') }}</option>
+                    <option value="desktop">{{ _('Desktop') }}</option>
+                    <option value="tablet">{{ _('Tablet') }}</option>
+                    <option value="iot">{{ _('Smart Home') }}</option>
+                    <option value="camera">{{ _('Camera') }}</option>
+                    <option value="media">{{ _('Media') }}</option>
+                    <option value="server">{{ _('Server') }}</option>
+                    <option value="router">{{ _('Router') }}</option>
+                    <option value="unknown">{{ _('Unknown') }}</option>
+                </select>
+                <select id="filter-vendor" class="filter-input" aria-label="{{ _('Filter by brand') }}">
+                    <option value="">{{ _('All Brands') }}</option>
+                </select>
+            </div>
+            <div class="filter-row-bottom">
+                <div class="filter-chips" id="active-filters"></div>
+                <div class="filter-presets" role="group" aria-label="{{ _('Quick filters') }}">
+                    <button class="preset-btn active" data-preset="all" aria-pressed="true">{{ _('All') }}</button>
+                    <button class="preset-btn" data-preset="registered" aria-pressed="false">{{ _('Registered') }}</button>
+                    <button class="preset-btn" data-preset="discovered" aria-pressed="false">{{ _('Discovered') }}</button>
+                </div>
+                <button class="btn-link" id="clear-filters">{{ _('Clear all') }}</button>
+            </div>
+        </div>
+
+        <div class="bulk-actions hidden" id="bulk-action-bar">
+            <span id="selection-count">{{ _('0 selected') }}</span>
+            <button class="btn btn-sm btn-primary" id="bulk-register">
+                <img src="/static/images/icons/18/user-plus.png" alt="" class="icon-png icon-sm"> {{ _('Register Selected') }}
+            </button>
+            <button class="btn btn-sm btn-danger" id="bulk-delete">
+                <img src="/static/images/icons/18/trash.png" alt="" class="icon-png icon-sm"> {{ _('Delete Selected') }}
+            </button>
+        </div>
+
+        <div id="admin-device-warning"></div>
+
+        <div class="sr-only" aria-live="polite" aria-atomic="true" id="devices-live-region"></div>
+
+        <div id="devices-cards" class="session-cards" role="list"></div>
+
+        <div id="devices-content" role="region" aria-label="{{ _('Devices table') }}">
+            <div class="skeleton-card-content">
+                <div class="skeleton skeleton-text"></div>
+                <div class="skeleton skeleton-text"></div>
+                <div class="skeleton skeleton-text"></div>
+            </div>
+        </div>
+        <div id="devices-error" class="info-box info-box-danger hidden" role="alert" style="margin-top: 1rem;">
+            <strong>{{ _('Error loading data') }}</strong>
+            <p class="description" id="devices-error-detail"></p>
+        </div>
+    </div>
+    </div>
+    <div id="devices-panel-shared" class="tab-content" role="tabpanel" aria-labelledby="devices-tab-shared" hidden>
+        {% include 'partials/device_lan_sharing.html' %}
+    </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+<footer class="admin-footer" role="contentinfo">
+    <p>&copy; <span id="copyright-year">{{ current_year | default('2026') }}</span> GADNET - {{ _("Zero Trust Router") | e }}</p>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>document.getElementById('copyright-year').textContent||=new Date().getFullYear();</script>
+</footer>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/auth.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/admin-table-utils.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/config-options.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/devices-merge-proposals.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/browser-remote.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/entity-timeline.js?v={{ asset_version }}-sheets-2"></script>
+<script defer src="/static/js/devices.js?v={{ asset_version }}-profiles-1"></script>
+<script defer src="/static/js/device-posture-settings.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/qrcode.min.js?v={{ asset_version }}"></script>
+{% endblock %}

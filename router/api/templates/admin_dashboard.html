@@ -1,0 +1,821 @@
+{% extends "base.html" %}
+{% set current_page = 'dashboard' %}
+
+{% block title %}{{ _('GADNET - Zero Trust Admin') }}{% endblock %}
+
+{% block description %}{{ _('GADNET - Router Zero Trust Network Administration - Secure router management') }}{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/js/shared-auth.js?v={{ asset_version }}" as="script">
+    <link rel="preload" href="/static/js/admin.js?v={{ asset_version }}" as="script">
+{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/dashboard-home.css?v={{ asset_version }}-voice-20261114-2">
+<link rel="stylesheet" href="/static/css/dashboard-household.css?v={{ asset_version }}-20261116-3">
+<link rel="stylesheet" href="/static/css/voice-results.css?v={{ asset_version }}-dialogs-20261116">
+<link rel="stylesheet" href="/static/css/security-news.css?v=home-news-20261102-1">
+<link rel="stylesheet" href="/static/css/dashboard-preview.css?v={{ asset_version }}-home-20261116-3">
+<link rel="stylesheet" href="/static/css/dashboard-aura.css?v={{ asset_version }}-aura-2">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<svg class="hidden" aria-hidden="true"><defs>
+    <symbol id="resize-icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7"></rect>
+        <rect x="14" y="3" width="7" height="7"></rect>
+        <rect x="14" y="14" width="7" height="7"></rect>
+        <rect x="3" y="14" width="7" height="7"></rect>
+    </symbol>
+</defs></svg>
+
+<input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+<div class="main-content bg-dark-gradient">
+    <section id="auth-section" class="auth-section hidden" aria-live="polite">
+        <div class="skeleton-card-content" style="max-width: 300px; margin: 0 auto; padding-top: 2rem;">
+            <div class="skeleton skeleton-text"></div>
+        </div>
+    </section>
+    <div id="dashboard-error" class="info-box info-box-danger hidden" role="alert" style="margin: 1rem;">
+        <strong>{{ _('Error loading data') }}</strong>
+        <p class="description" id="dashboard-error-detail"></p>
+    </div>
+
+    <h1 class="sr-only">{{ _('Network dashboard') }}</h1>
+    {% include 'partials/page_freshness.html' %}
+
+            <section id="dashboard" class="command-center-layout gn-dashboard" aria-label="{{ _('Network Dashboard - Command Center') }}">
+
+        {% include "partials/dashboard_aura.html" %}
+
+
+        <div class="gn-home gn-topbar">
+    <div class="gn-toolbar">
+        <div class="gn-toolbar-left">
+            <p id="gn-inventory-state" role="status">{{ _('Loading device information…') }}</p>
+            <div class="gn-telemetry-bar" id="gn-telemetry-bar" role="status" aria-label="{{ _('System Telemetry') }}"></div>
+        </div>
+        <button type="button" class="btn btn-secondary" id="gn-system-open" aria-haspopup="dialog" aria-controls="gn-system-drawer">
+            <img src="/static/images/gadnet-home/gadnet-cpu.svg?v=home-20261106-7" alt="" width="22" height="22">
+            <span data-gn-copy="system">{{ _('System and logs') }}</span>
+        </button>
+    </div>
+            <p id="gn-data-state" class="gn-panel-age" role="status" hidden></p>
+        </div>
+
+        <section id="overview" class="overview-card" data-verdict-state="loading" aria-labelledby="overview-title">
+            <div class="overview-header">
+                <h2 id="overview-title" class="bento-title overview-title">{{ _('Overview') }}</h2>
+
+                {% include "partials/admin_dashboard_voice.html" %}
+
+                <div class="overview-header-actions">
+                    <select id="dash-trend-window" class="traffic-select period-select" aria-label="{{ _('Period of the trend charts') }}" title="{{ _('Period of the trend charts') }}">
+                        <option value="1800">{{ _('Last 30 minutes') }}</option>
+                        <option value="3600">{{ _('Last hour') }}</option>
+                        <option value="21600">{{ _('Last 6 hours') }}</option>
+                        <option value="86400">{{ _('Last 24 hours') }}</option>
+                    </select>
+                    <div id="dash-live-indicator" class="hero-live" data-live-state="polling" title="{{ _('How dashboard updates are delivered') }}">
+                        <span class="hero-live-dot" aria-hidden="true"></span>
+                        <span class="hero-live-label">{{ _('Auto-refresh') }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="overview-verdict">
+                <div class="overview-verdict-status">
+                <div class="overview-verdict-main">
+                    <img src="/static/images/gadnet-home/gadnet-home-protection.svg" alt="" width="42" height="42"><span id="verdict-dot" class="verdict-dot" aria-hidden="true"></span>
+                    <div>
+                        <div class="overview-kicker">{{ _('Network Safety') }}</div>
+                        <div id="verdict-headline" class="overview-headline">{{ _('Checking your network…') }}</div>
+                        <div id="verdict-detail" class="overview-detail" hidden></div>
+                        <div id="verdict-warmup" class="overview-warmup" hidden></div>
+                        <div id="verdict-secondary" class="overview-secondary"></div>
+                    </div>
+                </div>
+                <a id="verdict-cta" href="#" class="btn btn-primary btn-sm hidden">{{ _('Action') }}</a>
+                </div>
+                {% include "partials/security_news.html" %}
+            </div>
+
+            <div class="overview-stats">
+                <div class="overview-chip">
+                    <div class="overview-kicker">{{ _('Internet') }}</div>
+                    <div id="verdict-chip-internet" class="overview-chip-value">--</div>
+                    <div class="overview-chip-note">{{ _('DNS and secure internet connections') }}</div>
+                </div>
+
+                <div class="overview-chip">
+                    <div class="overview-kicker">{{ _('Blocked events (24h)') }}</div>
+                    <div id="verdict-chip-blocked" class="overview-chip-value overview-chip-value--primary">--</div>
+                    <div class="overview-chip-note">{{ _('Connection attempts and address lookups stopped by your rules') }}</div>
+                </div>
+
+                <div class="overview-chip">
+                    <div class="overview-kicker">{{ _('Active Devices') }}</div>
+                    <div id="verdict-chip-devices" class="overview-chip-value overview-chip-value--primary">--</div>
+                    <div id="verdict-chip-devices-conn" class="overview-chip-note overview-conn" aria-label="{{ _('Devices by connection type') }}"></div>
+                </div>
+            </div>
+
+            <div id="overview-summary" class="overview-summary overview-pills" role="list" aria-live="polite">{{ _('Checking your network…') }}</div>
+            {% include "partials/dashboard_aura_search.html" %}
+            <div class="overview-help-row">
+            <button type="button" id="overview-legend-open" class="overview-help-btn" aria-haspopup="dialog" aria-controls="overview-legend-dialog">
+                <img src="/static/images/gadnet-home/gadnet-help.svg" alt="" class="icon-png no-invert" width="16" height="16" aria-hidden="true">
+                <span>{{ _('What the cards below show') }}</span>
+            </button>
+            </div>
+        </section>
+
+        {% include "partials/dashboard_home.html" %}
+
+        <dialog id="overview-legend-dialog" class="modal overview-legend-dialog" aria-labelledby="overview-legend-title">
+            <div class="modal-content card-glass">
+                <div class="modal-header">
+                    <h2 id="overview-legend-title">{{ _('What the cards below show') }}</h2>
+                    <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                        <img src="/static/images/gadnet-home/gadnet-x.svg" alt="" class="icon-png no-invert icon-lg">
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p class="overview-legend-intro">{{ _('Select a card to jump to it.') }}</p>
+                    <ul class="overview-legend-list">
+                        <li><a class="overview-legend-name" href="#next-action-title">{{ _('What to do next') }}</a> <span class="overview-legend-desc">{{ _('What needs you now, most important first, with a button to fix it.') }}</span></li>
+                        <li><a class="overview-legend-name" href="#system-title">{{ _('Router health') }}</a> <span class="overview-legend-desc">{{ _("How busy the router's processor, memory and storage are, and whether its self-checks pass.") }}</span></li>
+                        <li><a class="overview-legend-name" href="#device-pulse-title">{{ _('Your device & Wi-Fi') }}</a> <span class="overview-legend-desc">{{ _('The phone or computer you are using right now, and the state of the Wi-Fi.') }}</span></li>
+                        <li><a class="overview-legend-name" href="#zones-title">{{ _('Device groups (zones)') }}</a> <span class="overview-legend-desc">{{ _('How your devices are grouped. Each group has its own rules about what it may reach.') }}</span></li>
+                        <li><a class="overview-legend-name" href="#environment-title">{{ _('Hardware & software') }}</a> <span class="overview-legend-desc">{{ _('Which hardware and software version the router runs, and how warm it is.') }}</span></li>
+                        <li><a class="overview-legend-name" href="#crypto-pqc-title">{{ _('Encryption & certificates') }}</a> <span class="overview-legend-desc">{{ _('Whether connections to this panel use the newest, quantum-resistant encryption, and which certificates expire soon.') }}</span></li>
+                        <li><a class="overview-legend-name" href="#security-threats-title">{{ _('Threat protection') }}</a> <span class="overview-legend-desc">{{ _('Open anomaly alerts and sign-in activity. Alerts do not necessarily mean an attack was blocked.') }}</span></li>
+                        <li><a class="overview-legend-name" href="#dns-analytics-title">{{ _('Website filtering (DNS)') }}</a> <span class="overview-legend-desc">{{ _('Website look-ups: how many were answered and how many were blocked as ads, trackers or malware.') }}</span></li>
+                        <li><a class="overview-legend-name" href="#ai-access-title">{{ _('AI services') }}</a> <span class="overview-legend-desc">{{ _('Which AI assistants your devices used today, and how many requests your rules refused.') }}</span></li>
+                        <li><a class="overview-legend-name" href="#traffic-title">{{ _('Data sent and received') }}</a> <span class="overview-legend-desc">{{ _('How much data flowed in and out over a period you pick, split into internet, local and router traffic.') }}</span></li>
+                        <li><a class="overview-legend-name" href="#storyline-title">{{ _('Happening now') }}</a> <span class="overview-legend-desc">{{ _('Events as they happen, minute by minute.') }}</span></li>
+                        <li><a class="overview-legend-name" href="#activity-title">{{ _('Recent changes & sign-ins') }}</a> <span class="overview-legend-desc">{{ _('The latest changes and sign-ins, from the audit log.') }}</span></li>
+                    </ul>
+                </div>
+            </div>
+        </dialog>
+
+        <dialog id="gn-system-drawer" class="gn-system-drawer" aria-labelledby="gn-system-title">
+            <header class="gn-drawer-heading"><h2 id="gn-system-title"><img src="/static/images/gadnet-home/gadnet-cpu.svg?v=home-20261106-7" alt="" width="24" height="24"><span id="gn-system-title-copy">{{ _('System and logs') }}</span></h2>
+                <button type="button" id="gn-system-close" class="gn-drawer-close" aria-label="{{ _('Close panel') }}"></button>
+            </header>
+            <div class="card card-glass tabs-container">
+            <div class="tab-nav" role="tablist" aria-label="{{ _('System and logs') }}">
+                <button type="button" class="tab-btn" id="gn-tab-system" role="tab" aria-selected="true" aria-controls="gn-panel-system" tabindex="0" data-gn-copy="technical">{{ _('System') }}</button>
+                <button type="button" class="tab-btn" id="gn-tab-logs" role="tab" aria-selected="false" aria-controls="gn-panel-logs" tabindex="-1" data-gn-copy="logs">{{ _('Logs') }}</button>
+            </div>
+            <div id="gn-panel-system" class="tab-content" role="tabpanel" aria-labelledby="gn-tab-system">
+
+<div id="gn-system-content"></div><nav id="gn-system-links" class="gn-links"></nav></div>
+            <div id="gn-panel-logs" class="tab-content" role="tabpanel" aria-labelledby="gn-tab-logs" hidden><div id="gn-logs-content"></div><nav id="gn-logs-links" class="gn-links"></nav></div>
+            </div>
+        </dialog>
+        <div id="gn-legacy-workspace" hidden>
+        <button type="button" id="dashboard-details-toggle" class="btn btn-secondary" aria-expanded="false" aria-controls="dashboard-cards">{{ _('Show technical details') }}</button>
+        <div class="bento-grid" id="dashboard-cards">
+<article class="bento-card bento-1x1 bento-next-action"
+                 data-card-id="next-action"
+                 data-size="1x1"
+                 aria-labelledby="next-action-title">
+            <div class="bento-header" draggable="true" tabindex="0" role="button" aria-label="{{ _('Drag or use arrow keys to reorder card') }}">
+                <h3 id="next-action-title" class="bento-title">{{ _('What to do next') }}</h3>
+                <button class="bento-resize-btn" aria-label="{{ _('Resize card') }}" aria-pressed="false" type="button">
+                    <svg viewBox="0 0 24 24"><use href="#resize-icon"/></svg>
+                </button>
+            </div>
+            <div id="next-action-body" class="next-action-body">
+                <p class="next-action-headline hidden" id="next-action-headline"></p>
+                <p class="next-action-empty" id="next-action-text">{{ _('Checking your network…') }}</p>
+                <div class="next-action-cta hidden" id="next-action-cta">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-next-action-primary"></button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-next-action-secondary"></button>
+                </div>
+                <nav id="next-action-pager" class="next-action-pager hidden" aria-labelledby="next-action-title">
+                    <button type="button" class="btn btn-secondary" id="next-action-prev" aria-controls="next-action-body">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <span id="next-action-position" class="next-action-position" aria-live="polite" aria-atomic="true"></span>
+                    <button type="button" class="btn btn-secondary" id="next-action-next" aria-controls="next-action-body">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                </nav>
+            </div>
+        </article>
+<article class="bento-card bento-1x1 bento-system"
+                 data-card-id="system"
+                 data-size="1x1"
+                 aria-labelledby="system-title">
+            <div class="bento-header" draggable="true" tabindex="0" role="button" aria-label="{{ _('Drag or use arrow keys to reorder card') }}">
+                <h3 id="system-title" class="bento-title">{{ _('Router health') }}</h3>
+                <button class="bento-resize-btn" aria-label="{{ _('Resize card') }}" aria-pressed="false" type="button">
+                    <svg viewBox="0 0 24 24"><use href="#resize-icon"/></svg>
+                </button>
+            </div>
+            <details class="router-resources-detail admin-disclosure">
+            <summary>{{ _('Router resource usage') }}</summary>
+            <div class="resource-bars" id="system-info">
+                <div class="resource-bar">
+                    <div class="resource-bar-header">
+                        <span class="resource-bar-label">{{ _('CPU') }}</span>
+                        <span class="resource-bar-value" id="cpu-percent">--%</span>
+                    </div>
+                    <div class="resource-bar-track">
+                        <div class="resource-bar-fill resource-bar-fill--normal" id="cpu-bar" style="--resource-bar-fill: 0%"></div>
+                    </div>
+                    <canvas class="trend-sparkline trend-sparkline--bar" id="sys-cpu-spark" aria-hidden="true"></canvas>
+                </div>
+                <div class="resource-bar">
+                    <div class="resource-bar-header">
+                        <span class="resource-bar-label">{{ _('RAM') }}</span>
+                        <span class="resource-bar-value" id="ram-percent">--%</span>
+                    </div>
+                    <div class="resource-bar-track">
+                        <div class="resource-bar-fill resource-bar-fill--normal" id="ram-bar" style="--resource-bar-fill: 0%"></div>
+                    </div>
+                    <canvas class="trend-sparkline trend-sparkline--bar" id="sys-ram-spark" aria-hidden="true"></canvas>
+                </div>
+                <div class="resource-bar">
+                    <div class="resource-bar-header">
+                        <span class="resource-bar-label">{{ _('Disk') }}</span>
+                        <span class="resource-bar-value" id="disk-percent">--%</span>
+                    </div>
+                    <div class="resource-bar-track">
+                        <div class="resource-bar-fill resource-bar-fill--normal" id="disk-bar" style="--resource-bar-fill: 0%"></div>
+                    </div>
+                </div>
+            </div>
+            </details>
+            <div class="system-checks-summary">
+                <span class="status-dot" id="system-checks-dot" data-state="unknown" aria-hidden="true"></span>
+                <span id="system-checks-summary">{{ _('Checking…') }}</span>
+            </div>
+            <details class="system-checks-detail admin-disclosure">
+                <summary class="system-checks-detail-summary">{{ _('Show details') }}</summary>
+                <div id="health-checks" class="system-checks-list"></div>
+            </details>
+            <a href="/admin/settings" class="bento-cta" aria-label="{{ _('View details') }}">
+                <span>{{ _('Details') }}</span>
+                <img src="/static/images/gadnet-home/gadnet-chevron-right.svg" alt="" class="icon-png no-invert" loading="lazy">
+            </a>
+        </article>
+<article class="bento-card bento-1x1 bento-device-pulse"
+                 data-card-id="device-pulse"
+                 data-size="1x1"
+                 aria-labelledby="device-pulse-title">
+            <div class="bento-header" draggable="true" tabindex="0" role="button" aria-label="{{ _('Drag or use arrow keys to reorder card') }}">
+                <h3 id="device-pulse-title" class="bento-title">{{ _('Your device & Wi-Fi') }}</h3>
+                <button class="bento-resize-btn" aria-label="{{ _('Resize card') }}" aria-pressed="false" type="button">
+                    <svg viewBox="0 0 24 24"><use href="#resize-icon"/></svg>
+                </button>
+            </div>
+            <div class="device-pulse-stack">
+                <div id="admin-device-info" class="device-pulse-row">
+                    <div class="skeleton-card-content">
+                        <div class="skeleton-stat">
+                            <div class="skeleton skeleton-stat-label"></div>
+                            <div class="skeleton skeleton-stat-value"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="wifi-status-card" class="device-pulse-row">
+                    <div class="skeleton-card-content">
+                        <div class="skeleton-stat">
+                            <div class="skeleton skeleton-stat-label"></div>
+                            <div class="skeleton skeleton-stat-value"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="pending-devices-alert" class="alert alert-warning hidden mt-2">
+                <strong>{{ _('Pending:') }}</strong> <span id="pending-count">0</span>
+                <button class="btn btn-sm btn-primary ml-2" id="btn-review-pending">{{ _('Review') }}</button>
+            </div>
+            <div id="zone-migration-alert" class="alert alert-info hidden mt-2">
+                <span id="zone-migration-text"></span>
+            </div>
+            <a href="/admin/devices" class="bento-cta" aria-label="{{ _('View details') }}">
+                <span>{{ _('Details') }}</span>
+                <img src="/static/images/gadnet-home/gadnet-chevron-right.svg" alt="" class="icon-png no-invert" loading="lazy">
+            </a>
+        </article>
+<article class="bento-card bento-1x1 bento-zones"
+                 data-card-id="zones"
+                 data-size="1x1"
+                 aria-labelledby="zones-title">
+            <div class="bento-header" draggable="true" tabindex="0" role="button" aria-label="{{ _('Drag or use arrow keys to reorder card') }}">
+                <h3 id="zones-title" class="bento-title">{{ _('Device groups (zones)') }}</h3>
+                <button class="bento-resize-btn" aria-label="{{ _('Resize card') }}" aria-pressed="false" type="button">
+                    <svg viewBox="0 0 24 24"><use href="#resize-icon"/></svg>
+                </button>
+            </div>
+            <div class="zone-treemap" id="zone-stats">
+            </div>
+            <a href="/admin/zones" class="bento-cta" aria-label="{{ _('View details') }}">
+                <span>{{ _('Details') }}</span>
+                <img src="/static/images/gadnet-home/gadnet-chevron-right.svg" alt="" class="icon-png no-invert" loading="lazy">
+            </a>
+        </article>
+<article class="bento-card bento-1x1 bento-security-threats"
+                 data-card-id="security-threats"
+                 data-size="1x1"
+                 aria-labelledby="security-threats-title">
+            <div class="bento-header" draggable="true" tabindex="0" role="button" aria-label="{{ _('Drag or use arrow keys to reorder card') }}">
+                <h3 id="security-threats-title" class="bento-title">{{ _('Threat protection') }}</h3>
+                <button class="bento-resize-btn" aria-label="{{ _('Resize card') }}" aria-pressed="false" type="button">
+                    <svg viewBox="0 0 24 24"><use href="#resize-icon"/></svg>
+                </button>
+            </div>
+            <div class="sec-body">
+                <div class="sec-level">
+                    <span class="status-dot" id="sec-threat-dot" data-state="unknown" aria-hidden="true"></span>
+                    <span id="sec-threat-level">{{ _('Assessing…') }}</span>
+                    <span class="badge badge--warn hidden" id="sec-drift">{{ _('Traffic pattern changed') }}</span>
+                </div>
+                <p class="description" id="sec-active-total">{{ _('Open alerts: no data') }}</p>
+                <p class="description hidden" id="sec-data-warning" role="status">{{ _('Some security data could not be read. Available alerts are still shown.') }}</p>
+                <div class="sec-severity hidden" id="sec-severity" aria-label="{{ _('Anomaly alerts by severity') }}"></div>
+                <div class="kpi-grid">
+                    <div class="kpi-tile">
+                        <span class="kpi-value bento-value--danger" id="sec-blocked">--</span>
+                        <span class="kpi-label" title="{{ _('Blocked panel and API requests in the last 24 hours. DNS and firewall blocks are counted separately.') }}">{{ _('Access blocked (24h)') }}</span>
+                    </div>
+                    <div class="kpi-tile">
+                        <span class="kpi-value bento-value--warning" id="sec-failed">--</span>
+                        <span class="kpi-label">{{ _('Failed sign-ins (24h)') }}</span>
+                    </div>
+                </div>
+                <div class="trend-labeled">
+                    <span class="trend-label">{{ _('Failed sign-ins — rolling 24h count') }}</span>
+                    <span class="description" id="sec-auth-history-empty">{{ _('No trend data') }}</span>
+                    <canvas class="trend-sparkline trend-sparkline--wide" id="sec-auth-spark" aria-hidden="true"></canvas>
+                </div>
+                <div class="trend-labeled">
+                    <span class="trend-label">{{ _('Open alerts over time') }}</span>
+                    <span class="description" id="sec-alert-history-empty">{{ _('No trend data') }}</span>
+                    <canvas class="trend-sparkline trend-sparkline--wide" id="sec-spark" aria-hidden="true"></canvas>
+                </div>
+                <p class="sec-chart-note">{{ _('Both charts use the period selected above. Open alerts remain until resolved or expired.') }}</p>
+                <div class="sec-foot">
+                    <span class="badge" id="sec-ml-badge" data-state="unknown">{{ _('ML: —') }}</span>
+                    <span class="sec-ml-age hidden" id="sec-ml-age"></span>
+                </div>
+            </div>
+            <a href="/admin/anomaly" class="bento-cta" aria-label="{{ _('View details') }}">
+                <span>{{ _('Details') }}</span>
+                <img src="/static/images/gadnet-home/gadnet-chevron-right.svg" alt="" class="icon-png no-invert" loading="lazy">
+            </a>
+        </article>
+<article class="bento-card bento-1x1 bento-activity"
+                 data-card-id="recent-activity"
+                 data-size="1x1"
+                 data-collapsible="true"
+                 aria-labelledby="activity-title">
+            <div class="bento-header" draggable="true" tabindex="0" role="button" aria-label="{{ _('Drag or use arrow keys to reorder card') }}">
+                <h3 id="activity-title" class="bento-title">{{ _('Recent changes & sign-ins') }}</h3>
+                <button class="bento-resize-btn" aria-label="{{ _('Resize card') }}" aria-pressed="false" type="button">
+                    <svg viewBox="0 0 24 24"><use href="#resize-icon"/></svg>
+                </button>
+            </div>
+            <div class="bento-activity-list" id="recent-activity">
+                <div class="skeleton-card-content">
+                    <div class="skeleton skeleton-list-item"></div>
+                    <div class="skeleton skeleton-list-item"></div>
+                    <div class="skeleton skeleton-list-item"></div>
+                </div>
+            </div>
+            <a href="/admin/audit-logs" class="bento-cta" aria-label="{{ _('View details') }}">
+                <span>{{ _('Details') }}</span>
+                <img src="/static/images/gadnet-home/gadnet-chevron-right.svg" alt="" class="icon-png no-invert" loading="lazy">
+            </a>
+        </article>
+<article class="bento-card bento-1x1 bento-environment"
+                 data-card-id="environment"
+                 data-size="1x1"
+                 aria-labelledby="environment-title">
+            <div class="bento-header" draggable="true" tabindex="0" role="button" aria-label="{{ _('Drag or use arrow keys to reorder card') }}">
+                <h3 id="environment-title" class="bento-title">{{ _('Hardware & software') }}</h3>
+                <button class="bento-resize-btn" aria-label="{{ _('Resize card') }}" aria-pressed="false" type="button">
+                    <svg viewBox="0 0 24 24"><use href="#resize-icon"/></svg>
+                </button>
+            </div>
+            <div class="env-body">
+                <div class="env-headline">
+                    <img src="/static/images/gadnet-home/gadnet-cpu.svg" alt="" class="icon-png no-invert">
+                    <span class="env-model" id="env-model">{{ _('Detecting hardware…') }}</span>
+                </div>
+                <dl class="env-chips">
+                    <div class="env-chip"><dt>{{ _('Alpine') }}</dt><dd id="env-alpine">--</dd></div>
+                    <div class="env-chip"><dt>{{ _('Kernel') }}</dt><dd id="env-kernel">--</dd></div>
+                    <div class="env-chip"><dt>{{ _('GADNET') }}</dt><dd id="env-app">--</dd></div>
+                    <div class="env-chip"><dt>{{ _('Uptime') }}</dt><dd id="env-uptime">--</dd></div>
+                </dl>
+                <div class="env-temp-row">
+                    <div class="env-temp">
+                        <span class="env-temp-label">{{ _('CPU temp') }}</span>
+                        <span class="env-temp-value" id="env-temp">--</span>
+                        <span class="delta-badge hidden" id="env-temp-delta"></span>
+                    </div>
+                    <canvas class="trend-sparkline" id="env-temp-spark" aria-hidden="true"></canvas>
+                </div>
+            </div>
+            <a href="/admin/settings" class="bento-cta" aria-label="{{ _('View details') }}">
+                <span>{{ _('Details') }}</span>
+                <img src="/static/images/gadnet-home/gadnet-chevron-right.svg" alt="" class="icon-png no-invert" loading="lazy">
+            </a>
+        </article>
+<article class="bento-card bento-1x1 bento-crypto-pqc"
+                 data-card-id="crypto-pqc"
+                 data-size="1x1"
+                 aria-labelledby="crypto-pqc-title">
+            <div class="bento-header" draggable="true" tabindex="0" role="button" aria-label="{{ _('Drag or use arrow keys to reorder card') }}">
+                <h3 id="crypto-pqc-title" class="bento-title">{{ _('Encryption & certificates') }}</h3>
+                <button class="bento-resize-btn" aria-label="{{ _('Resize card') }}" aria-pressed="false" type="button">
+                    <svg viewBox="0 0 24 24"><use href="#resize-icon"/></svg>
+                </button>
+            </div>
+            <div class="crypto-body">
+                <div class="crypto-verdict-row">
+                    <img src="/static/images/gadnet-home/gadnet-lock.svg" alt="" class="icon-png no-invert">
+                    <span class="badge badge--lg" id="crypto-verdict" data-state="unknown">{{ _('Checking…') }}</span>
+                </div>
+                <dl class="crypto-flags">
+                    <div class="crypto-flag"><dt>{{ _('Hybrid KEM') }}</dt><dd id="crypto-hybrid">--</dd></div>
+                    <div class="crypto-flag"><dt>{{ _('PQ listener') }}</dt><dd id="crypto-listener">--</dd></div>
+                </dl>
+                <div class="crypto-hs hidden" id="crypto-hs">
+                    <span class="crypto-hs-label">{{ _('TLS handshakes 24h') }}</span>
+                    <span class="crypto-hs-values"><b id="crypto-hs-total">--</b> <span class="crypto-hs-sep" aria-hidden="true">/</span> <span id="crypto-hs-hybrid">--</span> {{ _('hybrid PQC') }}</span>
+                </div>
+                <div class="crypto-certs">
+                    <span class="crypto-certs-label">{{ _('Certificates expiring soon') }}</span>
+                    <ul class="crypto-cert-list" id="crypto-cert-list" aria-label="{{ _('Certificates expiring soon') }}">
+                        <li class="crypto-cert-ok" id="crypto-cert-ok">{{ _('None within 30 days') }}</li>
+                    </ul>
+                </div>
+            </div>
+            <a href="/admin/pqc-status" class="bento-cta" aria-label="{{ _('View details') }}">
+                <span>{{ _('Details') }}</span>
+                <img src="/static/images/gadnet-home/gadnet-chevron-right.svg" alt="" class="icon-png no-invert" loading="lazy">
+            </a>
+        </article>
+<article class="bento-card bento-1x1 bento-dns-analytics"
+                 data-card-id="dns-analytics"
+                 data-size="1x1"
+                 aria-labelledby="dns-analytics-title">
+            <div class="bento-header" draggable="true" tabindex="0" role="button" aria-label="{{ _('Drag or use arrow keys to reorder card') }}">
+                <h3 id="dns-analytics-title" class="bento-title">{{ _('Website filtering (DNS)') }}</h3>
+                <button class="bento-resize-btn" aria-label="{{ _('Resize card') }}" aria-pressed="false" type="button">
+                    <svg viewBox="0 0 24 24"><use href="#resize-icon"/></svg>
+                </button>
+            </div>
+            <div class="dns-body">
+                <div class="dns-top">
+                    <canvas class="dns-donut" id="dns-donut" aria-hidden="true"></canvas>
+                    <div class="dns-kpis">
+                        <div class="dns-qps"><span class="bento-value bento-value--accent" id="dns-qps">--</span> <span class="dns-qps-unit">{{ _('q/s') }}</span></div>
+                        <div class="dns-legend">
+                            <span class="dns-legend-item"><i class="dns-swatch dns-swatch--allowed"></i>{{ _('Allowed') }} <b id="dns-allowed">--</b></span>
+                            <span class="dns-legend-item"><i class="dns-swatch dns-swatch--blocked"></i>{{ _('Blocked') }} <b id="dns-blocked-n">--</b></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="trend-labeled">
+                    <span class="trend-label">{{ _('Queries trend') }}<span class="delta-badge hidden" id="dns-qps-delta"></span></span>
+                    <canvas class="trend-sparkline trend-sparkline--wide" id="dns-qps-spark" aria-hidden="true"></canvas>
+                </div>
+                <div class="trend-labeled">
+                    <span class="trend-label">{{ _('Blocked per minute') }}<span class="delta-badge hidden" id="dns-blocked-delta"></span></span>
+                    <canvas class="trend-sparkline trend-sparkline--wide" id="dns-blocked-spark" aria-hidden="true"></canvas>
+                </div>
+                <ul class="dns-top-blocked" id="dns-top-blocked" aria-label="{{ _('Top blocked domains') }}"></ul>
+            </div>
+            <a href="/admin/dns-filter" class="bento-cta" aria-label="{{ _('View details') }}">
+                <span>{{ _('Details') }}</span>
+                <img src="/static/images/gadnet-home/gadnet-chevron-right.svg" alt="" class="icon-png no-invert" loading="lazy">
+            </a>
+        </article>
+<article class="bento-card bento-1x1 bento-ai-access"
+                 data-card-id="ai-access"
+                 data-size="1x1"
+                 aria-labelledby="ai-access-title">
+            <div class="bento-header" draggable="true" tabindex="0" role="button" aria-label="{{ _('Drag or use arrow keys to reorder card') }}">
+                <h3 id="ai-access-title" class="bento-title">{{ _('AI services') }}</h3>
+                <button class="bento-resize-btn" aria-label="{{ _('Resize card') }}" aria-pressed="false" type="button">
+                    <svg viewBox="0 0 24 24"><use href="#resize-icon"/></svg>
+                </button>
+            </div>
+            <div class="ai-body" id="ai-body">
+                <div class="ai-policy">
+                    <span class="ai-policy-label">{{ _('For everyone') }}</span>
+                    <span class="ai-policy-mode" id="ai-default-mode">--</span>
+                    <span class="badge" id="ai-rule-count">--</span>
+                </div>
+                <div class="kpi-grid">
+                    <div class="kpi-tile">
+                        <span class="kpi-value bento-value--accent" id="ai-queries">--</span>
+                        <span class="kpi-label">{{ _('Requests today') }}</span>
+                    </div>
+                    <div class="kpi-tile">
+                        <span class="kpi-value bento-value--danger" id="ai-blocked">--</span>
+                        <span class="kpi-label">{{ _('Refused today') }}</span>
+                    </div>
+                </div>
+                <ul class="dns-top-blocked ai-top-services" id="ai-top-services" aria-label="{{ _('Most used AI services today') }}"></ul>
+            </div>
+            <div class="bento-empty hidden" id="ai-disabled">
+                <img src="/static/images/gadnet-home/gadnet-ai-services.svg" alt="" class="icon-png no-invert">
+                <p>{{ _('Usage counting is off') }}</p>
+                <p>{{ _('Set AI_ACCESS_USAGE_ENABLED to true in system.conf to see which AI services devices ask for.') }}</p>
+            </div>
+            <a href="/admin/ai-access" class="bento-cta" aria-label="{{ _('View details') }}">
+                <span>{{ _('Details') }}</span>
+                <img src="/static/images/gadnet-home/gadnet-chevron-right.svg" alt="" class="icon-png no-invert" loading="lazy">
+            </a>
+        </article>
+<article class="bento-card bento-1x1 bento-traffic"
+                 data-card-id="traffic"
+                 data-size="1x1"
+                 aria-labelledby="traffic-title">
+            <div class="bento-header" draggable="true" tabindex="0" role="button" aria-label="{{ _('Drag or use arrow keys to reorder card') }}">
+                <h3 id="traffic-title" class="bento-title">{{ _('Data sent and received') }}</h3>
+                <button class="bento-resize-btn" aria-label="{{ _('Resize card') }}" aria-pressed="false" type="button">
+                    <svg viewBox="0 0 24 24"><use href="#resize-icon"/></svg>
+                </button>
+            </div>
+            <div class="traffic-body" id="traffic-body">
+                <div class="traffic-view" role="group" aria-label="{{ _('What the card shows') }}">
+                    <select id="traffic-view-types" class="traffic-select" aria-label="{{ _('Traffic type') }}">
+                        <option value="internet">{{ _('Internet') }}</option>
+                        <option value="local">{{ _('Local network') }}</option>
+                        <option value="router">{{ _('To the router') }}</option>
+                        <option value="internet,local,router">{{ _('All traffic') }}</option>
+                    </select>
+                    <select id="traffic-view-hours" class="traffic-select" aria-label="{{ _('Period') }}">
+                        <option value="1">{{ _('Last hour') }}</option>
+                        <option value="6">{{ _('Last 6 hours') }}</option>
+                        <option value="24">{{ _('Last 24 hours') }}</option>
+                        <option value="72">{{ _('Last 3 days') }}</option>
+                    </select>
+                </div>
+                <p class="traffic-scope" id="traffic-scope" aria-live="polite"></p>
+                <div class="kpi-grid kpi-grid--4">
+                    <div class="kpi-tile">
+                        <span class="kpi-value" id="traffic-out">--</span>
+                        <span class="kpi-label">{{ _('Upload') }}</span>
+                    </div>
+                    <div class="kpi-tile">
+                        <span class="kpi-value" id="traffic-in">--</span>
+                        <span class="kpi-label">{{ _('Download') }}</span>
+                    </div>
+                    <div class="kpi-tile">
+                        <span class="kpi-value" id="traffic-dests">--</span>
+                        <span class="kpi-label">{{ _('Destinations reached') }}</span>
+                    </div>
+                    <div class="kpi-tile">
+                        <span class="kpi-value" id="traffic-conns">--</span>
+                        <span class="kpi-label">{{ _('Connections') }}</span>
+                    </div>
+                </div>
+                <div class="traffic-talker hidden" id="traffic-talker">
+                    <span class="traffic-talker-label">{{ _('Top talker') }}</span>
+                    <span class="traffic-talker-name" id="traffic-talker-name">--</span>
+                    <span class="traffic-talker-bytes" id="traffic-talker-bytes">--</span>
+                </div>
+                <p class="traffic-caption">{{ _('Destinations reached in this period, by volume since first seen') }}</p>
+                <ul class="dns-top-blocked traffic-top-list" id="traffic-top-list" aria-label="{{ _('Destinations reached in this period, by volume since first seen') }}"></ul>
+                <div class="traffic-countries hidden" id="traffic-countries" aria-label="{{ _('TLS connections by country, last 1000 observed') }}">
+                    <span class="traffic-caption">{{ _('TLS connections by country (last 1000 observed)') }}</span>
+                    <span class="traffic-country-chips" id="traffic-country-chips"></span>
+                </div>
+            </div>
+            <div class="bento-empty hidden" id="traffic-disabled">
+                <img src="/static/images/gadnet-home/gadnet-logs.svg" alt="" class="icon-png no-invert">
+                <p>{{ _('Traffic accounting is off.') }}</p>
+                <a href="/admin/settings" class="bento-empty-cta">{{ _('Enable in Settings') }}</a>
+            </div>
+            <a href="/admin/traffic-destinations" class="bento-cta" aria-label="{{ _('View details') }}">
+                <span>{{ _('Details') }}</span>
+                <img src="/static/images/gadnet-home/gadnet-chevron-right.svg" alt="" class="icon-png no-invert" loading="lazy">
+            </a>
+        </article>
+<article class="bento-card bento-1x1 bento-storyline"
+                 data-card-id="storyline-strip"
+                 data-size="1x1"
+                 aria-labelledby="storyline-title">
+            <div class="bento-header" draggable="true" tabindex="0" role="button" aria-label="{{ _('Drag or use arrow keys to reorder card') }}">
+                <h3 id="storyline-title" class="bento-title">{{ _('Happening now') }}</h3>
+                <button class="bento-resize-btn" aria-label="{{ _('Resize card') }}" aria-pressed="false" type="button">
+                    <svg viewBox="0 0 24 24"><use href="#resize-icon"/></svg>
+                </button>
+            </div>
+            <div class="storyline-body">
+                <ol class="storyline" id="storyline-ticks" aria-label="{{ _('Recent network events') }}">
+                    <li class="storyline-empty">{{ _('Waiting for events…') }}</li>
+                </ol>
+                <ul class="storyline__feed" id="storyline-feed" aria-label="{{ _('Latest events') }}">
+                    <li class="storyline__feed-empty">{{ _('No recent events') }}</li>
+                </ul>
+                <ul class="storyline__counters" id="storyline-counters" aria-label="{{ _('Events per channel - last minute') }}"></ul>
+            </div>
+            <span class="sr-only" aria-live="polite" id="storyline-announcer"></span>
+            <a href="/admin/audit-logs" class="bento-cta" aria-label="{{ _('View details') }}">
+                <span>{{ _('Details') }}</span>
+                <img src="/static/images/gadnet-home/gadnet-chevron-right.svg" alt="" class="icon-png no-invert" loading="lazy">
+            </a>
+        </article>
+        </div>
+
+    <footer class="dashboard-toolbar" aria-label="{{ _('Dashboard quick actions') }}">
+        <div class="btn-group admin-btn-group-wrap">
+            <button class="btn btn-secondary" id="btn-refresh-dashboard">
+                <img src="/static/images/gadnet-home/gadnet-refresh.svg" alt="" class="icon-png no-invert"> {{ _('Refresh') }}
+            </button>
+            <button class="btn btn-secondary" id="btn-density-toggle" type="button" aria-label="{{ _('Interface density') }}">
+                <img src="/static/images/gadnet-home/gadnet-layout.svg" alt="" class="icon-png no-invert"> {{ _('Density') }}<span class="density-value" data-density-label></span>
+            </button>
+            <button class="btn btn-secondary" id="btn-export-layout" type="button" aria-label="{{ _('Export dashboard configuration to a file') }}">
+                <img src="/static/images/gadnet-home/gadnet-download.svg" alt="" class="icon-png no-invert"> {{ _('Export') }}
+            </button>
+            <button class="btn btn-secondary" id="btn-import-layout" type="button" aria-label="{{ _('Import dashboard configuration from a file') }}">
+                <img src="/static/images/gadnet-home/gadnet-upload.svg" alt="" class="icon-png no-invert"> {{ _('Import') }}
+            </button>
+            <input type="file" id="import-layout-file" accept="application/json,.json" hidden tabindex="-1" aria-hidden="true">
+            <button class="btn btn-secondary" id="btn-reset-layout" type="button" aria-label="{{ _('Reset dashboard card layout') }}">
+                <img src="/static/images/gadnet-home/gadnet-refresh.svg" alt="" class="icon-png no-invert"> {{ _('Reset layout') }}
+            </button>
+        </div>
+        <button class="cmd-k-hint" id="cmd-k-trigger">
+            <span>{{ _('Command Palette') }}</span>
+            <kbd aria-hidden="true">{{ _('Ctrl') }}</kbd><kbd aria-hidden="true">K</kbd>
+        </button>
+    </footer>
+        </div>
+    </section>
+</div>
+
+<div class="command-palette-overlay" id="command-palette-overlay" role="dialog" aria-modal="true" aria-labelledby="command-palette-label">
+    <div class="command-palette">
+        <div class="command-palette-input-wrapper">
+            <svg class="command-palette-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.35-4.35"/>
+            </svg>
+            <input type="text"
+                   class="command-palette-input"
+                   id="command-palette-input"
+                   placeholder="{{ _('Type a command or search…') }}"
+                   aria-label="{{ _('Command palette search') }}"
+                   autocomplete="off">
+            <span class="command-palette-shortcut">{{ _('ESC') }}</span>
+        </div>
+        <div class="command-palette-results" id="command-palette-results">
+            <div class="command-palette-group">
+                <div class="command-palette-group-label">{{ _('Navigation') }}</div>
+                <div class="command-palette-item" data-action="navigate" data-url="/admin/active-sessions" tabindex="0" role="button">
+                    <div class="command-palette-item-icon">
+                        <img src="/static/images/gadnet-home/gadnet-logs.svg" alt="">
+                    </div>
+                    <div class="command-palette-item-content">
+                        <div class="command-palette-item-title">{{ _('View Active Sessions') }}</div>
+                        <div class="command-palette-item-desc">{{ _('Monitor current user sessions') }}</div>
+                    </div>
+                </div>
+                <div class="command-palette-item" data-action="navigate" data-url="/admin/devices" tabindex="0" role="button">
+                    <div class="command-palette-item-icon">
+                        <img src="/static/images/gadnet-home/gadnet-laptop.svg" alt="">
+                    </div>
+                    <div class="command-palette-item-content">
+                        <div class="command-palette-item-title">{{ _('Manage Devices') }}</div>
+                        <div class="command-palette-item-desc">{{ _('View and configure network devices') }}</div>
+                    </div>
+                </div>
+                <div class="command-palette-item" data-action="navigate" data-url="/admin/network-map" tabindex="0" role="button">
+                    <div class="command-palette-item-icon">
+                        <img src="/static/images/gadnet-home/gadnet-web-protection.svg" alt="">
+                    </div>
+                    <div class="command-palette-item-content">
+                        <div class="command-palette-item-title">{{ _('Network Map') }}</div>
+                        <div class="command-palette-item-desc">{{ _('Visual network topology') }}</div>
+                    </div>
+                </div>
+                <div class="command-palette-item" data-action="navigate" data-url="/admin/session-policies" tabindex="0" role="button">
+                    <div class="command-palette-item-icon">
+                        <img src="/static/images/gadnet-home/gadnet-home-protection.svg" alt="">
+                    </div>
+                    <div class="command-palette-item-content">
+                        <div class="command-palette-item-title">{{ _('Session Policies') }}</div>
+                        <div class="command-palette-item-desc">{{ _('Configure security policies') }}</div>
+                    </div>
+                </div>
+                <div class="command-palette-item" data-action="navigate" data-url="/admin/active-sessions" tabindex="0" role="button">
+                    <div class="command-palette-item-icon">
+                        <img src="/static/images/gadnet-home/gadnet-users.svg" alt="">
+                    </div>
+                    <div class="command-palette-item-content">
+                        <div class="command-palette-item-title">{{ _('Active Users') }}</div>
+                        <div class="command-palette-item-desc">{{ _('Users with active sessions and policies') }}</div>
+                    </div>
+                </div>
+                <div class="command-palette-item" data-action="navigate" data-url="/admin/network-map" tabindex="0" role="button">
+                    <div class="command-palette-item-icon">
+                        <img src="/static/images/gadnet-home/gadnet-network.svg" alt="">
+                    </div>
+                    <div class="command-palette-item-content">
+                        <div class="command-palette-item-title">{{ _('Connection Geography') }}</div>
+                        <div class="command-palette-item-desc">{{ _('Where devices are connecting from') }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="command-palette-group">
+                <div class="command-palette-group-label">{{ _('Actions') }}</div>
+                <div class="command-palette-item" data-action="refresh" tabindex="0" role="button">
+                    <div class="command-palette-item-icon">
+                        <img src="/static/images/gadnet-home/gadnet-refresh.svg" alt="">
+                    </div>
+                    <div class="command-palette-item-content">
+                        <div class="command-palette-item-title">{{ _('Refresh Dashboard') }}</div>
+                        <div class="command-palette-item-desc">{{ _('Reload all dashboard data') }}</div>
+                    </div>
+                    <span class="command-palette-item-shortcut">R</span>
+                </div>
+                <div class="command-palette-item" data-action="discover" tabindex="0" role="button">
+                    <div class="command-palette-item-icon">
+                        <img src="/static/images/gadnet-home/gadnet-search.svg" alt="">
+                    </div>
+                    <div class="command-palette-item-content">
+                        <div class="command-palette-item-title">{{ _('Discover Devices') }}</div>
+                        <div class="command-palette-item-desc">{{ _('Scan network for new devices') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="command-palette-footer">
+            <div class="command-palette-hint">
+                <span><kbd>&#8593;</kbd><kbd>&#8595;</kbd> {{ _('Navigate') }}</span>
+                <span><kbd>{{ _('Enter') }}</kbd> {{ _('Select') }}</span>
+                <span><kbd>{{ _('Esc') }}</kbd> {{ _('Close') }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<dialog id="device-confirm-modal" class="modal" aria-labelledby="device-confirm-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="device-confirm-title">{{ _('Confirm Device Trust') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-device-modal">
+                <img src="/static/images/gadnet-home/gadnet-x.svg" alt="" class="icon-png no-invert icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="info-box info-box-warning">
+                <p>{{ _('A new device is requesting to be added as a trusted admin device. Review the details below and confirm or deny.') }}</p>
+            </div>
+            <div id="pending-device-details">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-danger" id="btn-deny-device">{{ _('Deny') }}</button>
+            <button type="button" class="btn btn-primary" id="btn-confirm-device">{{ _('Add to Trusted') }}</button>
+        </div>
+        <input type="hidden" id="pending-device-uuid" value="">
+    </div>
+</dialog>
+{% endblock %}
+
+{% block footer %}
+{% include "partials/admin_footer.html" with context %}
+{% endblock %}
+
+{% block scripts %}
+    <script defer src="/static/js/auth.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/config-options.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/device.js?v={{ asset_version }}"></script>
+
+    <script defer src="/static/js/core/focus-trap.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/core/loading-manager.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/core/sparkline.js?v={{ asset_version }}"></script>
+
+    <script defer src="/static/js/security-news-copy.js?v=home-news-20261102-1"></script>
+    <script defer src="/static/js/security-news.js?v=home-news-20261102-1"></script>
+    <script defer src="/static/js/dashboard-snapshot.js?v={{ asset_version }}-home-20261116-3"></script>
+    <script defer src="/static/js/dashboard-home.js?v={{ asset_version }}-aura-2"></script>
+    <script defer src="/static/js/admin-dashboard.js?v={{ asset_version }}-home-20261116-3"></script>
+    <script defer src="/static/js/voice-recorder.js?v={{ asset_version }}-voice-20261114-3"></script>
+    <script defer src="/static/js/admin-dashboard-voice.js?v={{ asset_version }}-dialogs-20261116"></script>
+    <script defer src="/static/js/admin.js?v={{ asset_version }}"></script>
+
+    <script defer src="/static/js/admin-dashboard-patches.js?v={{ asset_version }}"></script>
+
+    <script defer src="/static/js/dashboard-config.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/admin-dashboard-init.js?v={{ asset_version }}-aura-2"></script>
+{% endblock %}

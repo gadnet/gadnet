@@ -1,0 +1,229 @@
+{
+  "connectionTypes": {
+    "allow_communication": {
+      "label": "Zezwól na komunikację",
+      "description": "Zezwól na ruch sieciowy między urządzeniami"
+    },
+    "see_network": {
+      "label": "Widoczność sieci",
+      "description": "Zezwól na odkrywanie sieci bez komunikacji"
+    },
+    "block_communication": {
+      "label": "Blokuj komunikację",
+      "description": "Jawnie zablokuj komunikację między urządzeniami"
+    },
+    "log_only": {
+      "label": "Tylko logowanie",
+      "description": "Loguj próby połączeń; o tym, czy przejdą, nadal decyduje polityka strefy"
+    },
+    "priority_traffic": {
+      "label": "Ruch priorytetowy",
+      "description": "Zezwól z priorytetem QoS (gry, wideo, VoIP)"
+    },
+    "rate_limited": {
+      "label": "Ograniczenie przepustowości",
+      "description": "Zezwól z limitem przepustowości"
+    },
+    "scheduled_access": {
+      "label": "Dostęp wg harmonogramu",
+      "description": "Zezwól tylko w określonych godzinach"
+    },
+    "internet_only": {
+      "label": "Tylko internet",
+      "description": "Zezwól na internet, blokuj dostęp do LAN"
+    },
+    "hub_only": {
+      "label": "Tylko przez hub",
+      "description": "Zezwól na komunikację tylko przez wyznaczony hub"
+    },
+    "quarantine": {
+      "label": "Kwarantanna",
+      "description": "Blokuj cały ruch między tymi urządzeniami na czas weryfikacji jednego z nich"
+    }
+  },
+  "trafficDirections": {
+    "allow_communication": {
+      "bidirectional": {
+        "label": "Dwukierunkowe",
+        "description": "Oba urządzenia mogą inicjować komunikację"
+      },
+      "from_to": {
+        "label": "Jednokierunkowe (Od \u2192 Do)",
+        "description": "Tylko urządzenie źródłowe może inicjować komunikację"
+      },
+      "to_from": {
+        "label": "Jednokierunkowe (Do \u2192 Od)",
+        "description": "Tylko urządzenie docelowe może inicjować komunikację"
+      }
+    },
+    "see_network": {
+      "bidirectional": {
+        "label": "Dwukierunkowe",
+        "description": "Zezwól na odkrywanie w obu kierunkach"
+      },
+      "from_to": {
+        "label": "Jednokierunkowe (Od \u2192 Do)",
+        "description": "Źródło może odkrywać tylko cel"
+      },
+      "to_from": {
+        "label": "Jednokierunkowe (Do \u2192 Od)",
+        "description": "Cel może odkrywać tylko źródło"
+      }
+    },
+    "block_communication": {
+      "bidirectional": {
+        "label": "Dwukierunkowe",
+        "description": "Blokuj ruch w obu kierunkach"
+      },
+      "from_to": {
+        "label": "Jednokierunkowe (Od \u2192 Do)",
+        "description": "Blokuj ruch od źródła do celu"
+      },
+      "to_from": {
+        "label": "Jednokierunkowe (Do \u2192 Od)",
+        "description": "Blokuj ruch od celu do źródła"
+      }
+    },
+    "log_only": {
+      "bidirectional": {
+        "label": "Dwukierunkowe",
+        "description": "Loguj ruch w obu kierunkach"
+      },
+      "from_to": {
+        "label": "Jednokierunkowe (Od \u2192 Do)",
+        "description": "Loguj tylko ruch od źródła do celu"
+      },
+      "to_from": {
+        "label": "Jednokierunkowe (Do \u2192 Od)",
+        "description": "Loguj tylko ruch od celu do źródła"
+      }
+    },
+    "priority_traffic": {
+      "bidirectional": {
+        "label": "Dwukierunkowe",
+        "description": "Priorytet ruchu w obu kierunkach"
+      },
+      "from_to": {
+        "label": "Priorytet wysyłania",
+        "description": "Priorytet tylko dla ruchu wychodzącego"
+      },
+      "to_from": {
+        "label": "Priorytet pobierania",
+        "description": "Priorytet tylko dla ruchu przychodzącego"
+      }
+    },
+    "rate_limited": {
+      "bidirectional": {
+        "label": "Dwukierunkowe",
+        "description": "Ogranicz ruch w obu kierunkach"
+      },
+      "from_to": {
+        "label": "Limit wysyłania",
+        "description": "Ogranicz tylko ruch wychodzący"
+      },
+      "to_from": {
+        "label": "Limit pobierania",
+        "description": "Ogranicz tylko ruch przychodzący"
+      }
+    },
+    "scheduled_access": {
+      "bidirectional": {
+        "label": "Dwukierunkowe",
+        "description": "Harmonogram dostępu w obu kierunkach"
+      },
+      "from_to": {
+        "label": "Jednokierunkowe (Od \u2192 Do)",
+        "description": "Harmonogram tylko ruchu wychodzącego"
+      },
+      "to_from": {
+        "label": "Jednokierunkowe (Do \u2192 Od)",
+        "description": "Harmonogram tylko ruchu przychodzącego"
+      }
+    },
+    "internet_only": {
+      "bidirectional": {
+        "label": "Pełny internet",
+        "description": "Zezwól na cały ruch internetowy, blokuj LAN"
+      },
+      "from_to": {
+        "label": "Tylko wysyłanie",
+        "description": "Urządzenie może tylko wysyłać do internetu"
+      },
+      "to_from": {
+        "label": "Tylko pobieranie",
+        "description": "Urządzenie może tylko odbierać z internetu"
+      }
+    },
+    "hub_only": {
+      "bidirectional": {
+        "label": "Dwukierunkowe",
+        "description": "Komunikacja przez hub w obu kierunkach"
+      },
+      "from_to": {
+        "label": "Tylko do huba",
+        "description": "Urządzenie może tylko wysyłać do huba"
+      },
+      "to_from": {
+        "label": "Tylko z huba",
+        "description": "Urządzenie może tylko odbierać z huba"
+      }
+    },
+    "quarantine": {
+      "bidirectional": {
+        "label": "Izolowane",
+        "description": "Urządzenie jest w pełni izolowane"
+      },
+      "from_to": {
+        "label": "Blokada wychodzącego",
+        "description": "Urządzenie nie może wysyłać ruchu"
+      },
+      "to_from": {
+        "label": "Blokada przychodzącego",
+        "description": "Urządzenie nie może odbierać ruchu"
+      }
+    }
+  },
+  "trafficScope": {
+    "allow_communication": "Ruch do ZEZWOLENIA",
+    "see_network": "Ruch do ODKRYCIA",
+    "block_communication": "Ruch do ZABLOKOWANIA",
+    "log_only": "Ruch do ZALOGOWANIA",
+    "priority_traffic": "Ruch do PRIORYTETOWANIA",
+    "rate_limited": "Ruch do OGRANICZENIA",
+    "scheduled_access": "Ruch do ZAPLANOWANIA",
+    "internet_only": "Ruch do IZOLACJI",
+    "hub_only": "Ruch przez HUB",
+    "quarantine": "Tryb KWARANTANNY"
+  },
+  "ui": {
+    "partialSave": "Zapisano reguły: {n}. Ponów zapis pozostałych reguł. ",
+    "modalTitle": "Utwórz regułę połączenia",
+    "steps": {
+      "devices": "Wybierz urządzenia",
+      "configuration": "Skonfiguruj regułę",
+      "review": "Przegląd i tworzenie"
+    },
+    "sections": {
+      "connectionType": "Typ połączenia",
+      "trafficDirection": "Kierunek ruchu",
+      "trafficScope": "Zakres ruchu",
+      "advancedOptions": "Opcje zaawansowane"
+    }
+  },
+  "schedule": {
+    "title": "Harmonogram dostępu",
+    "activeHours": "Godziny aktywne",
+    "timeRangeHelp": "Zakres czasu, w którym dostęp jest dozwolony",
+    "to": "do",
+    "activeDays": "Aktywne dni",
+    "days": {
+      "mon": "Pn",
+      "tue": "Wt",
+      "wed": "Śr",
+      "thu": "Cz",
+      "fri": "Pt",
+      "sat": "Sb",
+      "sun": "Nd"
+    }
+  }
+}

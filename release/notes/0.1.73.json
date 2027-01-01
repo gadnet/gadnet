@@ -1,0 +1,14 @@
+{
+  "kind": "security",
+  "summary": "Restore priority-tag normalization alongside QoS and verify category list snapshots.",
+  "summary_pl": "Naprawa normalizacji ramek VID0 przy QoS oraz weryfikacja podpisanych kopii list kategorii.",
+  "fix": [
+    "Load the pinned VLAN action for the supported Raspberry Pi kernel ABI and normalize VID0 before IFB shaping",
+    "Migrate legacy ingress redirects without deleting unrelated filters",
+    "Fetch UT1 categories through digest-verified signed catalogue snapshots and retain the last good list on verification failure",
+    "Read zone operation markers as strings without JSON decode warnings",
+    "Bound native voice CPU threads and lower its scheduling priority to preserve routing capacity"
+  ],
+  "min_from": "0.1.72",
+  "reboot_required": false
+}

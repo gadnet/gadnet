@@ -1,0 +1,16 @@
+{
+  "kind": "security",
+  "summary": "Improve API reliability, data integrity diagnostics, access checks and router dashboard performance.",
+  "summary_pl": "Poprawki działania API, diagnostyki integralności danych, kontroli dostępu i wydajności panelu routera.",
+  "fix": [
+    "Correct backup health paths, DNS scheduler responses and captive portal rendering",
+    "Repair WireGuard nftables hook verification while preserving fail-closed traffic protection",
+    "Authorize cached key counts and isolate cached results by access context",
+    "Surface unreadable encrypted records and unavailable Redis without modifying diagnostic input files",
+    "Reduce dashboard disk reads and batch retention statistics with a shared deduplicated inventory",
+    "Correct emergency account counts, maintenance telemetry and API error response contracts",
+    "Report unavailable historical compliance measurements instead of generated sample values"
+  ],
+  "min_from": "0.1.58",
+  "reboot_required": true
+}

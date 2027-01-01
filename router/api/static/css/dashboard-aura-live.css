@@ -1,0 +1,636 @@
+@media (min-width: 768px) {
+    .aura-live .content-wrapper {
+        --aura-sidebar-width: var(--sidebar-width-collapsed, 64px);
+    }
+
+    .aura-live .admin-sidebar.is-expanded ~ .content-wrapper {
+        --aura-sidebar-width: var(--sidebar-width, 220px);
+    }
+
+    .aura-live .aura-stage {
+        padding-inline: 20px;
+    }
+
+    .aura-live .aura-bottom-dock {
+        inset-inline-start: var(--aura-sidebar-width);
+    }
+}
+
+@media (max-width: 767px) {
+    .aura-live .aura-header-inner {
+        padding-inline-start: calc(var(--sidebar-gutter, 60px) + 10px);
+    }
+}
+
+.aura-live .aura-right-backdrop {
+    z-index: var(--z-index-modal-backdrop);
+}
+
+.aura-live .aura-right-sheet {
+    z-index: var(--z-index-modal);
+}
+
+.aura-live .aura-todo-body {
+    min-inline-size: 0;
+}
+
+.aura-live .aura-quarantine-list {
+    margin: 8px 0;
+    padding-inline-start: 18px;
+    max-block-size: 10rem;
+    overflow-y: auto;
+}
+
+.aura-quarantine-list button {
+    overflow-wrap: anywhere;
+    text-align: start;
+}
+
+.aura-live-voice {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    --bg-surface: var(--aura-surface-solid);
+    --bg-card: var(--aura-surface-soft);
+    --text-main: var(--aura-ink);
+    --border: var(--aura-border);
+    --accent-cyan: var(--aura-accent);
+}
+
+.aura-live-voice #gnVoiceBar {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.aura-agent-sheet .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    padding: 12px clamp(12px, 4vw, 24px);
+}
+
+.aura-agent-sheet .modal-header h2 {
+    margin: 0;
+    font-size: 1.125rem;
+}
+
+.aura-live-voice #gnVoiceBar .voice-conversation {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    padding: 16px clamp(12px, 4vw, 24px);
+}
+
+.aura-live-voice .voice-conversation-status {
+    padding-inline: clamp(12px, 4vw, 24px);
+}
+
+.aura-live-voice #gnVoiceBar #voiceControls {
+    flex: 0 0 auto;
+    padding: 12px clamp(12px, 4vw, 24px) max(12px, env(safe-area-inset-bottom));
+    background: var(--config-footer);
+    border-top: 1px solid var(--config-line);
+}
+
+.aura-live-voice #gnVoiceBar #voiceCommandInput {
+    flex: 0 0 100%;
+    max-height: 25dvh;
+}
+
+.aura-live-voice .voice-history-menu {
+    margin-inline-start: auto;
+}
+
+.aura-live-voice .voice-history-panel {
+    inset: auto 0 calc(100% + 8px) auto;
+    max-height: 58dvh;
+}
+
+.aura-live-voice #voiceSettings.aura-voice-disabled:not([hidden]) {
+    display: grid;
+    justify-content: start;
+    justify-items: start;
+    gap: 12px;
+    width: auto;
+    height: auto;
+    border: 0;
+    background: transparent;
+    color: var(--aura-ink);
+    padding: 16px;
+}
+
+.aura-voice-disabled p {
+    margin: 0;
+}
+
+#aura-live-attention,
+.aura-system-attention:not([hidden]) {
+    display: grid;
+    gap: 12px;
+}
+
+.aura-protection-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-bottom: 10px;
+}
+
+.aura-protection-status time {
+    color: var(--aura-muted);
+}
+
+.aura-live .aura-ring-center {
+    max-width: 72%;
+}
+
+.aura-live .aura-ring-score {
+    font-size: 23px;
+}
+
+.aura-protection-status[data-state="off"],
+.aura-live .aura-pill-status[data-state="off"] {
+    color: var(--aura-danger);
+}
+
+.aura-live .aura-pill-status[data-state="off"],
+.aura-live .aura-todo-card[data-severity="critical"] {
+    border-color: var(--aura-danger-border);
+    background: var(--aura-danger-soft);
+}
+
+.aura-live .aura-todo-card[data-severity="critical"] .aura-todo-icon {
+    background: var(--aura-danger-btn-bg);
+    color: var(--aura-danger-btn-ink);
+}
+
+.aura-guardian-requests {
+    display: grid;
+    gap: 12px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.aura-guardian-requests > li {
+    border: 1px solid var(--aura-border);
+    border-radius: 12px;
+    background: var(--aura-surface-solid);
+    overflow-wrap: anywhere;
+}
+
+.aura-guardian-target {
+    padding: 14px 16px;
+    border-block-end: 1px solid var(--aura-border);
+    border-radius: 11px 11px 0 0;
+    background: var(--aura-surface-soft);
+}
+
+.aura-guardian-label {
+    color: var(--aura-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.aura-guardian-target h4 {
+    margin: 3px 0 0;
+    color: var(--aura-ink);
+    font-size: 17px;
+    line-height: 1.35;
+}
+
+.aura-guardian-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 12px 24px;
+    margin: 0;
+    padding: 14px 16px;
+}
+
+.aura-guardian-details dd {
+    margin: 4px 0 0;
+    color: var(--aura-ink);
+    line-height: 1.45;
+}
+
+.aura-guardian-reason {
+    grid-column: 1 / -1;
+    padding-block-start: 10px;
+    border-block-start: 1px solid var(--aura-border);
+}
+
+.aura-guardian-reason dd {
+    white-space: pre-wrap;
+}
+
+.aura-device-card button.aura-device-title {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+}
+
+.aura-live-device-meta {
+    margin: 0;
+}
+
+.aura-live-device-meta-row {
+    display: grid;
+    grid-template-columns: minmax(6ch, max-content) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.aura-live-device-meta-row dt {
+    color: var(--aura-muted);
+}
+
+.aura-live-device-meta-row dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.aura-live-device-meta-row button {
+    max-width: 100%;
+    padding: 0;
+    color: var(--aura-accent);
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.aura-body .aura-pill-status[data-state="off"] {
+    background: var(--aura-danger-btn-bg);
+    color: var(--aura-danger-btn-ink);
+    border-color: var(--aura-danger-border);
+}
+
+.aura-body .aura-pill-status[data-state="allowlist"] {
+    background: var(--aura-amber-soft);
+    color: var(--aura-amber);
+}
+
+.aura-body :is(.aura-room-badge[data-mode="unknown"], .aura-pill-status[data-state="unknown"]) {
+    background: var(--aura-surface-soft);
+    color: var(--aura-muted);
+    border-color: var(--aura-border);
+}
+
+.aura-router-health {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 0;
+    color: var(--aura-muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.aura-router-health-icon {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    background: currentColor;
+    mask: url("/static/images/icons/24/activity.png") center / contain no-repeat;
+}
+
+#aura-router-self-test[data-health="healthy"] .aura-router-health,
+.aura-service-healthy {
+    color: var(--aura-ok);
+}
+
+#aura-router-self-test[data-health="degraded"] .aura-router-health {
+    color: var(--aura-amber);
+}
+
+#aura-router-self-test[data-health="degraded"] .aura-router-health-icon {
+    color: var(--warn);
+}
+
+html[data-aura-theme="cosmos"] #aura-router-self-test[data-health="degraded"] .aura-router-health-icon {
+    color: var(--warn);
+}
+
+#aura-router-self-test[data-health="unhealthy"] .aura-router-health {
+    color: var(--aura-danger);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #aura-router-self-test:is([data-health="healthy"], [data-health="degraded"], [data-health="unhealthy"])[data-stale="false"] .aura-router-health-icon {
+        animation: aura-health-pulse 1.6s ease-in-out 3;
+    }
+}
+
+@keyframes aura-health-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.18); }
+}
+
+.aura-live-protection-list {
+    display: grid;
+    gap: 8px;
+}
+
+.aura-live-protection-list .aura-fact-row > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.aura-live-protection-detail {
+    display: block;
+    margin-top: 4px;
+    color: var(--aura-muted);
+}
+
+.aura-right-sheet#aura-right-sheet {
+    --aura-sheet-pane: rgb(242 246 253 / 93%);
+    --aura-sheet-chrome: rgb(20 36 59 / 95%);
+    --aura-sheet-card: rgb(255 255 255 / 76%);
+    --aura-sheet-tint: rgb(26 58 98 / 8%);
+    --aura-sheet-edge: var(--aura-border-strong);
+    --aura-sheet-glow: rgb(20 184 166 / 24%);
+    --aura-sheet-icon-filter: brightness(0);
+    --aura-sheet-primary: #0b4f47;
+    --aura-sheet-primary-ink: var(--color-on-action);
+    --aura-surface-solid: var(--bg-secondary);
+    --aura-surface-soft: rgb(219 231 247 / 62%);
+    --aura-surface-elevated: var(--aura-sheet-card);
+    --aura-border: var(--border-primary);
+    background:
+        radial-gradient(ellipse at 97% 0%, var(--aura-sheet-glow), transparent 48%),
+        radial-gradient(ellipse at 10% 84%, var(--aura-sheet-tint), transparent 54%),
+        var(--aura-sheet-pane);
+    border-inline-start: 1px solid var(--aura-sheet-edge);
+    box-shadow: -18px 0 58px rgb(5 21 22 / 28%), -2px 0 22px var(--aura-sheet-glow);
+    backdrop-filter: blur(18px) saturate(120%);
+}
+
+html[data-aura-theme="cosmos"] #aura-right-sheet {
+    --aura-sheet-pane: rgb(11 21 38 / 96%);
+    --aura-sheet-chrome: rgb(19 36 58 / 91%);
+    --aura-sheet-card: rgb(24 40 66 / 86%);
+    --aura-sheet-tint: rgb(45 212 191 / 12%);
+    --aura-sheet-glow: rgb(45 212 191 / 25%);
+    --aura-sheet-icon-filter: brightness(0) invert(1);
+    --aura-sheet-primary: #2dd4bf;
+    --aura-sheet-primary-ink: #04231f;
+    --aura-surface-solid: var(--bg-primary);
+    --aura-surface-soft: rgb(43 63 92 / 45%);
+    --aura-border: var(--accent-border);
+}
+
+#aura-right-sheet .aura-sheet-topbar {
+    background: var(--aura-sheet-chrome);
+    border-bottom-color: var(--aura-sheet-edge);
+}
+
+#aura-right-sheet .aura-profile-breadcrumbs {
+    color: var(--text-primary);
+}
+
+#aura-right-sheet .aura-sheet-back:hover {
+    background: var(--aura-sheet-tint);
+    border-color: var(--aura-sheet-edge);
+    color: var(--aura-ink);
+}
+
+#aura-right-sheet .aura-btn-primary {
+    background: var(--aura-sheet-primary);
+    border-color: var(--aura-sheet-edge);
+    color: var(--aura-sheet-primary-ink);
+}
+
+#aura-right-sheet .aura-btn-primary:hover {
+    box-shadow: 0 0 0 3px var(--aura-sheet-glow);
+}
+
+#aura-right-sheet .aura-profile-hero {
+    background: linear-gradient(120deg, var(--aura-sheet-card), var(--aura-sheet-tint));
+    border-color: var(--aura-sheet-edge);
+    box-shadow: inset 0 1px 0 var(--aura-sheet-card), 0 5px 24px var(--aura-sheet-tint);
+}
+
+@media (max-width: 900px) {
+    .aura-right-sheet#aura-right-sheet {
+        border-inline-start: 0;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .aura-right-sheet#aura-right-sheet {
+        background: var(--aura-surface-solid);
+        backdrop-filter: none;
+    }
+}
+
+.aura-live-profile-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.aura-live-entity-hero,
+.aura-live-entity-identity {
+    align-items: center;
+}
+
+.aura-live-entity-identity {
+    display: flex;
+    gap: 12px;
+    min-width: 0;
+}
+
+.aura-live-entity-icon,
+.aura-live-group-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 12px;
+    background: var(--aura-sheet-card);
+    border: 1px solid var(--aura-sheet-edge);
+    box-shadow: 0 0 10px var(--aura-sheet-tint);
+}
+
+.aura-live-entity-icon img,
+.aura-live-group-icon img {
+    filter: var(--aura-sheet-icon-filter);
+}
+
+.aura-live-entity-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.aura-live-entity-label p {
+    color: var(--aura-accent);
+    font-weight: 600;
+}
+
+.aura-live-entity-hero h2 {
+    margin: 2px 0 0;
+    font-size: clamp(20px, 3vw, 26px);
+}
+
+.aura-live-profile-toolbar {
+    padding: 14px 16px;
+    border: 1px solid var(--aura-border);
+    border-radius: 14px;
+    background: var(--aura-surface-soft);
+}
+
+.aura-live-profile-toolbar h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.aura-live-profile-group {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+
+.aura-live-group-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--aura-ink);
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.aura-live-group-heading::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    margin-inline-start: 4px;
+    background: linear-gradient(90deg, var(--aura-sheet-edge), transparent);
+}
+
+.aura-live-group-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+}
+
+.aura-live-group-icon img {
+    width: 18px;
+    height: 18px;
+}
+
+.aura-live-profile-columns {
+    align-items: start;
+    gap: 10px;
+}
+
+.aura-live-profile-columns > :only-child {
+    grid-column: 1 / -1;
+}
+
+#aura-right-sheet .aura-profile-section {
+    min-width: 0;
+    background: var(--aura-sheet-card);
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 var(--aura-sheet-tint);
+}
+
+.aura-live-profile-columns .aura-fact-row {
+    border-radius: 8px;
+    background: var(--aura-surface-soft);
+}
+
+.aura-live-profile-columns .aura-fact-row > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 901px) {
+    .aura-live-hardware {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .aura-live-hardware > .aura-live-panel-heading {
+        grid-column: 1 / -1;
+    }
+}
+
+.aura-live-panel-heading {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 650;
+}
+
+.aura-live-panel-subheading {
+    margin: 4px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.aura-live-profile-data,
+.aura-live-session {
+    display: grid;
+    gap: 8px;
+}
+
+.aura-live-session + .aura-live-session {
+    padding-top: 10px;
+    border-top: 1px solid var(--aura-border);
+}
+
+.aura-live-session > button {
+    justify-self: start;
+}
+
+.aura-live-profile-data time {
+    white-space: normal;
+    text-align: end;
+}
+
+.aura-live-profile-devices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+    gap: 10px;
+}
+
+.aura-body :is(a.aura-btn, a.aura-mini-action) {
+    text-decoration: none;
+}
+
+.aura-live-freshness {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin: 0 0 12px;
+    color: var(--aura-muted);
+    font-size: 13px;
+}
+
+.aura-live-freshness time,
+.aura-live-event-time {
+    font-variant-numeric: tabular-nums;
+}
+
+.aura-live-event-time {
+    color: var(--aura-muted);
+    white-space: nowrap;
+}
+
+.aura-fact-row:has(.aura-live-event-time) {
+    flex-wrap: wrap;
+}

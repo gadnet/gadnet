@@ -1,0 +1,37 @@
+{% set step_labels = steps | default([_('Device'), _('Certificate'), _('Sign-in'), _('Verify'), _('Network'), _('Done')]) %}
+{% set step_count = step_labels | length %}
+{% set is_numbered = numbered if numbered is defined else true %}
+{% set stepper_name = stepper_label | default(_('Setup progress')) %}
+
+<div class="setup-stepper setup-stepper--{{ step_count }}steps{% if not is_numbered %} setup-stepper--unnumbered{% endif %}"
+     role="group" aria-label="{{ stepper_name }}">
+    {% for label in step_labels %}
+    {% if not loop.first %}
+    <div class="step-connector{% if current_step >= loop.index %} completed{% endif %}" aria-hidden="true"></div>
+    {% endif %}
+    <div id="step-{{ loop.index }}-indicator"
+         class="step{% if current_step > loop.index or (loop.last and current_step >= loop.index) %} completed{% endif %}{% if current_step == loop.index %} active{% endif %}"
+         {% if current_step == loop.index %}aria-current="step"{% endif %}>
+        <span class="step-number"><span>{% if is_numbered %}{{ loop.index }}{% endif %}</span></span>
+        <span class="step-label">{{ label }}</span>
+    </div>
+    {% endfor %}
+</div>
+
+{% if is_numbered %}
+<p class="setup-stepper-compact" id="setup-stepper-compact" aria-hidden="true">
+    <span class="stepper-compact-count"
+          id="setup-stepper-compact-count"
+          data-step-template="{{ _('Step {current} of {total}') | e }}">{{ _('Step {current} of {total}').format(current=current_step, total=step_count) }}</span>
+    <span class="stepper-compact-sep"> &middot; </span>
+    <span class="stepper-compact-label" id="setup-stepper-compact-label">{{ step_labels[current_step - 1] if current_step <= step_count else step_labels[-1] }}</span>
+</p>
+{% endif %}
+
+<div class="sr-only"
+     role="status"
+     aria-live="polite"
+     id="setup-stepper-status"
+     data-step-template="{{ _('Step {current} of {total}') | e }}">
+    {{ stepper_name }}: {{ _('Step {current} of {total}').format(current=current_step, total=step_count) }} &mdash; {{ step_labels[current_step - 1] if current_step <= step_count else step_labels[-1] }}
+</div>

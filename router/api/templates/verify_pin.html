@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{ config.domain | default('GADNET') | e }} - {{ _('Certificate PIN Verification') }}">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ _('Verify PIN') }} - {{ config.domain | default('GADNET') | e }}</title>
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+
+    <link rel="preload" href="/static/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+
+</head>
+<body class="portal-body portal-body--compact">
+    <a href="#pin-form" class="portal-skip-link">{{ _('Skip to form') }}</a>
+
+    {% set portal_title = _('Router administration') %}
+    {% set portal_subtitle = _('Certificate PIN verification') %}
+
+    <input type="hidden" id="device-uuid-field" value="{{ device_uuid | e }}" />
+    <input type="hidden" id="redirect-field" value="{{ redirect | default('/admin/') | e }}" />
+    <input type="hidden" id="csrf-token-field" value="{{ csrf_token | e }}" />
+
+    <main class="portal-container" aria-label="{{ _('Certificate PIN Verification') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+        {% if tls_cert_required %}
+        <section id="tls-cert-required">
+            <div class="portal-info-box">
+                <strong>{{ _('Device certificate required') }}</strong>
+                <p>{{ _('This router signs the administrator in with a device certificate and a PIN. Your browser did not present the certificate on this connection.') }}</p>
+                <p>{{ _('If no certificate chooser appeared, the certificate is not installed on this device. Import the .p12 you downloaded during setup as a <strong>VPN &amp; app user certificate</strong> (Android: Settings → Security &amp; privacy → Encryption &amp; credentials → Install a certificate; iPhone: Settings → General → VPN &amp; Device Management) using the export passphrase from setup, then tap Try again - the browser asks for the certificate again after an install.') | safe }}</p>
+                <p>{{ _('If a chooser did appear, pick the certificate named after your admin username and try again. On a computer, restart the browser if no chooser appears after the import.') }}</p>
+            </div>
+            <a class="portal-btn portal-mt-md" href="{{ redirect | default('/admin/') | e }}">{{ _('Try again') }}</a>
+            <a class="portal-btn portal-btn--link portal-mt-12" href="/auth/emergency-recovery">{{ _('Emergency Recovery') }}</a>
+            <p class="portal-text-muted portal-text-helper">{{ _('Emergency Recovery needs the recovery phrase generated in Admin → Recovery. Without the phrase and without the .p12, an operator can set /etc/gadnet/config/mtls_enabled to 0 and restart the service to re-bind by PIN alone.') }}</p>
+        </section>
+        {% else %}
+        <div id="auth-method-loading" class="portal-info-box">
+            <p>{{ _('Detecting authentication method…') }}</p>
+        </div>
+
+        <section id="auth-biometrics" hidden>
+            <div class="portal-info-box">
+                <strong>{{ _('Biometric Authentication') }}</strong>
+                <p>{{ _('Use Windows Hello / Touch ID / fingerprint to verify.') }}</p>
+            </div>
+
+            <button type="button" class="portal-btn portal-mt-md" id="biometrics-btn">
+                <img src="/static/images/icons/24/key.png" alt="" class="icon-png portal-btn-icon-leading" width="20" height="20">
+                {{ _('Use biometrics') }}
+            </button>
+
+            <button type="button" class="portal-btn portal-btn--link portal-mt-12" id="fallback-to-pin">
+                {{ _('Use PIN instead') }}
+            </button>
+        </section>
+
+        <section id="auth-pin" hidden>
+            <div class="portal-info-box">
+                <strong>{{ _('Two-Factor Authentication') }}</strong>
+                <p>{{ _('Enter your Certificate PIN to complete authentication.') }}</p>
+            </div>
+
+            <form id="pin-form" class="portal-form-mt-xl">
+                <div class="portal-form-group">
+                    <label class="portal-label" for="cert-pin">{{ _('Certificate PIN:') }}</label>
+                    {% set pin_input_id = 'cert-pin' %}
+                    {% set pin_boxes_id = 'cert-pin-boxes' %}
+                    {% set pin_label = _('Certificate PIN') %}
+                    {% set pin_help_id = 'pin-help' %}
+                    {% set pin_help_text = _('Enter the 4-8 digit PIN you set during certificate creation.') %}
+                    {% include 'partials/pin_input.html' with context %}
+                </div>
+
+                <button type="submit" class="portal-btn" id="verify-btn">
+                    {{ _('Verify PIN') }}
+                </button>
+            </form>
+        </section>
+
+        {% endif %}
+
+        <div class="portal-message portal-message--error" id="error-message" role="alert"></div>
+        <div class="portal-message portal-message--success" id="success-message" role="status"></div>
+
+        <div class="portal-security-note portal-form-mt-xl">
+            {{ _('Your PIN adds two-factor protection to your certificate authentication.') }}
+        </div>
+
+        {% include 'partials/portal_footer.html' with context %}
+    </main>
+
+    {% include 'partials/i18n_inline_catalog.html' %}
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/shared/i18n-lite.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/security-utils.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/portal-utils.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/shared/ui-busy.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>
+    (function() {
+        'use strict';
+
+        function _(key, fallback, params) {
+            if (typeof window.t === 'function') return window.t(key, fallback, params);
+            return String(fallback).replace(/\{(\w+)\}/g, (m, n) => (params && n in params ? String(params[n]) : m));
+        }
+
+        if (document.getElementById('tls-cert-required')) return;
+        const ExpandablePinInput = {
+            MIN_LENGTH: 4,
+            MAX_LENGTH: 8,
+
+            init(inputId, boxesContainerId) {
+                const input = document.getElementById(inputId);
+                const boxesContainer = document.getElementById(boxesContainerId);
+
+                if (!input || !boxesContainer) return null;
+
+                const instance = {
+                    input: input,
+                    boxesContainer: boxesContainer,
+                    boxes: boxesContainer.querySelectorAll('.pin-box')
+                };
+
+                input.addEventListener('input', () => this.handleInput(instance));
+                input.addEventListener('keydown', (e) => this.handleKeydown(instance, e));
+
+                input.addEventListener('focus', () => {
+                    boxesContainer.classList.add('focused');
+                    this.updateDisplay(instance);
+                });
+                input.addEventListener('blur', () => {
+                    boxesContainer.classList.remove('focused');
+                });
+
+                boxesContainer.addEventListener('click', () => {
+                    input.focus();
+                    this.updateDisplay(instance);
+                });
+
+                this.updateDisplay(instance);
+                return instance;
+            },
+
+            handleInput(instance) {
+                const value = instance.input.value.replace(/\D/g, '').slice(0, this.MAX_LENGTH);
+                instance.input.value = value;
+                this.updateDisplay(instance);
+                this.updateExpandableBoxes(instance);
+            },
+
+            handleKeydown(instance, e) {
+                if (['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)) return;
+                if (!/^\d$/.test(e.key)) e.preventDefault();
+            },
+
+            updateExpandableBoxes(instance) {
+                const length = instance.input.value.length;
+                instance.boxes.forEach((box, index) => {
+                    if (index >= this.MIN_LENGTH) {
+                        box.classList.toggle('visible', index <= length);
+                    }
+                });
+            },
+
+            updateDisplay(instance) {
+                const value = instance.input.value;
+                instance.boxes.forEach((box, index) => {
+                    box.textContent = value[index] ? '\u2022' : '';
+                    box.classList.toggle('filled', !!value[index]);
+                    const isVisible = index < this.MIN_LENGTH || box.classList.contains('visible');
+                    box.classList.toggle('active', index === value.length && index < this.MAX_LENGTH && isVisible);
+                });
+            }
+        };
+
+        ExpandablePinInput.init('cert-pin', 'cert-pin-boxes');
+
+        const form = document.getElementById('pin-form');
+        const pinInput = document.getElementById('cert-pin');
+        const verifyBtn = document.getElementById('verify-btn');
+        const biometricsBtn = document.getElementById('biometrics-btn');
+        const fallbackToPinBtn = document.getElementById('fallback-to-pin');
+        const loadingEl = document.getElementById('auth-method-loading');
+        const bioSection = document.getElementById('auth-biometrics');
+        const pinSection = document.getElementById('auth-pin');
+        const errorMsg = document.getElementById('error-message');
+        const successMsg = document.getElementById('success-message');
+        const deviceUuid = document.getElementById('device-uuid-field')?.value;
+        const redirectUrl = document.getElementById('redirect-field')?.value || '/admin/';
+
+        function revealPinFallback() {
+            if (bioSection) bioSection.hidden = true;
+            if (pinSection) pinSection.hidden = false;
+            if (pinInput) pinInput.focus();
+        }
+
+        function showError(message, opts) {
+            opts = opts || {};
+            if (errorMsg) {
+                errorMsg.textContent = '';
+                const txt = document.createElement('span');
+                txt.textContent = message;
+                errorMsg.appendChild(txt);
+                if (typeof opts.retry === 'function') {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn btn-secondary btn--retry';
+                    btn.textContent = _('setup.pin.tryAgain', 'Try again');
+                    btn.style.marginInlineStart = '8px';
+                    btn.addEventListener('click', function () {
+                        hideMessages();
+                        opts.retry();
+                    });
+                    errorMsg.appendChild(btn);
+                }
+                errorMsg.classList.add('show');
+            }
+            if (successMsg) successMsg.classList.remove('show');
+        }
+
+        function showSuccess(message) {
+            if (successMsg) {
+                successMsg.textContent = message;
+                successMsg.classList.add('show');
+            }
+            if (errorMsg) errorMsg.classList.remove('show');
+        }
+
+        function hideMessages() {
+            if (errorMsg) errorMsg.classList.remove('show');
+            if (successMsg) successMsg.classList.remove('show');
+        }
+
+        if (biometricsBtn) {
+            biometricsBtn.addEventListener('click', async function() {
+                hideMessages();
+                biometricsBtn.disabled = true;
+                const originalText = biometricsBtn.innerHTML;
+                biometricsBtn.textContent = _('setup.pin.checkingBiometrics', 'Checking biometrics...');
+
+                try {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const partialToken = urlParams.get('partial_token');
+
+                    if (!partialToken) {
+                    }
+
+                    const csrfToken = document.getElementById('csrf-token-field')?.value;
+
+                    const optionsResponse = await fetch('/auth/webauthn/authenticate/begin', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken }
+                    });
+
+                    if (!optionsResponse.ok) throw new Error('Failed to get biometrics options');
+                    const data = await optionsResponse.json();
+                    if (!data.success || !data.options) throw new Error('Failed to get biometrics options');
+                    const options = data.options;
+
+                    if (options.challenge) options.challenge = PortalUtils.base64ToBytes(options.challenge);
+                    if (options.allowCredentials) {
+                        options.allowCredentials.forEach(cred => {
+                            cred.id = PortalUtils.base64ToBytes(cred.id);
+                        });
+                    }
+
+                    const credential = await navigator.credentials.get({ publicKey: options });
+
+                    const verifyResponse = await fetch('/auth/webauthn/authenticate/complete', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+                        body: JSON.stringify(PortalUtils.credentialToJSON(credential))
+                    });
+
+                    if (!verifyResponse.ok) {
+                        const errorData = await verifyResponse.json().catch(() => ({}));
+                        throw new Error(errorData.message || _('setup.pin.biometricsFailed', 'Biometrics verification failed'));
+                    }
+
+                    showSuccess(_('setup.pin.biometricsVerified', 'Biometrics verified! Redirecting...'));
+                    setTimeout(() => window.location.href = redirectUrl, 1000);
+
+                } catch (error) {
+                    console.error('Biometrics error:', error);
+                    showError(error.message || _('setup.pin.biometricsUsePin', 'Biometrics authentication failed. Please use your PIN.'));
+                    biometricsBtn.disabled = false;
+                    biometricsBtn.innerHTML = originalText;
+                    revealPinFallback();
+                }
+            });
+        }
+
+        if (fallbackToPinBtn) {
+            fallbackToPinBtn.addEventListener('click', revealPinFallback);
+        }
+
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            hideMessages();
+
+            const pin = pinInput.value;
+
+            if (!/^\d{4,8}$/.test(pin)) {
+                showError(_('setup.pin.length', 'PIN must be 4-8 digits'));
+                return;
+            }
+
+            if (!deviceUuid) {
+                showError(_('setup.pin.noDeviceId', 'Device ID not found. Please try again.'));
+                return;
+            }
+
+            const csrfToken = document.getElementById('csrf-token-field')?.value;
+            if (!csrfToken) {
+                showError(_('setup.pin.noCsrf', 'Security token missing. Please reload the page.'));
+                return;
+            }
+
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = _('setup.pin.verifying', 'Verifying...');
+
+            try {
+                const response = await fetch('/registration/certificate/verify-pin', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': csrfToken
+                    },
+                    body: JSON.stringify({
+                        device_uuid: deviceUuid,
+                        cert_pin: pin
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    if (response.status === 409 && errorData.resume_url) {
+                        showError(errorData.message || _('setup.pin.finishInstall', 'Finish installing the certificate first.'));
+                        setTimeout(function() {
+                            window.location.href = errorData.resume_url;
+                        }, 2500);
+                        return;
+                    }
+                    showError(errorData.message || _('setup.pin.failed', 'PIN verification failed'));
+                    verifyBtn.disabled = false;
+                    verifyBtn.textContent = _('setup.pin.verifyPin', 'Verify PIN');
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showSuccess(_('pin.verified', 'PIN verified! Redirecting...'));
+                    setTimeout(function() {
+                        window.location.href = redirectUrl;
+                    }, 1000);
+                } else {
+                    showError(data.message || _('setup.pin.failed', 'PIN verification failed'));
+                    verifyBtn.disabled = false;
+                    verifyBtn.textContent = _('setup.pin.verifyPin', 'Verify PIN');
+                }
+            } catch (error) {
+                console.error('Verification error:', error);
+                showError(_('setup.pin.networkError', 'Network error. Please try again.'));
+                verifyBtn.disabled = false;
+                verifyBtn.textContent = _('setup.pin.verifyPin', 'Verify PIN');
+            }
+        });
+
+        async function pickAuthMethod() {
+            const hasPasskey = {{ 'true' if has_passkey else 'false' }};
+
+            let bioCapable = false;
+            if (hasPasskey
+                && window.PublicKeyCredential
+                && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+                try {
+                    bioCapable = await PublicKeyCredential
+                        .isUserVerifyingPlatformAuthenticatorAvailable();
+                } catch (_) {
+                    bioCapable = false;
+                }
+            }
+
+            if (loadingEl) loadingEl.hidden = true;
+
+            if (bioCapable && biometricsBtn) {
+                bioSection.hidden = false;
+            } else {
+                pinSection.hidden = false;
+                if (pinInput) pinInput.focus();
+            }
+        }
+
+        pickAuthMethod();
+    })();
+    </script>
+
+    <noscript>
+        <div class="portal-message portal-message--warning show">
+            <strong>{{ _("JavaScript Required") }}</strong><br>
+            {{ _("PIN verification requires JavaScript. Enable JavaScript in your browser.") }}
+        </div>
+    </noscript>
+</body>
+</html>

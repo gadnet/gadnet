@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    <meta name="app-version" content="{{ backend_version | default('') | e }}">
+    <meta name="frontend-version" content="{{ frontend_version | default('') | e }}">
+    <title>{{ error_code | default('GAD-500-S001') | e }} - {{ _("Setup error") }}</title>
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version | default(frontend_version | default('2.0.0')) }}">
+</head>
+<body class="portal-body">
+    <div class="portal-container setup-container" style="max-width: 600px; margin: 40px auto; padding: 20px;">
+        <div class="portal-card" style="padding: 32px; text-align: center;">
+            <div style="margin-bottom: 24px;">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--portal-error)" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+            </div>
+            
+            <h1 style="margin: 0 0 16px 0; color: var(--portal-text);">{{ error_title | default(_("Setup error")) | e }}</h1>
+            
+            <p style="color: var(--portal-text-secondary); margin-bottom: 24px;">
+                {{ error_message | default(_("An error occurred while loading the setup page. Quote the reference below if you contact support.")) | e }}
+            </p>
+            
+            <div class="portal-info-box portal-info-box--warning" style="margin-bottom: 32px;">
+                <strong style="display: block; margin-bottom: 8px;">{{ _("Error Reference Code:") }}</strong>
+                <code style="font-size: 1.2em; letter-spacing: 1px;">{{ error_code | default('GAD-500-S001') | e }}</code>
+            </div>
+            
+            <div style="display: flex; justify-content: center; gap: 16px;">
+                <a href="/setup" class="portal-btn portal-btn--primary">
+                    {{ _("Retry Setup") }}
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

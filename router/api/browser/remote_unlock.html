@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>{{title}}</title>
+<style>
+body{margin:0;padding:24px 16px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#111827;color:#f3f4f6;line-height:1.5}
+main{max-width:480px;margin:0 auto}
+h1{font-size:1.4rem;margin:0 0 .5rem;word-break:break-word}
+p{margin:.5rem 0}
+button{display:block;width:100%;margin-top:1.25rem;padding:.9rem 1rem;font:inherit;font-weight:600;color:#111827;background:#60a5fa;border:0;border-radius:8px;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+#status{min-height:1.5rem;margin-top:1rem}
+label{display:block;margin-top:1rem;font-weight:600}
+input{display:block;box-sizing:border-box;width:100%;margin-top:.4rem;padding:.75rem;font:inherit;border-radius:8px;border:1px solid #4b5563;background:#1f2937;color:inherit}
+[hidden]{display:none!important}
+@media (prefers-color-scheme: light){body{background:#f9fafb;color:#111827}button{background:#2563eb;color:#fff}input{background:#fff;border-color:#9ca3af}}
+</style>
+</head>
+<body>
+<main>
+<h1>{{heading}}</h1>
+<p>{{account}}</p>
+<p>{{explain}}</p>
+<label id="code-field" data-required="{{code_required}}" hidden>{{code_label}}<input id="code" type="password" inputmode="numeric" autocomplete="off" maxlength="12" pattern="[0-9]{8,12}"></label>
+<button id="unlock" type="button" data-verified="{{verified}}" data-failed="{{failed}}" data-code-failed="{{code_failed}}">{{button}}</button>
+<p id="status" role="status" aria-live="polite"></p>
+</main>
+<script src="/browser/remote/unlock.js"></script>
+</body>
+</html>

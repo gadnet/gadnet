@@ -1,0 +1,90 @@
+notifications:
+  email:
+    enabled: false
+    smtp_server: "smtp.gmail.com"
+    smtp_port: 587
+    smtp_use_tls: true
+    smtp_username: "your-email@gmail.com"
+    smtp_password: "your-app-password"
+    from_email: "admin@gadnet.pl"
+    admin_emails:
+      - "admin@yourcompany.com"
+      - "security@yourcompany.com"
+    min_severity: "medium"  # low, medium, high, critical
+
+  webhooks:
+    enabled: false
+    urls:
+      - "https://your-webhook-endpoint.com/alerts"
+      - "https://backup-webhook.com/gadnet-alerts"
+    secret: "your-webhook-secret-key"
+    timeout: 10
+    min_severity: "medium"
+
+  slack:
+    enabled: false
+    webhook_url: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
+    channel: "#security-alerts"
+    min_severity: "high"
+
+  teams:
+    enabled: false
+    webhook_url: "https://your-company.webhook.office.com/webhookb2/YOUR-TEAMS-WEBHOOK"
+    min_severity: "high"
+
+  discord:
+    enabled: false
+    webhook_url: "https://discord.com/api/webhooks/YOUR/DISCORD/WEBHOOK"
+    min_severity: "medium"
+
+  pagerduty:
+    enabled: false
+    integration_key: "your-pagerduty-integration-key"
+    min_severity: "critical"
+
+security:
+  crl_url: ""  # URL to Certificate Revocation List
+  ocsp_url: ""  # URL to OCSP responder
+  revocation_list_file: "/etc/zt-certs/revoked.txt"
+  allow_revocation_check_failure: false
+
+  crypto_signature_verification: true
+  webauthn_require_user_verification: true
+
+  progressive_rate_limiting: true
+
+  anti_replay_protection: true
+
+development:
+  notifications:
+    email:
+      enabled: false
+    webhooks:
+      enabled: true
+      urls: ["http://localhost:8080/test-webhook"]
+    slack:
+      enabled: false
+
+production:
+  notifications:
+    email:
+      enabled: true
+    webhooks:
+      enabled: true
+    slack:
+      enabled: true
+    pagerduty:
+      enabled: true
+
+high_security:
+  notifications:
+    webhooks:
+      enabled: false
+    email:
+      enabled: true
+      smtp_server: "internal-smtp.company.local"
+  security:
+    crypto_signature_verification: true
+    progressive_rate_limiting: true
+    anti_replay_protection: true
+    allow_revocation_check_failure: false

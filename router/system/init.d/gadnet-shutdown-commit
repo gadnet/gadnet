@@ -1,0 +1,85 @@
+#!/sbin/openrc-run
+
+description="Commit the overlay at shutdown so runtime state survives a reboot"
+
+WRAPPER="/usr/local/sbin/lbu-commit-wrapper.sh"
+SYSTEM_CONF="/etc/gadnet/system.conf"
+LBU_CONF="/etc/lbu/lbu.conf"
+FIRST_BOOT_MARKER="/etc/gadnet/.first-boot-completed"
+BOOT_MEDIA_ROOT="/media"
+
+depend() {
+    after localmount overlay-check
+    before redis
+}
+
+start() {
+    return 0
+}
+
+_sc_apkovl_mtime() {
+    _sc_newest=0
+    for _sc_f in "$BOOT_MEDIA_ROOT"/*/"$(hostname)".apkovl.tar.gz; do
+        [ -f "$_sc_f" ] || continue
+        _sc_m=$(stat -c %Y "$_sc_f" 2>/dev/null) || continue
+        [ "$_sc_m" -gt "$_sc_newest" ] && _sc_newest=$_sc_m
+    done
+    echo "$_sc_newest"
+}
+
+_sc_update_phase() {
+    _sc_state="${UPDATE_STAGING_DIR:-/var/lib/gadnet/updates}/state.json"
+    [ -f "$_sc_state" ] || return 0
+    _sc_hold=$(( ${UPDATE_PROBE_ATTEMPTS:-12} * ${UPDATE_PROBE_INTERVAL_SEC:-5} + ${UPDATE_COMMIT_WAIT_SEC:-180} + 300 ))
+    _sc_state_m=$(stat -c %Y "$_sc_state" 2>/dev/null) || _sc_state_m=0
+    if [ $(( $(date +%s) - _sc_state_m )) -gt "$_sc_hold" ]; then
+        echo stale
+        return 0
+    fi
+    sed -n 's/.*"phase"[[:space:]]*:[[:space:]]*"\([a-z_]*\)".*/\1/p' "$_sc_state" | head -n 1
+}
+
+stop() {
+    yesno "${RC_GOINGDOWN:-NO}" || return 0
+
+    if [ -r "${GADNET_HOME:-/opt/gadnet}/scripts/lib/load-system-conf.sh" ]; then
+        # shellcheck source=/dev/null
+        . "${GADNET_HOME:-/opt/gadnet}/scripts/lib/load-system-conf.sh"
+        load_system_conf_file "$SYSTEM_CONF" || true
+    fi
+    yesno "${LBU_SHUTDOWN_COMMIT_ENABLED:-true}" || return 0
+    [ -f "$LBU_CONF" ] || return 0
+    [ -x "$WRAPPER" ] || return 0
+    [ -f "$FIRST_BOOT_MARKER" ] || return 0
+    case "$(_sc_update_phase)" in
+        ''|stale|idle|committed|verified|pending_approval|scheduled|rolled_back|failed_unrecoverable) ;;
+        *)
+            ewarn "Update in progress - overlay not committed at shutdown"
+            return 0
+            ;;
+    esac
+
+    _sc_skip="${LBU_SHUTDOWN_COMMIT_SKIP_SEC:-300}"
+    _sc_age=$(( $(date +%s) - $(_sc_apkovl_mtime) ))
+    if [ "$_sc_age" -ge 0 ] && [ "$_sc_age" -lt "$_sc_skip" ]; then
+        einfo "Overlay committed ${_sc_age}s ago - not committing again"
+        return 0
+    fi
+
+    _sc_timeout="${LBU_SHUTDOWN_COMMIT_TIMEOUT_SEC:-120}"
+    ebegin "Committing the overlay before shutdown (up to ${_sc_timeout}s)"
+    timeout --kill-after=10 "$_sc_timeout" "$WRAPPER" commit -d >/dev/null 2>&1
+    _sc_rc=$?
+    if [ "$_sc_rc" -ne 0 ] && [ "$_sc_rc" -ne 124 ] && [ "$_sc_rc" -ne 137 ]; then
+        sleep 2
+        timeout --kill-after=10 "$_sc_timeout" "$WRAPPER" commit -d >/dev/null 2>&1
+        _sc_rc=$?
+    fi
+    if [ "$_sc_rc" -eq 0 ]; then
+        logger -t gadnet-shutdown-commit "shutdown commit done" 2>/dev/null || true
+    else
+        ewarn "Overlay commit failed (exit ${_sc_rc}) - the next boot loads the previous commit"
+        logger -p daemon.warning -t gadnet-shutdown-commit "shutdown commit exit ${_sc_rc}" 2>/dev/null || true
+    fi
+    eend 0
+}

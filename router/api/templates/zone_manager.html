@@ -1,0 +1,445 @@
+{% extends "base.html" %}
+{% set current_page = 'zones' %}
+
+{% block title %}{{ _('Zone Manager') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Manage network zones for Zero Trust segmentation') }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/zone-manager.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content network-page bg-dark-gradient zone-manager-page">
+    <div class="page-header">
+        <div class="network-heading">
+            <h1>{{ _('Zone Manager') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+            <p class="description">{{ _('Manage network zones for Zero Trust segmentation.') }}</p>
+        </div>
+        <button type="button" class="btn btn-secondary network-refresh" id="btn-refresh" title="{{ _('Refresh zones') }}">
+                <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Refresh') }}
+            </button>
+    </div>
+
+    <div class="page-actions">
+        <button type="button" class="btn btn-primary" id="btn-create-zone" aria-haspopup="dialog">
+            <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Create Zone') }}
+        </button>
+    </div>
+
+    <aside id="zones-ipv6-warning" class="info-box info-box-warning hidden" role="status"></aside>
+    <nav class="zone-related-settings" aria-label="{{ _('Related zone settings') }}">
+        <span>{{ _('Related zone settings') }}:</span>
+        <a href="/admin/ports">{{ _('Network ports') }}</a>
+        <a href="/admin/dns-filter">{{ _('DNS filtering') }}</a>
+        <a href="/admin/internet-access">{{ _('Internet access rules') }}</a>
+        <a href="/admin/connection-rules">{{ _('Connection rules') }}</a>
+        <a href="/admin/devices">{{ _('Device assignments') }}</a>
+    </nav>
+
+    <div class="stats-grid" id="zone-stats">
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="stat-total">-</div>
+            <div class="stat-label">{{ _('Total Zones') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="stat-active">-</div>
+            <div class="stat-label">{{ _('Active') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="stat-devices">-</div>
+            <div class="stat-label">{{ _('Device assignments') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="stat-vlans">-</div>
+            <div class="stat-label">{{ _('VLANs Used') }}</div>
+        </div>
+        <button type="button" class="stat-card card-glass stat-card-clickable" id="stat-topology"
+                aria-haspopup="dialog" title="{{ _('Click to manage network topology') }}">
+            <div class="stat-value" id="stat-mode">-</div>
+            <div class="stat-label">{{ _('Network Mode') }}</div>
+        </button>
+    </div>
+
+    <div class="card card-glass filters-card">
+        <div class="filters-row">
+            <div class="filter-group">
+                <label for="filter-search" class="sr-only">{{ _("Search zones") }}</label>
+                <input type="search" id="filter-search" placeholder="{{ _('Search zones…') }}" autocomplete="off">
+            </div>
+            <div class="filter-group">
+                <label for="filter-type" class="sr-only">{{ _('Filter by type') }}</label>
+                <select id="filter-type">
+                    <option value="">{{ _('All Types') }}</option>
+                    <option value="admin">{{ _('Admin') }}</option>
+                    <option value="trusted">{{ _('Trusted') }}</option>
+                    <option value="guest">{{ _('Guest') }}</option>
+                    <option value="iot">{{ _('IoT') }}</option>
+                    <option value="isolation">{{ _('Isolation') }}</option>
+                    <option value="management">{{ _('Management') }}</option>
+                    <option value="custom">{{ _('Custom') }}</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filter-status" class="sr-only">{{ _('Filter by status') }}</label>
+                <select id="filter-status">
+                    <option value="">{{ _('All Status') }}</option>
+                    <option value="active">{{ _('Active') }}</option>
+                    <option value="inactive">{{ _('Inactive') }}</option>
+                    <option value="error">{{ _('Error') }}</option>
+                    <option value="pending">{{ _('Pending') }}</option>
+                </select>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="card card-glass zones-card">
+        <div id="zones-list" class="zones-grid" role="list" aria-label="{{ _('Network zones') }}">
+            <div class="loading-state">
+                <div class="skeleton skeleton-card"></div>
+                <div class="skeleton skeleton-card"></div>
+                <div class="skeleton skeleton-card"></div>
+            </div>
+        </div>
+        <div id="zones-empty" class="empty-state hidden">
+            <img src="/static/images/icons/32/network.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+            <h3>{{ _('No zones configured') }}</h3>
+            <p>{{ _('Create your first network zone to get started with Zero Trust segmentation.') }}</p>
+            <button type="button" class="btn btn-primary" id="btn-create-zone-empty">{{ _('Create Zone') }}</button>
+        </div>
+        <div id="zones-error" class="info-box info-box-danger hidden" role="alert" style="margin-top: 1rem;">
+            <strong>{{ _('Error loading data') }}</strong>
+            <p class="description" id="zones-error-detail"></p>
+        </div>
+    </div>
+</div>
+
+<dialog data-config-sheet="wide" id="zone-modal" class="modal" aria-labelledby="modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="modal-title">{{ _('Create Zone') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="zone-form">
+            <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+            <div class="modal-body">
+                <fieldset class="form-section">
+                    <legend>{{ _('Basic Information') }}</legend>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="zone-name">{{ _('Zone Name') }} <span class="required" aria-hidden="true">*</span></label>
+                            <input type="text" id="zone-name" name="zone_name" required
+                                   minlength="2" maxlength="64" placeholder="{{ _('e.g., Guest Network') }}">
+                            <small class="form-hint">{{ _('Human-readable name (2-64 characters)') }}</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="zone-id">{{ _('Zone ID') }} <span class="required" aria-hidden="true">*</span></label>
+                            <input type="text" id="zone-id" name="zone_id" required
+                                   pattern="^[a-z][a-z0-9_]{1,9}$" minlength="2" maxlength="10"
+                                   placeholder="{{ _('e.g., visitors') }}">
+                            <small class="form-hint">{{ _('2–10 characters: lowercase letters, numbers, underscore (auto-generated)') }}</small>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="zone-type">{{ _('Zone Type') }} <span class="required" aria-hidden="true">*</span></label>
+                            <select id="zone-type" name="zone_type" required>
+                                <option value="admin">{{ _('Admin - Full management') }}</option>
+                                <option value="trusted">{{ _('Trusted - Full access') }}</option>
+                                <option value="guest" selected>{{ _('Guest - Limited access') }}</option>
+                                <option value="iot">{{ _('IoT - Restricted protocols') }}</option>
+                                <option value="isolation">{{ _('Isolation - No internet') }}</option>
+                                <option value="management">{{ _('Management - Admin network') }}</option>
+                                <option value="custom">{{ _('Custom - User defined') }}</option>
+                            </select>
+                            <small class="form-hint">{{ _('Zone ID, type and VLAN are fixed after creation.') }}</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="vlan-id">{{ _('VLAN ID') }} <span class="required" aria-hidden="true">*</span></label>
+                            <input type="number" id="vlan-id" name="vlan_id" required
+                                   min="1" max="4094" placeholder="{{ _('e.g., 20') }}">
+                            <small class="form-hint">{{ _('1-4094, must be unique') }}</small>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset id="flat-range-config" class="form-section hidden">
+                    <legend>{{ _('Zone address range (flat network)') }}</legend>
+                    <p class="form-hint">{{ _('This range identifies the zone on the shared network, even when DHCP is off.') }}</p>
+                    <div class="form-grid">
+                        <div class="form-group"><label for="flat-range-start">{{ _('Range Start') }}</label><input id="flat-range-start" type="text" placeholder="192.168.1.151"></div>
+                        <div class="form-group"><label for="flat-range-end">{{ _('Range End') }}</label><input id="flat-range-end" type="text" placeholder="192.168.1.175"></div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend>{{ _('IPv6 configuration') }}</legend>
+                    <div class="form-group"><label class="toggle-label"><input type="checkbox" id="ipv6-enabled"><span>{{ _('Enable IPv6 zone rules') }}</span></label></div>
+                    <div class="form-grid">
+                        <div class="form-group"><label for="subnet-v6">{{ _('IPv6 subnet (CIDR)') }}</label><input id="subnet-v6" type="text" placeholder="fd12:3456:789a:6::/64"></div>
+                        <div class="form-group"><label for="gateway-v6">{{ _('IPv6 gateway') }}</label><input id="gateway-v6" type="text" placeholder="fd12:3456:789a:6::1"></div>
+                    </div>
+                    <small class="form-hint">{{ _('A valid IPv6 subnet is required when creating a flat-network zone. Existing IPv6 isolation cannot be silently removed.') }}</small>
+                    <small class="form-hint">{{ _('These fields configure IPv6 zone policy. Address assignment and router advertisements are managed by network settings; per-zone SLAAC is unavailable on a flat network.') }}</small>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend>{{ _('Network Configuration') }}</legend>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="subnet">{{ _('Subnet (CIDR)') }} <span class="required" aria-hidden="true">*</span></label>
+                            <input type="text" id="subnet" name="subnet" required
+                                   pattern="^(\d{1,3}\.){3}\d{1,3}/\d{1,2}$"
+                                   placeholder="{{ _('e.g., 192.168.20.0/24') }}">
+                            <small class="form-hint">{{ _('IPv4 CIDR notation (minimum /8)') }}</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="dns-servers">{{ _('DNS Servers') }}</label>
+                            <input type="text" id="dns-servers" name="dns_servers"
+                                   placeholder="{{ _('e.g., 1.1.1.1, 8.8.8.8') }}">
+                            <small class="form-hint">{{ _('Comma-separated IP addresses') }}</small>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend>
+                        <label class="toggle-label">
+                            <input type="checkbox" id="dhcp-enabled" name="dhcp_enabled" checked>
+                            <span>{{ _('DHCP Server') }}</span>
+                        </label>
+                    </legend>
+                    <div id="dhcp-config" class="dhcp-config">
+                        <div class="form-grid" id="dhcp-range-config">
+                            <div class="form-group">
+                                <label for="dhcp-range-start">{{ _('Range Start') }}</label>
+                                <input type="text" id="dhcp-range-start" name="dhcp_range_start"
+                                       pattern="^(\d{1,3}\.){3}\d{1,3}$"
+                                       placeholder="{{ _('e.g., 192.168.20.100') }}">
+                            </div>
+                            <div class="form-group">
+                                <label for="dhcp-range-end">{{ _('Range End') }}</label>
+                                <input type="text" id="dhcp-range-end" name="dhcp_range_end"
+                                       pattern="^(\d{1,3}\.){3}\d{1,3}$"
+                                       placeholder="{{ _('e.g., 192.168.20.200') }}">
+                            </div>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="dhcp-lease-time">{{ _('Lease Time') }}</label>
+                                <input id="dhcp-lease-time" name="dhcp_lease_time" value="12h" required pattern="([0-9]+[smhdw]?|infinite)">
+                                <small class="form-hint">{{ _('Examples: 30m, 12h, 7d, infinite.') }}</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="dhcp-domain">{{ _('Domain Name') }}</label>
+                                <input type="text" id="dhcp-domain" name="dhcp_domain_name"
+                                       value="{{ config.default_dhcp_domain | default('gadnet.lan') | e }}" placeholder="{{ _('e.g., gadnet') }}">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="dhcp-max-leases">{{ _('Maximum DHCP leases (VLAN mode)') }}</label>
+                            <input id="dhcp-max-leases" type="number" min="1" max="65535" placeholder="{{ _('Automatic') }}">
+                            <small class="form-hint">{{ _('Flat mode uses a shared lease limit. Isolation DHCP is required for onboarding.') }}</small>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend>{{ _('Access Control') }}</legend>
+                    <div class="form-group">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="internet-access" name="internet_access" checked>
+                            <span>{{ _('Internet Access') }}</span>
+                        </label>
+                        <small class="form-hint">{{ _('Allow devices in this zone to access the internet') }}</small>
+                    </div>
+                    <div class="form-group">
+                        <div id="inter-zone-access-title" class="zone-access-title">{{ _('Inter-Zone Access') }}</div>
+                        <div id="inter-zone-access" role="group"
+                             aria-labelledby="inter-zone-access-title" aria-describedby="inter-zone-access-hint">
+                            <span class="loading-text">{{ _('Loading zones...') }}</span>
+                        </div>
+                        <small id="inter-zone-access-hint" class="form-hint">{{ _("Select which zones this zone can reach. Access is unidirectional - granting access here does not grant the reverse; the target zone must allow inbound traffic separately.") }}</small>
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend>{{ _('Quality of Service') }}</legend>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="qos-priority">{{ _('Priority Level') }}</label>
+                            <input type="range" id="qos-priority" name="qos_priority"
+                                   min="0" max="7" value="3" class="slider">
+                            <div class="slider-labels">
+                                <span>{{ _('Low (0)') }}</span>
+                                <span id="qos-value">3</span>
+                                <span>{{ _('High (7)') }}</span>
+                            </div>
+                            <small class="form-hint">{{ _('Priority is stored as policy metadata. Current traffic shaping enforces bandwidth limits only.') }}</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="bandwidth-limit">{{ _('Download limit (Mbps)') }}</label>
+                            <input type="number" id="bandwidth-limit" name="bandwidth_limit_mbps"
+                                   min="1" max="10000" step="1" placeholder="{{ _('No limit') }}">
+                            <small class="form-hint">{{ _('Leave empty for unlimited') }}</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="upload-bandwidth-limit">{{ _('Upload limit (Mbps)') }}</label>
+                            <input type="number" id="upload-bandwidth-limit" name="upload_bandwidth_limit_mbps" min="1" max="10000" step="1" disabled placeholder="{{ _('Same as download') }}">
+                            <small class="form-hint">{{ _('Requires a download limit. Leave empty to use the same limit in both directions. Clearing the download limit removes both limits.') }}</small>
+                        </div>
+                    </div>
+                    <details class="admin-disclosure zone-bandwidth-assistant">
+                        <summary>{{ _('Bandwidth setup assistant') }}</summary>
+                        <div class="admin-disclosure__body">
+                            <p class="form-hint">{{ _('Enter measured connection speeds without other transfers. These are limits for this zone; several zones can still saturate the connection. Saving the zone applies the limits.') }}</p>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="qos-measured-download">{{ _('Measured download (Mbps)') }}</label>
+                                    <input type="number" id="qos-measured-download" min="2" max="10000" step="any">
+                                </div>
+                                <div class="form-group">
+                                    <label for="qos-measured-upload">{{ _('Measured upload (Mbps)') }}</label>
+                                    <input type="number" id="qos-measured-upload" min="2" max="10000" step="any">
+                                </div>
+                                <div class="form-group">
+                                    <label for="qos-headroom">{{ _('Capacity to leave available (%)') }}</label>
+                                    <input type="number" id="qos-headroom" min="5" max="30" value="10" step="1">
+                                </div>
+                                <button type="button" id="qos-suggest" class="btn btn-secondary">{{ _('Calculate and fill limits') }}</button>
+                            </div>
+                            <p id="qos-suggestion" role="status" aria-live="polite"></p>
+                        </div>
+                    </details>
+                </fieldset>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancel">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary" id="btn-submit">{{ _('Create Zone') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog id="delete-modal" class="modal modal-danger" aria-labelledby="delete-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="delete-modal-title">{{ _('Delete Zone') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="warning-message">
+                <img src="/static/images/icons/32/alert-triangle.png" alt="" class="icon-png icon-xl" aria-hidden="true">
+                <p>{{ _('Are you sure you want to delete zone') }} <strong id="delete-zone-name"></strong>?</p>
+            </div>
+            <div id="delete-migration" class="migration-section hidden">
+                <p>{{ _('This zone has') }} <strong id="delete-device-count"></strong> {{ _('devices. Select a target zone for migration:') }}</p>
+                <div class="form-group">
+                    <label for="migration-target">{{ _('Migrate Devices To:') }}</label>
+                    <select id="migration-target" required>
+                        <option value="">{{ _('Select zone...') }}</option>
+                    </select>
+                </div>
+            </div>
+            <p class="text-muted">{{ _('This action will remove all firewall rules and DHCP configuration for this zone.') }}</p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-delete-cancel" aria-label="{{ _('Cancel deletion') }}">{{ _('Cancel') }}</button>
+            <button type="button" class="btn btn-danger" id="btn-delete-confirm" aria-label="{{ _('Confirm zone deletion') }}">{{ _('Delete Zone') }}</button>
+        </div>
+        <input type="hidden" id="delete-zone-id">
+    </div>
+</dialog>
+
+<dialog id="topology-modal" data-config-sheet="wide" class="modal" aria-labelledby="topology-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="topology-modal-title">{{ _('Network Topology') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="topology-info" id="topology-info">
+                <div class="topology-current">
+                    <span class="topology-label">{{ _('Current mode:') }}</span>
+                    <span class="topology-value" id="topology-current-mode">-</span>
+                </div>
+                <div class="topology-current">
+                    <span class="topology-label">{{ _('Detection reason:') }}</span>
+                    <span class="topology-value" id="topology-reason">-</span>
+                </div>
+                <div class="topology-current">
+                    <span class="topology-label">{{ _('Detected at:') }}</span>
+                    <span class="topology-value" id="topology-detected-at">-</span>
+                </div>
+            </div>
+
+            <div id="topology-switches" hidden>
+                <a href="/admin/ports">{{ _('Managed switches') }}</a>
+                <ul id="topology-switch-list"></ul>
+            </div>
+
+            <div class="topology-upgrade hidden" id="topology-upgrade">
+                <img src="/static/images/icons/18/network.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                <span>{{ _('Managed switch detected. Switch to VLAN mode for full layer-2 isolation.') }}</span>
+            </div>
+
+            <fieldset class="form-section">
+                <legend>{{ _('Change Network Mode') }}</legend>
+                <div class="radio-group" id="topology-mode-radios">
+                    <label class="radio-option">
+                        <input type="radio" name="topology-mode" value="auto">
+                        <span class="radio-label">{{ _('Auto-detect') }}</span>
+                        <span class="radio-desc">{{ _('Probe for managed switch at startup and on device connect') }}</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="topology-mode" value="vlan">
+                        <span class="radio-label">{{ _('VLAN (802.1Q)') }}</span>
+                        <span class="radio-desc">{{ _('Force VLAN mode - requires managed switch with tagged ports') }}</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="topology-mode" value="flat">
+                        <span class="radio-label">{{ _('Flat (IP isolation)') }}</span>
+                        <span class="radio-desc">{{ _('Isolates by address range the traffic that passes through the router. Devices on the same unmanaged switch still reach each other directly - use VLAN mode to separate them.') }}</span>
+                    </label>
+                </div>
+            </fieldset>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-topology-redetect">
+                <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Re-detect') }}
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-topology-apply">
+                {{ _('Apply Mode') }}
+            </button>
+        </div>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block footer %}
+{% include "partials/admin_footer.html" with context %}
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/config-options.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/entity-timeline.js?v={{ asset_version }}-sheets-2"></script>
+<script defer src="/static/js/zone-qos-assistant.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/core/step-up.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/zone-manager.js?v={{ asset_version }}"></script>
+{% endblock %}

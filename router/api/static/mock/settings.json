@@ -1,0 +1,564 @@
+{
+  "_comment": "Dev-only mock for /admin/settings. Mirrors SectionsResponse / SectionDescriptor / FieldDescriptor in api/admin/routes/settings.py. Served when the footer mock-data toggle is ON (debug_mode). Editing persists to localStorage (gadnet-mock-settings), NOT to config/system.conf.",
+  "sections": [
+    {
+      "id": "interface",
+      "label": "Interface preferences",
+      "description": "Per-browser preferences (auto-refresh, density) are managed by the footer popup (Display preferences). They live in localStorage.",
+      "read_only": true,
+      "fields": []
+    },
+    {
+      "id": "security_rate_limits",
+      "label": "Rate limits",
+      "description": "Per-IP throttling on login, API, and CSRF endpoints.",
+      "read_only": false,
+      "fields": [
+        {
+          "key": "RATE_LIMIT_LOGIN",
+          "label": "Login rate limit",
+          "description": "Maximum login attempts per source IP. Format: '<count>/<window>'.",
+          "field_type": "rate",
+          "current_value": "20/minute",
+          "default_value": "10/minute",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "RATE_LIMIT_API",
+          "label": "General API rate limit",
+          "description": "Per-IP ceiling for admin-API requests. Multi-tab dashboards burn hundreds of tokens/min — size generously.",
+          "field_type": "rate",
+          "current_value": "2000/minute",
+          "default_value": "2000/minute",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "RATE_LIMIT_WIFI_CONFIG",
+          "label": "WiFi config endpoint rate limit",
+          "description": "Rate limit for /admin/api/wifi/* writes.",
+          "field_type": "rate",
+          "current_value": "30/hour",
+          "default_value": "30/hour",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "CSRF_RATE_LIMIT_MAX",
+          "label": "CSRF token requests (max per window)",
+          "description": "Max /auth/csrf-token mints per source IP within CSRF_RATE_LIMIT_WINDOW seconds.",
+          "field_type": "int",
+          "current_value": 2000,
+          "default_value": 2000,
+          "choices": [],
+          "requires_restart": false,
+          "min_value": 10,
+          "max_value": 100000
+        },
+        {
+          "key": "CSRF_RATE_LIMIT_WINDOW",
+          "label": "CSRF rate-limit window (seconds)",
+          "description": "Sliding window length for CSRF_RATE_LIMIT_MAX.",
+          "field_type": "int",
+          "current_value": 60,
+          "default_value": 60,
+          "choices": [],
+          "requires_restart": false,
+          "min_value": 5,
+          "max_value": 3600
+        }
+      ]
+    },
+    {
+      "id": "security_sessions",
+      "label": "Sessions",
+      "description": "Timeouts and per-role concurrent session limits.",
+      "read_only": false,
+      "fields": [
+        {
+          "key": "SESSION_TIMEOUT_MINUTES",
+          "label": "Session idle timeout (minutes)",
+          "description": "Inactivity timeout before the JWT session is considered idle.",
+          "field_type": "int",
+          "current_value": 45,
+          "default_value": 30,
+          "choices": [],
+          "requires_restart": false,
+          "min_value": 5,
+          "max_value": 1440
+        },
+        {
+          "key": "SESSION_REFRESH_MINUTES",
+          "label": "Session refresh interval (minutes)",
+          "description": "How often a live session is silently refreshed.",
+          "field_type": "int",
+          "current_value": 15,
+          "default_value": 15,
+          "choices": [],
+          "requires_restart": false,
+          "min_value": 1,
+          "max_value": 720
+        },
+        {
+          "key": "SESSION_ABSOLUTE_TIMEOUT_SECONDS",
+          "label": "Absolute session lifetime (seconds)",
+          "description": "Maximum total session lifetime regardless of activity. Re-authentication required when reached.",
+          "field_type": "int",
+          "current_value": 28800,
+          "default_value": 28800,
+          "choices": [],
+          "requires_restart": false,
+          "min_value": 900,
+          "max_value": 604800
+        },
+        {
+          "key": "SESSION_LIMIT_ADMIN",
+          "label": "Concurrent sessions per admin",
+          "description": "Maximum concurrent sessions for the admin role.",
+          "field_type": "int",
+          "current_value": 5,
+          "default_value": 5,
+          "choices": [],
+          "requires_restart": false,
+          "min_value": 1,
+          "max_value": 50
+        },
+        {
+          "key": "SESSION_LIMIT_USER",
+          "label": "Concurrent sessions per user",
+          "description": "Maximum concurrent sessions for the user role.",
+          "field_type": "int",
+          "current_value": 3,
+          "default_value": 3,
+          "choices": [],
+          "requires_restart": false,
+          "min_value": 1,
+          "max_value": 20
+        }
+      ]
+    },
+    {
+      "id": "security_password",
+      "label": "Password policy & lockout",
+      "description": "Strength requirements for new passwords and the account-lockout policy after repeated failed logins.",
+      "read_only": false,
+      "fields": [
+        {
+          "key": "MIN_PASSWORD_LENGTH",
+          "label": "Minimum password length",
+          "description": "Lower bound enforced on every new password.",
+          "field_type": "int",
+          "current_value": 12,
+          "default_value": 12,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": 8,
+          "max_value": 128
+        },
+        {
+          "key": "MAX_PASSWORD_LENGTH",
+          "label": "Maximum password length",
+          "description": "Upper bound enforced on every new password.",
+          "field_type": "int",
+          "current_value": 128,
+          "default_value": 128,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": 16,
+          "max_value": 1024
+        },
+        {
+          "key": "PASSWORD_REQUIRE_UPPER",
+          "label": "Require uppercase letter",
+          "description": "Reject passwords without at least one uppercase letter.",
+          "field_type": "bool",
+          "current_value": true,
+          "default_value": true,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "PASSWORD_REQUIRE_LOWER",
+          "label": "Require lowercase letter",
+          "description": "Reject passwords without at least one lowercase letter.",
+          "field_type": "bool",
+          "current_value": true,
+          "default_value": true,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "PASSWORD_REQUIRE_DIGIT",
+          "label": "Require digit",
+          "description": "Reject passwords without at least one digit.",
+          "field_type": "bool",
+          "current_value": true,
+          "default_value": true,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "PASSWORD_REQUIRE_SPECIAL",
+          "label": "Require special character",
+          "description": "Reject passwords without at least one special character.",
+          "field_type": "bool",
+          "current_value": false,
+          "default_value": true,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "MAX_FAILED_ATTEMPTS",
+          "label": "Account lockout — max failed attempts",
+          "description": "Consecutive failed logins before the account locks. Counter resets after LOCKOUT_DURATION_MINUTES.",
+          "field_type": "int",
+          "current_value": 5,
+          "default_value": 5,
+          "choices": [],
+          "requires_restart": false,
+          "min_value": 2,
+          "max_value": 100
+        },
+        {
+          "key": "LOCKOUT_DURATION_MINUTES",
+          "label": "Account lockout duration (minutes)",
+          "description": "How long the account stays locked after exceeding the threshold.",
+          "field_type": "int",
+          "current_value": 15,
+          "default_value": 15,
+          "choices": [],
+          "requires_restart": false,
+          "min_value": 1,
+          "max_value": 1440
+        }
+      ]
+    },
+    {
+      "id": "privacy",
+      "label": "Privacy",
+      "description": "SNI observation mode. For finer controls see the dedicated /admin/sni-mode page.",
+      "read_only": false,
+      "fields": [
+        {
+          "key": "SNI_MODE",
+          "label": "SNI observation mode",
+          "description": "off=disabled, monitor=log SNI client visits (PII!), hide=verify ECH forwarding intact.",
+          "field_type": "enum",
+          "current_value": "off",
+          "default_value": "off",
+          "choices": ["off", "monitor", "hide"],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        }
+      ]
+    },
+    {
+      "id": "logging",
+      "label": "Log rotation",
+      "description": "Rotation size and retained backups for the API, Unbound, dnsmasq, and audit-failover journals.",
+      "read_only": false,
+      "fields": [
+        {
+          "key": "GADNET_API_LOG_MAX_MB",
+          "label": "API log: rotation size (MB)",
+          "description": "Rotate /var/log/gadnet/api.log when it reaches this size.",
+          "field_type": "int",
+          "current_value": 50,
+          "default_value": 50,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": 1,
+          "max_value": 1024
+        },
+        {
+          "key": "GADNET_API_LOG_BACKUPS",
+          "label": "API log: kept backups",
+          "description": "How many rotated copies of api.log to retain on disk.",
+          "field_type": "int",
+          "current_value": 5,
+          "default_value": 5,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": 0,
+          "max_value": 100
+        },
+        {
+          "key": "UNBOUND_LOG_MAX_MB",
+          "label": "Unbound log: rotation size (MB)",
+          "description": "Rotate /var/log/unbound/unbound.log when it reaches this size.",
+          "field_type": "int",
+          "current_value": 20,
+          "default_value": 20,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": 1,
+          "max_value": 1024
+        },
+        {
+          "key": "UNBOUND_LOG_BACKUPS",
+          "label": "Unbound log: kept backups",
+          "description": "How many rotated copies of unbound.log to retain.",
+          "field_type": "int",
+          "current_value": 5,
+          "default_value": 5,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": 0,
+          "max_value": 100
+        },
+        {
+          "key": "DNSMASQ_LOG_MAX_MB",
+          "label": "Dnsmasq log: rotation size (MB)",
+          "description": "Rotate /var/log/dnsmasq.log when it reaches this size.",
+          "field_type": "int",
+          "current_value": 20,
+          "default_value": 20,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": 1,
+          "max_value": 1024
+        },
+        {
+          "key": "DNSMASQ_LOG_BACKUPS",
+          "label": "Dnsmasq log: kept backups",
+          "description": "How many rotated copies of dnsmasq.log to retain.",
+          "field_type": "int",
+          "current_value": 5,
+          "default_value": 5,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": 0,
+          "max_value": 100
+        },
+        {
+          "key": "AUDIT_FAILOVER_LOG_MAX_MB",
+          "label": "Audit failover journal: rotation size (MB)",
+          "description": "Rotate the failover JSONL journal when it reaches this size. Used only when Redis is unreachable.",
+          "field_type": "int",
+          "current_value": 10,
+          "default_value": 10,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": 1,
+          "max_value": 512
+        },
+        {
+          "key": "AUDIT_FAILOVER_LOG_BACKUPS",
+          "label": "Audit failover journal: kept backups",
+          "description": "Retained backups of the failover JSONL journal.",
+          "field_type": "int",
+          "current_value": 10,
+          "default_value": 10,
+          "choices": [],
+          "requires_restart": true,
+          "min_value": 0,
+          "max_value": 100
+        }
+      ]
+    },
+    {
+      "id": "system_info",
+      "label": "System information",
+      "description": "Read-only device snapshot — model, resources, versions, uptime, temperature and health (test data in dev).",
+      "read_only": true,
+      "fields": [
+        {
+          "key": "MODEL",
+          "label": "Model",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "Raspberry Pi 5 Model B Rev 1.0",
+          "default_value": "Raspberry Pi 5 Model B Rev 1.0",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "CPU",
+          "label": "CPU",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "Cortex-A76 ×4 (12.5%)",
+          "default_value": "Cortex-A76 ×4 (12.5%)",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "MEMORY",
+          "label": "Memory",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "1.8 / 8.0 GB (22%)",
+          "default_value": "1.8 / 8.0 GB (22%)",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "DISK",
+          "label": "Disk",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "6.2 / 29.1 GB (21%)",
+          "default_value": "6.2 / 29.1 GB (21%)",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "ALPINE_VERSION",
+          "label": "Alpine version",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "3.23",
+          "default_value": "3.23",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "KERNEL_VERSION",
+          "label": "Kernel",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "6.12.0-rpi",
+          "default_value": "6.12.0-rpi",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "APP_VERSION",
+          "label": "GADNET version",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "1.0.0",
+          "default_value": "1.0.0",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "UPTIME",
+          "label": "Uptime",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "5d 3h 22m",
+          "default_value": "5d 3h 22m",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "BOOT_TIME",
+          "label": "Booted",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "2026-05-26T09:41:00+00:00",
+          "default_value": "2026-05-26T09:41:00+00:00",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "CPU_TEMPERATURE",
+          "label": "CPU temperature",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "47.2 °C",
+          "default_value": "47.2 °C",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "HOSTNAME",
+          "label": "Hostname",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "gadnet.local",
+          "default_value": "gadnet.local",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "GADNET_HOSTNAME",
+          "label": "Configured hostname",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "gadnet.local",
+          "default_value": "gadnet.local",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "ROUTER_IP",
+          "label": "Router IP",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "192.168.1.1",
+          "default_value": "192.168.1.1",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "NETWORK_MODE",
+          "label": "Network mode",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "auto",
+          "default_value": "auto",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        },
+        {
+          "key": "HEALTH",
+          "label": "Health",
+          "description": "Read-only system information.",
+          "field_type": "string",
+          "current_value": "Healthy",
+          "default_value": "Healthy",
+          "choices": [],
+          "requires_restart": false,
+          "min_value": null,
+          "max_value": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{% set _is_signin = (sandbox_purpose | default('setup')) == 'signin' %}
+{% set portal_title = _('Router administration') if _is_signin else _('Router configuration') %}
+{% set portal_subtitle = _('Sign in') if _is_signin else _('First initialization') %}
+
+<main id="sandbox-card"
+      data-sandbox-card="{{ sandbox_flavour | default('unknown', true) | e }}"
+      class="portal-container"
+      aria-label="{{ _('Continue in a browser') }}">
+    {% include 'partials/portal_header.html' with context %}
+
+    <div class="portal-info-box portal-info-box--warning">
+        <strong>
+            {%- if _is_signin -%}
+            {{ _('Finish signing in in your usual browser') }}
+            {%- else -%}
+            {{ _('Finish setup in your usual browser') }}
+            {%- endif -%}
+        </strong>
+        <p>
+            {%- if _is_signin -%}
+            {{ _('This window belongs to your operating system, not to a full browser. It cannot use the certificate or passkey stored on this device, so signing in has to happen elsewhere. Your network is working normally.') }}
+            {%- else -%}
+            {{ _('This window belongs to your operating system, not to a full browser. It cannot install the router security certificate that setup needs, so the last steps have to happen elsewhere. Your network is working normally.') }}
+            {%- endif -%}
+        </p>
+
+        <ol class="portal-sandbox-steps">
+            <li>
+                {%- if sandbox_flavour == 'android' -%}
+                {{ _("Open the menu at the top of this window and choose “Use this network as is”. The window closes and your Wi-Fi keeps working.") }}
+                {%- elif sandbox_flavour == 'windows' -%}
+                {{ _('Close this sign-in window. Your Wi-Fi keeps working.') }}
+                {%- elif sandbox_flavour == 'apple' -%}
+                    {%- if not _is_signin and sandbox_wifi_released -%}
+                    {{ _("Tap Done in the top right (or Cancel, then choose “Use Without Internet”). Your Wi-Fi keeps working.") }}
+                    {%- elif not _is_signin -%}
+                    {{ _("Tap Keep Wi-Fi connected below first so iPhone switches Cancel to Done, or tap Cancel, then choose “Use Without Internet”. Your Wi-Fi keeps working.") }}
+                    {%- else -%}
+                    {{ _("Tap Cancel, then choose “Use Without Internet”. Your Wi-Fi keeps working.") }}
+                    {%- endif -%}
+                {%- else -%}
+                {{ _('Close this window. Your Wi-Fi keeps working.') }}
+                {%- endif -%}
+            </li>
+            <li>
+                {%- if sandbox_flavour == 'android' -%}
+                {{ _('Open Chrome, or whichever browser you normally use.') }}
+                {%- elif sandbox_flavour == 'windows' -%}
+                {{ _('Open Edge, Chrome, or whichever browser you normally use.') }}
+                {%- elif sandbox_flavour == 'apple' -%}
+                {{ _('Open Safari, or whichever browser you normally use.') }}
+                {%- else -%}
+                {{ _('Open the browser you normally use.') }}
+                {%- endif -%}
+            </li>
+            <li>{{ _('Paste this address into the address bar:') }}</li>
+        </ol>
+
+        {% if sandbox_flavour == 'apple' and not _is_signin %}
+            {% if sandbox_wifi_released %}
+            <div id="sandbox-wifi-released" class="portal-info-box portal-info-box--success" role="status">
+                <strong>{{ _('Wi-Fi connection unlocked for Safari') }}</strong>
+                <p>{{ _('iPhone will keep this Wi-Fi connected when you tap Done and switch to Safari or Settings to install the certificate and enter the PIN.') }}</p>
+            </div>
+            {% else %}
+            <form method="post" action="/captive-portal/release-for-browser" class="portal-sandbox-release">
+                <button type="submit" id="sandbox-release-btn" class="portal-btn portal-btn--primary portal-btn--full">
+                    {{ _('Keep Wi-Fi connected') }}
+                </button>
+            </form>
+            {% endif %}
+        {% endif %}
+
+        <div class="portal-sandbox-addr">
+            <code id="sandbox-url" class="portal-reentry-code">{{ sandbox_url | e }}</code>
+            {% if portal_copy_js %}
+            <button type="button"
+                    id="sandbox-copy-btn"
+                    class="portal-btn portal-btn--secondary portal-btn--small portal-copy-btn"
+                    aria-label="{{ _('Copy the sign-in address to the clipboard') if _is_signin else _('Copy the setup address to the clipboard') }}"
+                    data-copy-target="sandbox-url"
+                    data-copy-default-label="{{ _('Copy address') }}"
+                    data-copy-done-label="{{ _('Copied!') }}"
+                    data-copy-manual-label="{{ _('Select and copy it by hand') }}">
+                <img src="/static/images/icons/24/copy.png" alt="" class="icon-png" width="14" height="14">
+                <span class="portal-copy-btn-label">{{ _('Copy address') }}</span>
+            </button>
+            {% endif %}
+        </div>
+
+        <p class="portal-text-helper">{{ _('No copy button? Press and hold the address (or triple-click it) to select it.') }}</p>
+    </div>
+
+    {% if sandbox_ssid %}
+    <div class="portal-surface-box">
+        {% if sandbox_on_ap %}
+        <strong>{{ _("You are on the router’s setup network") }}</strong>
+        <p class="portal-text-caption">{{ _('This device is connected to %(ssid)s. Stay on it while you open the address above.') % {'ssid': sandbox_ssid} }}</p>
+        {% else %}
+        <strong>{{ _("Not on the router’s network yet?") }}</strong>
+        <p class="portal-text-caption">{{ _('The router is broadcasting a setup network called %(ssid)s. Join it from your Wi-Fi settings, then open the address above.') % {'ssid': sandbox_ssid} }}</p>
+        {% if sandbox_wifi_url %}
+        <p class="portal-text-helper">{{ _('On that network the address is %(url)s.') % {'url': sandbox_wifi_url} }}</p>
+        {% endif %}
+        {% endif %}
+    </div>
+    {% endif %}
+</main>
+{% if portal_copy_js %}
+<script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>{{ portal_copy_js | safe }}</script>
+{% endif %}

@@ -1,0 +1,80 @@
+app:
+  name: "GADNET - Router Zero Trust"
+  version: "2.0.0"
+  description: "Zero Trust Network Router with Progressive Web App Administration"
+  environment: "production"
+  debug: false
+
+server:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 1
+  worker_class: "uvicorn.workers.UvicornWorker"
+  reload: false
+  log_level: "info"
+  access_log: true
+
+api:
+  title: "GADNET - Router Zero Trust API"
+  description: "Zero Trust Network Router REST API"
+  version: "2.0.0"
+  docs_url: "/docs"
+  redoc_url: "/redoc"
+  openapi_url: "/openapi.json"
+
+cors:
+  enabled: true
+  allow_origins:
+    - "https://admin.gadnet"
+    - "https://gadnet"
+  allow_methods:
+    - "GET"
+    - "POST"
+    - "PUT"
+    - "DELETE"
+    - "OPTIONS"
+  allow_headers:
+    - "Authorization"
+    - "Content-Type"
+    - "X-CSRF-Token"
+    - "X-Request-ID"
+    - "Accept"
+    - "Accept-Language"
+    - "Origin"
+  allow_credentials: true
+  max_age: 3600
+
+rate_limiting:
+  enabled: true
+  default_limit: "100/minute"
+  auth_limit: "10/minute"
+  admin_limit: "200/minute"
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "/var/log/gadnet/app.log"
+  max_size: "10MB"
+  backup_count: 5
+
+admin:
+  enabled: true
+  host: "admin.gadnet"
+  ssl_required: true
+  session_timeout: 3600
+
+pwa:
+  name: "GADNET - Router Zero Trust Admin"
+  short_name: "gadnet"
+  description: "Zero Trust Network Router Administration"
+  theme_color: "#1976d2"
+  background_color: "#ffffff"
+  display: "standalone"
+  start_url: "/"
+
+paths:
+  static: "/app/api/static"
+  templates: "/app/api/templates"
+  logs: "/var/log/gadnet"
+  certificates: "/etc/gadnet/certs"
+  backup: "/var/backup/gadnet"

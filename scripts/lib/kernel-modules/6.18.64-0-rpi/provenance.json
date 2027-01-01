@@ -1,0 +1,14 @@
+{
+  "module": "act_vlan.ko",
+  "license": "GPL-2.0-only",
+  "kernel_abi": "6.18.64-0-rpi",
+  "module_sha256": "0011025377a097f72533883a5bcd975261ff1ad4f17e96a321343b086b63dd9c",
+  "headers": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/linux-rpi-dev-6.18.64-r0.apk",
+    "sha256": "cac003e259beede4eb557f9c21b657197424d0649a1dd628bfc368a2b7655121",
+    "signature_verified_by": "apk verify using Alpine 3.24 trust store"
+  },
+  "source_recipe": "https://raw.githubusercontent.com/alpinelinux/aports/3a17081979dbe75f8ca97388e2caaf3d7ef9d843/main/linux-rpi/APKBUILD",
+  "compiler": "Debian GCC 14.2.0, aarch64",
+  "vermagic": "6.18.64-0-rpi SMP preempt mod_unload modversions aarch64"
+}

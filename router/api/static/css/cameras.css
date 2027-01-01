@@ -1,0 +1,365 @@
+.cameras-page [hidden] {
+    display: none !important;
+}
+
+.cameras-page .stat-value-text {
+    font-family: inherit;
+    font-size: var(--font-size-xl, 1.25rem);
+    font-weight: var(--font-weight-semibold, 600);
+    text-transform: capitalize;
+}
+
+.cameras-page .mode-radio-group {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-3, 12px);
+    margin-bottom: var(--space-4, 16px);
+}
+
+.cameras-page .mode-radio-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 8px);
+    padding: var(--space-4, 16px);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
+    border-radius: var(--border-radius-lg, 8px);
+    background: var(--glass-bg-subtle, color-mix(in srgb, var(--text-primary) 4%, transparent));
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cameras-page .mode-radio-card:hover {
+    background: var(--glass-bg-subtle-hover, color-mix(in srgb, var(--text-primary) 7%, transparent));
+}
+
+.cameras-page .mode-radio-card.selected {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.cameras-page .mode-radio-card input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.cameras-page .mode-radio-card:has(input:focus-visible) {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+}
+
+.cameras-page .mode-radio-card strong {
+    display: block;
+    font-weight: var(--font-weight-semibold, 600);
+    color: var(--text-primary, #f9fafb);
+}
+
+.cameras-page .mode-radio-card p {
+    margin: 0;
+    font-size: var(--font-size-sm, 0.875rem);
+    color: var(--color-neutral-400, #9ca3af);
+    line-height: 1.5;
+}
+
+.cameras-page #cameras-no-recorder {
+    margin-bottom: 0;
+}
+
+.cameras-page .form-grid > label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 8px);
+    font-size: var(--font-size-sm, 0.875rem);
+    color: var(--color-neutral-300, #d1d5db);
+}
+
+.cameras-page .form-grid > label > input {
+    width: 100%;
+    padding: var(--space-3, 12px);
+    border-radius: var(--border-radius-md, 4px);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
+    background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    color: var(--text-primary);
+    font-size: var(--font-size-base, 1rem);
+    font-family: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cameras-page .form-grid > label > input#cameras-cred-mac {
+    font-family: var(--font-family-mono);
+    letter-spacing: 0.02em;
+}
+
+.cameras-page .form-grid > label > input::placeholder {
+    color: var(--color-neutral-400, #9ca3af);
+}
+
+.cameras-page .form-grid > label > input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--color-gadnet-focus, rgba(17, 157, 164, 0.4));
+}
+
+.cameras-page .form-grid .full-width {
+    grid-column: 1 / -1;
+}
+
+.cameras-page .form-actions {
+    margin-top: var(--space-4, 16px);
+}
+
+.cameras-page .cameras-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4, 16px);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-4, 16px);
+}
+
+.cameras-page .cameras-actions .description {
+    margin: 0;
+}
+
+.cameras-page .admin-table code {
+    font-size: var(--font-size-xs, 0.75rem);
+    color: var(--color-neutral-300, #d1d5db);
+}
+
+.cameras-page .admin-table .cameras-col-flag,
+.cameras-page .admin-table .cameras-col-action {
+    text-align: center;
+    white-space: nowrap;
+}
+
+.cameras-page .admin-table input[type="checkbox"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--color-action);
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+.cameras-page .admin-table tr.is-camera > td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-gadnet-500, #119DA4);
+}
+
+.cameras-page .admin-table tr.is-recorder > td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-purple-400, #c084fc);
+}
+
+.cameras-page .admin-table td.empty-state {
+    text-align: center;
+}
+
+.cameras-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--space-4, 16px);
+}
+
+.cameras-grid > .empty-state {
+    grid-column: 1 / -1;
+}
+
+.camera-tile {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+    border-radius: var(--border-radius-lg, 8px);
+}
+
+.camera-tile-image {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: rgba(0, 0, 0, 0.35);
+    display: block;
+}
+
+.camera-tile-caption {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 8px);
+    padding: var(--space-3, 12px) var(--space-4, 16px) var(--space-4, 16px);
+}
+
+.camera-tile-caption strong {
+    color: var(--text-primary, #f9fafb);
+    font-weight: var(--font-weight-semibold, 600);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.camera-tile-meta {
+    font-size: var(--font-size-xs, 0.75rem);
+    color: var(--color-neutral-400, #9ca3af);
+    line-height: 1.4;
+}
+
+.camera-tile-meta.is-error {
+    color: var(--tone-yellow);
+}
+
+.camera-tile .btn {
+    align-self: flex-start;
+    margin-top: var(--space-1, 4px);
+}
+
+.cameras-live-panel {
+    margin-bottom: var(--space-5, 20px);
+    padding: var(--space-4, 16px);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    border-radius: var(--border-radius-lg, 8px);
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.cameras-live-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4, 16px);
+    margin-bottom: var(--space-3, 12px);
+}
+
+.cameras-live-header strong {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2, 8px);
+    color: var(--text-primary, #f9fafb);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cameras-live-header strong::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-error-500, #ef4444);
+    animation: cameras-live-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes cameras-live-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+
+.cameras-live-image {
+    width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+    background: var(--bg-primary);
+    display: block;
+    border-radius: var(--border-radius-md, 4px);
+}
+
+@media (max-width: 640px) {
+    .cameras-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cameras-page .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cameras-live-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cameras-page .mode-radio-card,
+    .cameras-page .form-grid > label > input {
+        transition: none;
+    }
+
+    .cameras-live-header strong::before {
+        animation: none;
+    }
+}
+
+.cameras-page { width: 100%; max-width: 1440px; min-width: 0; margin-inline: auto; box-sizing: border-box; }
+.cameras-page.bg-dark-gradient {
+    background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+    color: var(--text-primary);
+    --admin-card-surface: rgba(255, 255, 255, .08);
+}
+[data-theme="dark"] .cameras-page.bg-dark-gradient {
+    background: linear-gradient(135deg, #0f172a 0%, #020617 100%);
+}
+[data-theme="light"] .cameras-page.bg-dark-gradient {
+    background: var(--bg-primary);
+    --admin-card-surface: var(--bg-secondary);
+}
+.cameras-page .card-glass, .cameras-page .card-glass:hover {
+    background: var(--bg-secondary); backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: none; transform: none; transition: none; min-width: 0;
+}
+.cameras-page .card:focus-within { outline: none; }
+.cameras-page .stat-label, .cameras-page .description, .cameras-page .mode-radio-card p,
+.cameras-page .form-grid > label, .cameras-page .admin-table code, .cameras-page .camera-tile-meta { color: var(--text-secondary); }
+.cameras-page .bento-2-col { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+.cameras-page .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cameras-page .form-grid > label > input {
+    min-width: 0; box-sizing: border-box; background: var(--bg-primary); color: var(--text-primary); border-color: var(--border-primary);
+}
+.cameras-page .mode-radio-card { background: var(--bg-primary); border-color: var(--border-primary); }
+.cameras-page .mode-radio-card input:disabled ~ * { opacity: .6; }
+.cameras-page .page-header { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+.cameras-page .page-header h1 { margin: 0; }
+.cameras-page .page-header { justify-content: space-between; margin-bottom: 1rem; }
+.cameras-heading { min-width: 0; }
+.cameras-page .cameras-heading .page-freshness { margin: .3rem 0 0; font-size: .8rem; }
+.cameras-page .page-header #cameras-refresh { margin: 0; flex: none; }
+.cameras-page .camera-recognition { display: grid; gap: .25rem; font-size: .8rem; }
+.cameras-page .camera-recognition small { display: block; color: var(--text-secondary); }
+.cameras-page .cameras-col-action { overflow-wrap: anywhere; }
+.cameras-page .cameras-web-result { display: block; font-size: .8rem; text-align: left; white-space: normal; }
+.cameras-page .stat-value-text { text-transform: none; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+.cameras-page .admin-table input[type="checkbox"] { width: 24px; height: 24px; }
+[data-theme="light"] .cameras-page .stat-value { color: var(--accent); }
+[data-theme="light"] .cameras-page .admin-table input[type="checkbox"] { accent-color: #0f766e; }
+.cameras-page .page-header #cameras-refresh { margin-left: auto; }
+.cameras-page .cameras-policy-note { margin-bottom: 1rem; }
+.cameras-page .cameras-policy-note a { color: var(--text-primary); text-decoration: underline; }
+.cameras-page .cameras-policy-note p { max-width: 100ch; }
+.cameras-page .table-responsive { overflow-x: auto; max-width: 100%; max-height: none; }
+.cameras-page .admin-table { width: 100%; }
+.cameras-page .admin-table td { overflow-wrap: anywhere; }
+.cameras-page .admin-table td small { display: block; color: var(--text-secondary); }
+.cameras-page .admin-table .cameras-col-action { white-space: normal; min-width: 9rem; }
+.cameras-page .admin-table .btn { margin: .2rem; }
+.cameras-page .cameras-discovery-results { padding-left: 1.25rem; overflow-wrap: anywhere; color: var(--text-secondary); }
+.cameras-page .camera-tile-meta.is-error { color: var(--tone-yellow); }
+.cameras-page .camera-tile-image { object-fit: contain; }
+.cameras-page .camera-tile-image[hidden] + .camera-tile-caption { min-height: 8rem; }
+.cameras-live-header strong::before { content: none; }
+@media (max-width: 1000px) {
+    .cameras-page .bento-2-col { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+    .cameras-page .form-grid { grid-template-columns: minmax(0, 1fr); }
+    .cameras-page .admin-table thead { display: none; }
+    .cameras-page .admin-table, .cameras-page .admin-table tbody, .cameras-page .admin-table tr { display: block; width: 100%; }
+    .cameras-page .admin-table tr { padding: .5rem 0; border-bottom: 1px solid var(--border-primary); }
+    .cameras-page .admin-table td { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); gap: .65rem; text-align: left; padding: .4rem .5rem; border: 0; }
+    .cameras-page .admin-table td::before { content: attr(data-label); color: var(--text-secondary); font-size: .8rem; }
+    .cameras-page .admin-table td[colspan] { display: block; }
+    .cameras-page .admin-table td[colspan]::before { content: none; }
+    .cameras-page .admin-table .cameras-col-action { display: flex; flex-wrap: wrap; align-items: center; }
+    .cameras-page .admin-table .cameras-col-action::before { width: 7rem; }
+    .cameras-page .admin-table .cameras-col-flag { white-space: normal; }
+}

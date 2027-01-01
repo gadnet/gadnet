@@ -1,0 +1,14 @@
+{
+  "_comment": "USB Ethernet chipsets the image ships a driver for (USB_ETHERNET_MODULES in system.conf). Used for display names on the Ports page; it decides nothing. A chip not listed here may still work.",
+  "adapters": [
+    {"usb_id": "0bda:8152", "name": "Realtek RTL8152 (100 Mb/s)", "driver": "r8152", "notes": []},
+    {"usb_id": "0bda:8153", "name": "Realtek RTL8153 (1 Gb/s)", "driver": "r8152", "notes": []},
+    {"usb_id": "0bda:8156", "name": "Realtek RTL8156 (2.5 Gb/s)", "driver": "r8152", "notes": ["Use a USB 3 port (blue) for more than 1 Gb/s."]},
+    {"usb_id": "0b95:1790", "name": "ASIX AX88179 (1 Gb/s)", "driver": "ax88179_178a", "notes": []},
+    {"usb_id": "0b95:772b", "name": "ASIX AX88772B (100 Mb/s)", "driver": "asix", "notes": []},
+    {"usb_id": "0b95:7720", "name": "ASIX AX88772 (100 Mb/s)", "driver": "asix", "notes": []},
+    {"usb_id": "2357:0601", "name": "TP-Link UE300 (RTL8153, 1 Gb/s)", "driver": "r8152", "notes": []},
+    {"usb_id": "17ef:720c", "name": "Lenovo USB-C Ethernet (RTL8153, 1 Gb/s)", "driver": "r8152", "notes": []},
+    {"usb_id": "05ac:1402", "name": "Apple USB Ethernet (100 Mb/s)", "driver": "asix", "notes": []}
+  ]
+}

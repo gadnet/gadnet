@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>GADNET - chameleon lab (local preview)</title>
+    <link rel="stylesheet" href="/static/css/design-system.css">
+    <link rel="stylesheet" href="/static/css/dashboard-hub.css">
+    <style>
+        body { margin: 0; padding: 24px; font-family: system-ui, sans-serif; background: var(--aura-canvas, var(--page-bg)); color: var(--aura-ink); }
+        h1 { font-size: 1.4rem; margin: 0 0 4px; }
+        .lab-sub { margin: 0 0 20px; color: var(--aura-muted); }
+        .lab-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 24px; align-items: start; }
+        .lab-panel { border: 1px solid var(--aura-border); border-radius: 16px; background: var(--aura-surface-soft); padding: 16px 18px; }
+        .lab-panel + .lab-panel { margin-top: 16px; }
+        .lab-panel h2 { font-size: 1rem; margin: 0 0 10px; }
+        .lab-panel p { margin: 0 0 10px; color: var(--aura-muted); font-size: 0.9rem; }
+        .lab-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+        .lab-buttons button { text-align: left; }
+        .lab-buttons button[aria-pressed="true"] { outline: 2.5px solid var(--aura-focus-ring); outline-offset: 1px; }
+        .lab-state { font: 0.9rem/1.6 ui-monospace, monospace; }
+        .lab-state b { color: var(--aura-accent-text); }
+        .lab-head { position: relative; margin-top: 70px; padding: 18px 170px 18px 18px; border: 1px solid var(--aura-border); border-radius: 16px; background: var(--aura-surface-soft); }
+        .lab-head .hub-mascot.hub-mascot--perch { position: absolute; right: 20px; bottom: 0; }
+        .lab-gallery { display: flex; flex-wrap: wrap; gap: 18px; }
+        .lab-gallery figure { margin: 0; text-align: center; font-size: 0.85rem; color: var(--aura-muted); }
+        .lab-gallery .hub-mascot { width: 120px; height: 144px; }
+        @media (max-width: 980px) { .lab-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body class="hub-body" data-mascot-base="/static/images/mascot">
+    <h1 id="lab-title"></h1>
+    <p class="lab-sub" id="lab-sub"></p>
+    <div class="lab-grid">
+        <div>
+            <div class="hub-welcome" id="lab-stage">
+                <div class="hub-welcome-bubble" id="lab-bubble">
+                    <h2 id="lab-heading"></h2>
+                    <div class="hub-welcome-say"><p class="hub-welcome-line" id="lab-line"></p></div>
+                    <div class="hub-welcome-actions" id="lab-actions"></div>
+                </div>
+            </div>
+            <div class="lab-head hub-guided-head" id="lab-head">
+                <strong id="lab-head-title"></strong>
+                <p class="lab-sub" id="lab-head-sub"></p>
+            </div>
+            <div class="lab-panel" style="margin-top: 24px">
+                <h2 id="lab-gallery-title"></h2>
+                <p id="lab-gallery-sub"></p>
+                <div class="lab-gallery" id="lab-gallery"></div>
+            </div>
+        </div>
+        <div>
+            <section class="lab-panel">
+                <h2 id="lab-net-title"></h2>
+                <p id="lab-net-sub"></p>
+                <div class="lab-buttons" id="lab-net"></div>
+            </section>
+            <section class="lab-panel">
+                <h2 id="lab-ev-title"></h2>
+                <p id="lab-ev-sub"></p>
+                <div class="lab-buttons" id="lab-events"></div>
+            </section>
+            <section class="lab-panel">
+                <h2 id="lab-motion-title"></h2>
+                <p id="lab-motion-sub"></p>
+                <div class="lab-buttons" id="lab-motion"></div>
+            </section>
+            <section class="lab-panel">
+                <h2 id="lab-state-title"></h2>
+                <div class="lab-state" id="lab-state" aria-live="off"></div>
+            </section>
+        </div>
+    </div>
+    <script defer src="/static/js/dashboard-hub-mascot.js"></script>
+    <script defer src="/dev/dashboard-preview/mascot-lab.js"></script>
+</body>
+</html>

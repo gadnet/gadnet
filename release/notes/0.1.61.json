@@ -1,0 +1,16 @@
+{
+  "kind": "security",
+  "summary": "Harden DNS flood protection, browser device posture and permission withdrawal; improve connection rule selection, persistence, notifications and component inventory.",
+  "summary_pl": "Wzmocnienie ochrony DNS, kontroli stanu urządzeń przeglądarki i cofania uprawnień; poprawki wyboru urządzeń w regułach, zapisu ustawień, powiadomień i inwentaryzacji komponentów. Osiem ograniczeń zarządzania LAN opisanych w audycie pozostaje nierozwiązanych.",
+  "fix": [
+    "Enforce client DNS flood limits before accepting IPv4 and IPv6 requests and protect DNS listeners on WAN uplinks",
+    "Enforce opt-in browser device posture and retain retryable permission withdrawals when firewall cleanup fails",
+    "Improve connection picker tag contrast, filtering, empty selections and multi-device review and submission",
+    "Check compressed overlay capacity before replacing recovery archives and persist saves atomically",
+    "Coalesce duplicate notifications, preserve alert priorities and bound relay reconnect handshakes",
+    "Reconcile installed component inventory and retain package vulnerability scan history",
+    "Known limitations: the eight LAN management gaps documented in the 2026-10-29 audit remain unresolved, including user-specific enforcement and rapid rule identifier collisions"
+  ],
+  "min_from": "0.1.60",
+  "reboot_required": true
+}

@@ -1,0 +1,5 @@
+<footer class="admin-footer" role="contentinfo">
+    <p>&copy; <span id="copyright-year">{{ current_year | default('2026') }}</span> GADNET - {{ _("Zero Trust Router") | e }}</p>
+    <p><a href="/static/licenses/gadnet/core-source.tar.gz" download>GADNET &middot; AGPL-3.0-only (.tar.gz)</a></p>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>document.getElementById('copyright-year').textContent||=new Date().getFullYear();</script>
+</footer>

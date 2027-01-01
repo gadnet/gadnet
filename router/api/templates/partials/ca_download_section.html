@@ -1,0 +1,88 @@
+{% set style = download_style | default('simple') %}
+{% set show_secondary = show_secondary_options | default(true) %}
+{% set show_fp = show_fingerprint | default(true) %}
+
+{% if show_fp and ca_fingerprint %}
+<div class="portal-info-box portal-info-box--warning portal-info-box--compact mb-3" id="ca-fingerprint-banner">
+    <strong>{{ _('Verify the certificate fingerprint') }}</strong>
+    {% if portal_compact | default(false) %}
+    <p>{{ _('Compare the SHA256 fingerprint with your router card or screen. If it differs, do not install the certificate.') }}</p>
+    {% else %}
+    <p>{{ _("Before installing, confirm this SHA256 fingerprint matches the value printed on your router's setup card or screen. If they differ, do not install - close the page and start setup again.") }}</p>
+    {% endif %}
+    <p class="portal-text-muted portal-fingerprint">
+        <span class="portal-fingerprint-caption">SHA256</span>
+        {% for row in ca_fingerprint.split(':') | batch(8) %}
+        <span class="portal-fingerprint-row">{{ row | join(':') }}</span>
+        {% endfor %}
+    </p>
+</div>
+{% elif show_fp %}
+<div class="portal-info-box portal-info-box--warning portal-info-box--compact mb-3" id="ca-fingerprint-banner">
+    <strong>{{ _('Fingerprint unavailable') }}</strong>
+    <p>{{ _("This page could not read the router's certificate fingerprint, so you cannot verify the download against your setup card. Install it only if you reached this page from your own router.") }}</p>
+</div>
+{% endif %}
+
+<div class="portal-download-container">
+    {% if style == 'primary' %}
+    <a href="/ca.pem" class="portal-btn portal-btn--primary" download="gadnet-root-ca.pem" id="{{ btn_id | default('download-ca-btn') }}">
+        <img src="/static/images/icons/24/download.png" alt="" width="20" height="20" class="icon-png icon-fallback">
+        {{ _('Download CA Certificate') }}
+    </a>
+    {% else %}
+    <a href="/ca.pem" class="portal-btn" id="{{ btn_id | default('download-ca-btn') }}" download="gadnet-root-ca.pem">
+        {{ _('Download Certificate') }}
+    </a>
+    {% endif %}
+    <p class="portal-text-muted portal-file-info" id="download-file-info">
+        {{ _('File: gadnet-root-ca.pem') }}
+    </p>
+</div>
+
+{% if show_secondary %}
+<div class="portal-secondary-options">
+    <p class="portal-text-muted portal-file-info mb-2">{{ _('Other formats:') }}</p>
+    <div class="portal-btn-group">
+        <a href="/ca.crt" class="portal-btn portal-btn--secondary portal-btn--small" download="gadnet-root-ca.crt" title="{{ _('Windows (native)') }}">
+            CRT
+        </a>
+        <a href="/ca.pem" class="portal-btn portal-btn--secondary portal-btn--small" download="gadnet-root-ca.pem" title="{{ _('macOS / Linux') }}">
+            PEM
+        </a>
+        <a href="/ca.der" class="portal-btn portal-btn--secondary portal-btn--small" download="gadnet-root-ca.der" title="Android">
+            DER
+        </a>
+        {% if show_ios_profile | default(false) %}
+        <a href="/ca.mobileconfig" class="portal-btn portal-btn--secondary portal-btn--small" id="download-ios" download="gadnet-ca.mobileconfig" title="{{ _('iOS / iPadOS profile') }}">
+            {{ _('iOS Profile') }}
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% if show_install_steps | default(true) %}
+<details class="portal-install-steps mt-3" id="ca-install-steps">
+    <summary>{{ _('One more step after the download') }}</summary>
+    <div class="portal-install-platforms">
+        <details class="portal-install-platform" name="ca-install-platform">
+            <summary>iPhone / iPad</summary>
+            <p>{{ _('Install the profile, then open Settings > General > About > Certificate Trust Settings and switch this certificate on.') }}</p>
+        </details>
+        <details class="portal-install-platform" name="ca-install-platform">
+            <summary>Windows</summary>
+            <p>{{ _('Open the .crt file, choose Install Certificate, and place it in Trusted Root Certification Authorities.') }}</p>
+        </details>
+        <details class="portal-install-platform" name="ca-install-platform">
+            <summary>Android</summary>
+            <p>{{ _('Open Settings > Security > Encryption and credentials > Install a certificate > CA certificate, then pick the .der file.') }}</p>
+        </details>
+        <details class="portal-install-platform" name="ca-install-platform">
+            <summary>macOS</summary>
+            <p>{{ _('Open the .pem in Keychain Access, then set this certificate to Always Trust.') }}</p>
+        </details>
+    </div>
+    <p class="portal-install-note">{{ _('Reinstalled this router before? Remove the older certificate of the same name first - the name in brackets tells the two apart, and an old one left in place keeps the new one from being accepted.') }}</p>
+</details>
+{% endif %}

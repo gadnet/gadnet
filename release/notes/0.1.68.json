@@ -1,0 +1,13 @@
+{
+  "kind": "feature",
+  "summary": "Modernized user interface with native form controls, improved dark contrast and Card Updater package selector.",
+  "summary_pl": "Modernizacja interfejsu uzytkownika z natywnymi kontrolkami formularzy, lepszym kontrastem trybu ciemnego oraz selektorem pakietu w Card Updater.",
+  "fix": [
+    "Standardize native date pickers, file inputs, dialogs, selects and accent colors across administration panels",
+    "Improve DNS filter categories, policy modal interactions, multi-select pickers and dark theme contrast",
+    "Add offline system package candidate finder and custom package picker to GADNET Card Updater",
+    "Provide live medium scanning progress indicators during card preparation"
+  ],
+  "min_from": "0.1.67",
+  "reboot_required": false
+}

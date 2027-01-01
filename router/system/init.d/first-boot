@@ -1,0 +1,380 @@
+#!/sbin/openrc-run
+
+name="GADNET First Boot Setup - Stage 1"
+description="Two-stage first-boot setup - Stage 1 (pre-restart)"
+
+timeout_seconds=1800
+
+rc_start_timeout=0
+
+depend() {
+    need localmount
+    after hostname swclock overlay-check gadnet-initd-sync mount-boot-media
+    before gadnet first-boot-stage2
+}
+
+ensure_machine_id() {
+    if [ -s /etc/machine-id ]; then
+        return 0
+    fi
+    local mid
+    mid=$(tr -d '-' < /proc/sys/kernel/random/uuid) || return 1
+    [ -n "$mid" ] || return 1
+    printf '%s\n' "$mid" > /etc/machine-id || return 1
+    chmod 0444 /etc/machine-id
+    einfo "Generated /etc/machine-id ($mid)"
+}
+
+start() {
+    if [ -f /opt/gadnet/scripts/lib/offline-restore.sh ] && command -v bash >/dev/null 2>&1; then
+        bash /opt/gadnet/scripts/lib/offline-restore.sh run
+        case $? in
+            0) ;;
+            3)
+                einfo "Offline update restored - rebooting into the configured router"
+                local _orw=0
+                while [ "$_orw" -lt 600 ]; do
+                    sleep 5
+                    _orw=$((_orw + 5))
+                done
+                ewarn "Offline update restored but the reboot did not happen - continuing on the restored configuration"
+                ;;
+            *)
+                eerror "Offline update restore FAILED - see .gadnet-logs/offline-restore-*.txt on the boot partition."
+                eerror "Factory setup refused: run the GADNET Card Updater again on this card."
+                touch /run/gadnet-recovery-mode 2>/dev/null || true
+                echo "gadnet-first-boot: offline restore failed, refusing factory setup" > /dev/kmsg 2>/dev/null || true
+                eend 1
+                return 1
+                ;;
+        esac
+    fi
+
+    if ! ensure_machine_id; then
+        eerror "Failed to generate /etc/machine-id - tpm_seal will fall back to a weaker per-user seed"
+    fi
+
+    if [ -f /etc/gadnet/.stage1-completed ] || [ -f /etc/gadnet/.first-boot-completed ]; then
+        einfo "Stage 1 already completed - removing service"
+        rc-update del first-boot boot 2>/dev/null || true
+        eend 0
+        return 0
+    fi
+
+    local _prov_tomb="" _pm
+    for _pm in /media/mmcblk0p1 /media/sda1 /media/sdb1 /media/usb /run/media/mmcblk0p1 /boot; do
+        if [ -f "$_pm/.gadnet-provisioned" ]; then
+            _prov_tomb="$_pm/.gadnet-provisioned"
+            break
+        fi
+    done
+    if [ -n "$_prov_tomb" ] && [ "${GADNET_BYPASS_PROVISIONED_GATE:-0}" != "1" ]; then
+        eerror "═══════════════════════════════════════════════════════════════"
+        eerror "OVERLAY RECOVERY MODE — provisioned device, but saved config overlay did not load"
+        eerror "═══════════════════════════════════════════════════════════════"
+        eerror "  Tombstone: ${_prov_tomb} (this device already completed setup)"
+        eerror "  but /etc/gadnet/.first-boot-completed is absent — the apkovl did"
+        eerror "  not restore its saved config (torn/lost commit, likely a failing"
+        eerror "  or write-protected SD card)."
+        eerror "  Refusing to re-run factory setup, which would ERASE the admin"
+        eerror "  configuration (CA, master key, zones)."
+        eerror "---------------------------------------------------------------"
+        eerror "  Recover the saved overlay instead of resetting:"
+        eerror "  1. Power off; mount the SD on another machine."
+        eerror "  2. Verify /media/mmcblk0p1/gadnet.apkovl.tar.gz is intact, or"
+        eerror "     restore it from /media/mmcblk0p1/.lbu-backup/."
+        eerror "  3. If the card is failing, clone it to a fresh card (same layout)."
+        eerror "  4. To INTENTIONALLY factory-reset, delete ${_prov_tomb}."
+        eerror "  See docs/runbooks/stage1-recovery.md."
+        eerror "═══════════════════════════════════════════════════════════════"
+        touch /run/gadnet-recovery-mode 2>/dev/null || true
+        local _rcons
+        for _rcons in /dev/console /dev/ttyAMA0; do
+            if [ -w "$_rcons" ] 2>/dev/null; then
+                {
+                    echo ""
+                    echo "[OVERLAY RECOVERY] provisioned device, but saved config overlay did not load."
+                    echo "[OVERLAY RECOVERY] Refusing factory reset. Repair the apkovl, or delete ${_prov_tomb} to reset."
+                } > "$_rcons" 2>/dev/null || true
+            fi
+        done
+        echo "gadnet-first-boot: OVERLAY RECOVERY — provisioned tombstone present, refusing factory reset" > /dev/kmsg 2>/dev/null || true
+        eend 1
+        return 1
+    fi
+    if [ -n "$_prov_tomb" ]; then
+        ewarn "GADNET_BYPASS_PROVISIONED_GATE=1 — bypassing provisioned-tombstone gate (dev escape hatch); Stage 1 will factory-reset ${_prov_tomb%/*}"
+    fi
+
+    local _failed_flag_rootfs="/etc/gadnet/.stage1-failed"
+    local _failed_flag_sd=""
+    local _mp
+    for _mp in /media/mmcblk0p1 /media/sda1 /media/sdb1 /media/usb /run/media/mmcblk0p1; do
+        if [ -f "$_mp/.gadnet-stage1-failed" ]; then
+            _failed_flag_sd="$_mp/.gadnet-stage1-failed"
+            break
+        fi
+    done
+    if [ -f "$_failed_flag_rootfs" ] || [ -n "$_failed_flag_sd" ]; then
+        if [ "${GADNET_BYPASS_STAGE1_FAILED_GATE:-0}" = "1" ]; then
+            ewarn "GADNET_BYPASS_STAGE1_FAILED_GATE=1 — bypassing fail-loud gate (dev escape hatch)"
+            ewarn "  rootfs flag: ${_failed_flag_rootfs}$([ -f "$_failed_flag_rootfs" ] && echo " (present)" || echo " (absent)")"
+            ewarn "  SD     flag: ${_failed_flag_sd:-(none)}"
+        else
+            local _failed_src="$_failed_flag_rootfs"
+            [ -f "$_failed_src" ] || _failed_src="$_failed_flag_sd"
+            eerror "═══════════════════════════════════════════════════════════════"
+            eerror "STAGE 1 RECOVERY MODE — previous Stage 1 attempt FAILED"
+            eerror "═══════════════════════════════════════════════════════════════"
+            if [ -r "$_failed_src" ]; then
+                while IFS= read -r _fline; do
+                    eerror "  $_fline"
+                done < "$_failed_src"
+            fi
+            eerror "---------------------------------------------------------------"
+            eerror "  Stage 1 will NOT auto-retry. To re-enable first-boot:"
+            eerror "  1. Power off the device."
+            eerror "  2. Remove the SD card, mount it on another machine."
+            eerror "  3. Delete /media/mmcblk0p1/.gadnet-stage1-failed (FAT32 root)."
+            eerror "  4. Reinsert the SD and power on."
+            eerror "  Optional: also delete /etc/gadnet/.stage1-failed by mounting"
+            eerror "  the ext4 partition (rootfs). The rootfs flag is auto-cleared"
+            eerror "  by a successful subsequent run, so this is rarely required."
+            eerror "  See docs/runbooks/stage1-recovery.md for the full runbook."
+            eerror "═══════════════════════════════════════════════════════════════"
+            local _cons
+            for _cons in /dev/console /dev/ttyAMA0; do
+                if [ -w "$_cons" ] 2>/dev/null; then
+                    {
+                        echo ""
+                        echo "[STAGE1 RECOVERY] previous Stage 1 failed — boot refusing retry"
+                        echo "[STAGE1 RECOVERY] flag: ${_failed_src} — delete the SD copy on another machine to re-enable"
+                    } > "$_cons" 2>/dev/null || true
+                fi
+            done
+            echo "gadnet-stage1: RECOVERY MODE — .stage1-failed present, refusing retry" > /dev/kmsg 2>/dev/null || true
+            eend 1
+            return 1
+        fi
+    fi
+
+    local stage1_script="/opt/gadnet/scripts/deployment/first-boot/first-boot-stage1.sh"
+    if [ ! -x "$stage1_script" ]; then
+        eerror "Stage 1 script not found or not executable: $stage1_script"
+        eerror "GADNET image is incomplete - first-boot cannot run"
+        eend 1
+        return 1
+    fi
+
+    local pidfile="/run/first-boot.pid"
+    if [ -f "$pidfile" ]; then
+        local existing_pid
+        existing_pid="$(cat "$pidfile" 2>/dev/null || echo)"
+        if [ -n "$existing_pid" ] && kill -0 "$existing_pid" 2>/dev/null; then
+            einfo "first-boot already running (pid=$existing_pid) - ignoring duplicate start"
+            eend 0
+            return 0
+        fi
+        rm -f "$pidfile" 2>/dev/null || true
+    fi
+    echo $$ > "$pidfile" 2>/dev/null || true
+
+    _config_notice() {
+        local _c
+        echo "gadnet-first-boot: $*" > /dev/kmsg 2>/dev/null || true
+        for _c in /dev/tty1 /dev/ttyAMA0; do
+            [ -w "$_c" ] && printf '\n[GADNET] %s\n' "$*" > "$_c" 2>/dev/null
+        done
+        return 0
+    }
+    _run_config_launcher() {
+        local _limit _pid _waited=0
+        _limit="$(sed -n 's/^export FIRST_BOOT_GUI_DETECT_TIMEOUT_SEC="\{0,1\}\([0-9][0-9]*\)"\{0,1\}[[:space:]]*$/\1/p' \
+            /opt/gadnet/config/system.conf /etc/gadnet/system.conf 2>/dev/null | head -n 1)"
+        [ -n "$_limit" ] && [ "$_limit" -ge 20 ] 2>/dev/null || _limit=60
+        rm -f /run/gadnet/config-gui.active
+        /bin/bash "$1" &
+        _pid=$!
+        while kill -0 "$_pid" 2>/dev/null; do
+            if [ -e /run/gadnet/config-gui.active ]; then
+                wait "$_pid"
+                return $?
+            fi
+            if [ "$_waited" -ge "$_limit" ]; then
+                pkill -KILL -P "$_pid" 2>/dev/null
+                kill -KILL "$_pid" 2>/dev/null
+                wait "$_pid" 2>/dev/null
+                echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] launcher stopped by init.d/first-boot after ${_limit}s without reaching the screen" \
+                    >> /var/log/gadnet/config-gui.log 2>/dev/null
+                ewarn "Local configuration launcher did not reach the screen in ${_limit}s; stopped"
+                [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+                    /opt/gadnet/scripts/lib/boot-breadcrumb.sh config-gui-killed >/dev/null 2>&1
+                return 3
+            fi
+            sleep 1
+            _waited=$((_waited + 1))
+        done
+        wait "$_pid"
+    }
+    local _config_launcher="/opt/gadnet/scripts/deployment/first-boot/config-gui-start.sh"
+    local _config_result=3
+    if [ -f "$_config_launcher" ]; then
+        _run_config_launcher "$_config_launcher"
+        _config_result=$?
+    else
+        ewarn "Local configuration launcher is missing"
+    fi
+    case "$_config_result" in
+        0)
+            export GADNET_CONFIG_APPROVED=1
+            ;;
+        4)
+            eerror "Configuration files are inconsistent; Stage 1 will not run on them"
+            _config_notice "Configuration files are inconsistent (see /var/log/gadnet/config-gui.log). Stage 1 did not start."
+            rm -f "$pidfile"
+            eend 1
+            return 1
+            ;;
+        5)
+            einfo "Restart or shutdown requested from the local configuration"
+            rm -f "$pidfile"
+            eend 0
+            return 0
+            ;;
+        *)
+            [ "$_config_result" -eq 3 ] || ewarn "Local configuration exited with $_config_result"
+            _config_notice "Local configuration screen not used (see /var/log/gadnet/config-gui.log); using the console chooser."
+            unset GADNET_CONFIG_APPROVED
+            ;;
+    esac
+
+    _gadnet_sd_logs_dir() {
+        local _mp
+        for _mp in /media/mmcblk0p1 /media/sda1 /media/sdb1 /media/usb /run/media/mmcblk0p1; do
+            if mountpoint -q "$_mp" 2>/dev/null && [ -w "$_mp" ]; then
+                echo "$_mp/.gadnet-logs"
+                return 0
+            fi
+        done
+        return 1
+    }
+
+    if _sd_logs="$(_gadnet_sd_logs_dir)"; then
+        mkdir -p "$_sd_logs" 2>/dev/null || true
+        if [ -f "$_sd_logs/stage1-exit-pending.txt" ]; then
+            mv -f "$_sd_logs/stage1-exit-pending.txt" "$_sd_logs/stage1-exit-prior-boot.txt" 2>/dev/null || true
+        fi
+    fi
+
+    local _timeout_bin _preserve=""
+    _timeout_bin="$(command -v timeout 2>/dev/null)"
+    if [ -n "$_timeout_bin" ]; then
+        if "$_timeout_bin" --help 2>&1 | grep -q -- '--preserve-status'; then
+            _preserve="--preserve-status"
+        fi
+    fi
+
+    ebegin "Running GADNET First-Boot Stage 1 (pre-restart setup, ${timeout_seconds}s ceiling)"
+    local _start_epoch
+    _start_epoch="$(date +%s 2>/dev/null || echo 0)"
+    if [ -n "$_timeout_bin" ]; then
+        "$_timeout_bin" $_preserve "${timeout_seconds}" /bin/bash "$stage1_script"
+    else
+        /bin/bash "$stage1_script"
+    fi
+    local result=$?
+    local _end_epoch
+    _end_epoch="$(date +%s 2>/dev/null || echo 0)"
+    local _wall=$((_end_epoch - _start_epoch))
+
+    if _sd_logs="$(_gadnet_sd_logs_dir)"; then
+        {
+            echo "stage1_exit_code=$result"
+            echo "stage1_wall_seconds=$_wall"
+            echo "stage1_end_ts=$(date '+%Y-%m-%d %H:%M:%S %Z' 2>/dev/null || echo unknown)"
+            echo "stage1_timeout_ceiling=${timeout_seconds}"
+            echo "stage1_timeout_binary=${_timeout_bin:-MISSING}"
+            echo "host=$(hostname 2>/dev/null || echo unknown)"
+            case "$result" in
+                0)   echo "verdict=clean_exit" ;;
+                124) echo "verdict=wall_clock_ceiling_hit" ;;
+                137) echo "verdict=SIGKILL_likely_watchdog_or_oom" ;;
+                143) echo "verdict=SIGTERM" ;;
+                *)   echo "verdict=other_exit_code" ;;
+            esac
+        } > "$_sd_logs/stage1-exit-pending.txt" 2>/dev/null || true
+        sync 2>/dev/null || true
+    fi
+
+    if [ "$result" -ne 0 ] && [ ! -f /etc/gadnet/.stage1-completed ]; then
+        local _verdict="other_exit_code"
+        case "$result" in
+            124) _verdict="wall_clock_ceiling_hit" ;;
+            137) _verdict="SIGKILL_likely_watchdog_or_oom" ;;
+            143) _verdict="SIGTERM" ;;
+        esac
+        local _last_phase=""
+        if [ -r /var/lib/gadnet/stage1-progress.json ]; then
+            _last_phase=$(grep -oE '"phase":[0-9]+' /var/lib/gadnet/stage1-progress.json 2>/dev/null | head -1 | cut -d: -f2)
+        fi
+        [ -z "$_last_phase" ] && _last_phase="unknown"
+
+        local _failed_body
+        if ! _failed_body="$(mktemp 2>/dev/null)"; then
+            mkdir -p /run/gadnet 2>/dev/null && chmod 0700 /run/gadnet 2>/dev/null
+            _failed_body="/run/gadnet/.stage1-failed-body.$$"
+            ( set -C; umask 077; : > "$_failed_body" ) 2>/dev/null || true
+        fi
+        {
+            echo "exit_code=$result"
+            echo "last_completed_phase=$_last_phase"
+            echo "timestamp=$(date '+%Y-%m-%d %H:%M:%S %Z' 2>/dev/null || echo unknown)"
+            echo "wall_seconds=$_wall"
+            echo "verdict=$_verdict"
+            echo "host=$(hostname 2>/dev/null || echo unknown)"
+        } > "$_failed_body" 2>/dev/null || true
+
+        local _wrote_rootfs=0 _wrote_sd=0
+        mkdir -p /etc/gadnet 2>/dev/null || true
+        if cp -f "$_failed_body" /etc/gadnet/.stage1-failed 2>/dev/null; then
+            _wrote_rootfs=1
+        fi
+        if _sd_logs="$(_gadnet_sd_logs_dir)"; then
+            local _sd_root="${_sd_logs%/.gadnet-logs}"
+            if cp -f "$_failed_body" "$_sd_root/.gadnet-stage1-failed" 2>/dev/null; then
+                _wrote_sd=1
+            fi
+            sync 2>/dev/null || true
+        fi
+        rm -f "$_failed_body" 2>/dev/null || true
+
+        if [ "$_wrote_rootfs" = "0" ] && [ "$_wrote_sd" = "0" ]; then
+            echo "gadnet-stage1: FAIL-LOUD WRITE FAILED — flag NOT persisted, next boot will retry" > /dev/kmsg 2>/dev/null || true
+            eerror "FAIL-LOUD GATE: BOTH writes failed (rootfs=$_wrote_rootfs, sd=$_wrote_sd) — flag NOT armed"
+        else
+            eerror ""
+            eerror "STAGE 1 FAIL-LOUD GATE ARMED (rootfs=$_wrote_rootfs, sd=$_wrote_sd)"
+            eerror "  next boot will refuse to retry Stage 1."
+            eerror "  Clear by deleting /media/mmcblk0p1/.gadnet-stage1-failed on another machine."
+        fi
+    fi
+
+    unset -f _gadnet_sd_logs_dir 2>/dev/null || true
+
+    rm -f "$pidfile" 2>/dev/null || true
+
+    if [ $result -eq 0 ]; then
+        einfo "Stage 1 completed in ${_wall}s - system will restart"
+        einfo "Stage 2 will run automatically after restart"
+    elif [ $result -eq 124 ]; then
+        eerror "Stage 1 hit wall-clock ceiling (${timeout_seconds}s) after ${_wall}s — see SD .gadnet-logs/stage1-exit-pending.txt"
+    else
+        eerror "Stage 1 failed (exit=$result, wall=${_wall}s) - check /var/log/gadnet/fbs1.log and SD .gadnet-logs/"
+    fi
+
+    eend $result
+}
+
+stop() {
+    return 0
+}

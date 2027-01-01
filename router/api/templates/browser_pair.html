@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ _('Pair the GADNET Browser') }} - {{ config.domain | default('GADNET') | e }}</title>
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+</head>
+<body class="portal-body portal-body--compact">
+    {% set portal_title = _('GADNET Browser') %}
+    {% set portal_subtitle = _('Pair with your account') %}
+
+    <main class="portal-container" aria-label="{{ _('Pair the GADNET Browser') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+    {% if valid %}
+        <div class="portal-info-box">
+            {% if unlock %}
+            <h2>{{ _('Sign in to open your profile') }}</h2>
+            <p>{{ _("Use your own passkey. Your history, bookmarks and passwords in the GADNET Browser on this device open only for you.") }}</p>
+            {% else %}
+            <h2>{{ _('Sign in to pair this browser') }}</h2>
+            <p>{{ _("Use the passkey you already use on this network. The GADNET Browser on this device will then follow your rules, at home and away.") }}</p>
+            {% endif %}
+            {% if device_label %}<p class="portal-security-note" id="pair-device-label">{{ _('Name the app gave itself (not verified): %(label)s') % {'label': device_label} }}</p>{% endif %}
+        </div>
+
+        <section id="pair-confirm" class="portal-info-box" aria-labelledby="pair-confirm-text" hidden>
+            <h2 id="pair-confirm-text"></h2>
+            <p class="portal-security-note">
+                {% if unlock %}
+                {{ _("Continue only if you started this yourself, on this device. If someone sent you this link or asked you to approve it, cancel.") }}
+                {% else %}
+                {{ _("Continue only if you started this pairing yourself, on this device. If someone sent you this link or asked you to approve it, cancel.") }}
+                {% endif %}
+            </p>
+            <fieldset id="pair-code-choice" class="portal-passkey-method" hidden>
+                <legend>{{ _('Add a PIN to this phone?') }}</legend>
+                <p class="portal-info-box portal-info-box--info">{{ _('A PIN adds extra protection to your profile. You can also use your passkey alone.') }}</p>
+                <label class="portal-passkey-choice">
+                    <input type="radio" name="phone-code-policy" value="pin" checked>
+                    <span>{{ _('Passkey and additional PIN') }}</span>
+                </label>
+                <label class="portal-passkey-choice">
+                    <input type="radio" name="phone-code-policy" value="passkey">
+                    <span>{{ _('Passkey only on this phone') }}</span>
+                </label>
+            </fieldset>
+            <div id="pair-profile-code-field" class="portal-form-group" hidden>
+                <label class="portal-label" for="pair-profile-code">{{ _('Private GADNET profile code') }}</label>
+                <p id="pair-profile-code-temp-hint" hidden>{{ _('Enter the temporary code from the administrator here, then your new code below.') }}</p>
+                <input class="portal-input" id="pair-profile-code" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off">
+                <p>{{ _('Enter your private GADNET code (8 to 12 digits), not the Windows PIN. After five incorrect attempts, wait 15 minutes.') }}</p>
+            </div>
+            <div id="pair-profile-code-new-fields" hidden>
+                <p>{{ _('Set your own private GADNET code. Replace a temporary code before continuing.') }}</p>
+                <div class="portal-form-group portal-form-mt-xl">
+                    <label class="portal-label" for="pair-profile-code-new">{{ _('New private code (8 to 12 digits)') }}</label>
+                    <input class="portal-input" id="pair-profile-code-new" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="new-password">
+                </div>
+                <div class="portal-form-group">
+                    <label class="portal-label" for="pair-profile-code-repeat">{{ _('Repeat the private code') }}</label>
+                    <input class="portal-input" id="pair-profile-code-repeat" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="new-password">
+                </div>
+            </div>
+            <div class="portal-message portal-message--error" id="pair-confirm-error" role="alert"></div>
+            <button type="button" class="portal-btn portal-form-mt-xl" id="pair-approve">{{ _('Continue') }}</button>
+            <button type="button" class="portal-btn portal-btn--secondary portal-form-mt-xl" id="pair-cancel">{{ _('Cancel') }}</button>
+        </section>
+
+        <section id="pair-passkey" aria-labelledby="pair-passkey-title">
+            <h3 id="pair-passkey-title">{{ _('Sign in with passkey') }}</h3>
+            <div id="pair-unsupported" class="portal-message portal-message--error" role="alert" hidden>
+                {{ _("This browser cannot use passkeys. Open the pairing link in Safari (iPhone) or Chrome (Android), or sign in with your certificate and PIN below.") }}
+            </div>
+
+            <form id="pair-form" class="portal-form-mt-xl" autocomplete="off" novalidate
+                  data-redirect-uri="{{ redirect_uri }}"
+                  data-code-challenge="{{ code_challenge }}"
+                  data-device-label="{{ device_label }}"
+                  data-device-platform="{{ device_platform }}"
+                  data-mobile-passkey-only="{{ 'true' if mobile_passkey_only else 'false' }}"
+                  data-msg-start-failed="{{ _('Could not start sign-in. Try again.') }}"
+                  data-msg-profile-code="{{ _('Enter your private GADNET code (8 to 12 digits), not the Windows PIN. After five incorrect attempts, wait 15 minutes.') }}"
+                  data-msg-profile-code-format="{{ _('The private code must contain 8 to 12 digits.') }}"
+                  data-msg-profile-code-mismatch="{{ _('The two new codes do not match.') }}"
+                  data-msg-profile-code-same="{{ _('Choose a new code that differs from the temporary one.') }}"
+                  data-msg-profile-code-locked="{{ _('Too many incorrect codes. Wait 15 minutes and sign in again.') }}"
+                  data-msg-profile-code-changed="{{ _('Your private code was changed in the meantime. Sign in again.') }}"
+                  data-msg-profile-code-required="{{ _('Enter your current private code (the temporary code from the administrator).') }}"
+                  data-msg-profile-code-invalid="{{ _('Wrong private code. After five incorrect attempts, wait 15 minutes.') }}"
+                  data-msg-profile-code-change-required="{{ _('Set a new private code (8 to 12 digits) in both fields.') }}"
+                  data-msg-not-verified="{{ _('The passkey was not accepted. Try again.') }}"
+                  data-msg-done="{{ _('Signed in. Returning to the GADNET Browser…') }}"
+                  data-msg-open-app="{{ _('If the app did not open, tap the button below.') }}"
+                  data-msg-bad-request="{{ _('This pairing request is not valid. Start again from the GADNET Browser.') }}"
+                  data-msg-cancelled="{{ _('The passkey prompt was cancelled or timed out. Try again.') }}"
+                  data-msg-network="{{ _('No connection to the router. Check your Wi-Fi and try again.') }}"
+                  data-msg-rate-limited="{{ _('Too many attempts. Wait a few minutes and try again.') }}"
+                  data-msg-cert-not-presented="{{ _('This browser did not present your certificate. Install it, close the browser completely, reopen it and open this page again.') }}"
+                  data-msg-pin-invalid="{{ _('Wrong PIN. Try again.') }}"
+                  data-msg-pin-attempts="{{ _('Wrong PIN. Attempts left before a lock: {count}') }}"
+                  data-msg-pin-locked="{{ _('Too many wrong PINs. The PIN is locked for a while; try again later or ask the administrator.') }}"
+                  data-msg-cert-rejected="{{ _('This certificate cannot sign in here. Ask the administrator for a new one.') }}"
+                  data-msg-pin-format="{{ _('Enter the PIN the administrator gave you (digits only).') }}"
+                  data-msg-confirm-pair="{{ _('Pair a GADNET Browser as {username}?') }}"
+                  data-msg-confirm-unlock="{{ _('Open the saved passwords and history of {username} in a GADNET Browser?') }}"
+                  data-msg-pair-cancelled="{{ _('Cancelled. Nothing was handed to the app. You can close this page.') }}"
+                  data-msg-approval-invalid="{{ _('This sign-in has expired. Start again from the GADNET Browser.') }}">
+                <button type="submit" class="portal-btn" id="pair-submit">{{ _('Sign in with passkey') }}</button>
+            </form>
+        </section>
+
+        <section id="pair-cert" class="portal-form-mt-xl" aria-labelledby="pair-cert-title">
+            <h3 id="pair-cert-title">{{ _('Sign in with certificate and PIN') }}</h3>
+            {% if cert_presented %}
+            <p class="portal-security-note" id="pair-cert-name">{{ _('Certificate: %(name)s') % {'name': cert_cn} }}</p>
+            {% else %}
+            <div class="portal-note portal-note--info" id="pair-cert-missing">
+                <p>{{ _("This browser did not present a certificate. If the administrator gave you a certificate file (.p12), install it into this device's certificate store:") }}</p>
+                <ul class="portal-install-steps">
+                    <li>{{ _('Android: Settings > Security > Encryption & credentials > Install a certificate > VPN & app user certificate, then pick the file and enter its passphrase.') }}</li>
+                    <li>{{ _('Windows: double-click the file and follow the wizard with its passphrase.') }}</li>
+                </ul>
+                <p>{{ _('Then close the browser completely, reopen it and open this page again. When it asks which certificate to use, choose the GADNET one.') }}</p>
+            </div>
+            {% endif %}
+            <form id="pair-cert-form" class="portal-form-mt-xl" autocomplete="off" novalidate>
+                <div class="portal-form-group">
+                    <label class="portal-label" for="pair-pin">{{ _('PIN') }}</label>
+                    <input class="portal-input portal-input--pin" id="pair-pin" name="pin"
+                           type="password" inputmode="numeric" autocomplete="one-time-code"
+                           pattern="[0-9]*" maxlength="12" required>
+                </div>
+                <button type="submit" class="portal-btn" id="pair-cert-submit">{{ _('Sign in with certificate') }}</button>
+            </form>
+        </section>
+
+        <div class="portal-message portal-message--error" id="error-message" role="alert"></div>
+        <div class="portal-message portal-message--success" id="success-message" role="status"></div>
+        <p id="open-app" class="portal-form-mt-xl" hidden>
+            <a class="portal-btn portal-btn--link" id="open-app-link" href="#">{{ _('Open the GADNET Browser') }}</a>
+        </p>
+
+        <p class="portal-security-note portal-form-mt-xl">
+            {{ _("Pairing works once and expires after a minute. Nothing here is stored in this browser.") }}
+        </p>
+    {% else %}
+        <div class="portal-message portal-message--error" role="alert">
+            <strong>{{ _('This pairing request is not valid.') }}</strong>
+            <p>{{ _("Start pairing again from the GADNET Browser app.") }}</p>
+        </div>
+    {% endif %}
+    </main>
+
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    {% if valid %}
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/webauthn-utils.js?v={{ asset_version }}"></script>
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/browser-pair.js?v={{ asset_version }}"></script>
+    {% endif %}
+</body>
+</html>

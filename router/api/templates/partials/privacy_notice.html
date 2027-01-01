@@ -1,0 +1,123 @@
+<details class="portal-privacy-notice" id="privacy-notice">
+    <summary class="portal-label portal-privacy-summary portal-summary-toggle--bold">
+        {{ _("Privacy Notice (GDPR Art. 13)") }}
+    </summary>
+
+    <div class="portal-privacy-body portal-privacy-body--text">
+        <h3 class="portal-h3--reset-top">{{ _("Who is the data controller?") }}</h3>
+        <p>
+            {{ privacy.controller_name | default(config.domain | default('GADNET')) | e }}
+            {% if privacy.controller_email %}
+                - <a href="mailto:{{ privacy.controller_email | e }}">{{ privacy.controller_email | e }}</a>
+            {% endif %}
+        </p>
+
+        {% if privacy.dpo_email %}
+        <h3>{{ _("Data Protection Officer") }}</h3>
+        <p><a href="mailto:{{ privacy.dpo_email | e }}">{{ privacy.dpo_email | e }}</a></p>
+        {% endif %}
+
+        <h3>{{ _("Why your data is processed") }}</h3>
+        <ul>
+            <li>
+                {{ _("Network authentication and device isolation (zero-trust enforcement)") }} -
+                <em>{{ _("legal basis: performance of contract (Art. 6(1)(b)) and legitimate interest (Art. 6(1)(f))") }}</em>
+            </li>
+            <li>
+                {{ _("Security monitoring and incident response") }} -
+                <em>{{ _("legal basis: legitimate interest (Art. 6(1)(f)) and legal obligation (Art. 6(1)(c))") }}</em>
+            </li>
+            <li>
+                {{ _("Audit trail for administrative actions") }} -
+                <em>{{ _("legal basis: legal obligation (Art. 6(1)(c))") }}</em>
+            </li>
+            {% if config and config.monitoring.TRAFFIC_ACCT_MODE == 'per-device' %}
+            <li>
+                {{ _("Per-device traffic accounting - which destinations each device exchanges data with, and how much (upload/download volume) - for network management and capacity/security monitoring") }} -
+                <em>{{ _("legal basis: legitimate interest (Art. 6(1)(f)); you may object under Art. 21") }}</em>
+            </li>
+            {% endif %}
+        </ul>
+
+        {% if privacy.recipients %}
+        <h3>{{ _("Who your data is shared with") }}</h3>
+        <ul>
+            {% for r in privacy.recipients %}
+                <li>{{ r | e }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <h3>{{ _("Who your data is shared with") }}</h3>
+        <p>{{ _("Data is processed locally on this router and is not shared with third parties.") }}</p>
+        {% endif %}
+
+        {% if privacy.notifications_pii_outbound or privacy.recipients %}
+        <p>
+            {{ _("If your network operator has enabled webhook or email notifications, your username and IP address may be transmitted to a third-party recipient of their choice. Ask the operator for the specific recipient and purpose.") }}
+        </p>
+        {% endif %}
+
+        <h3>{{ _("How long data is retained") }}</h3>
+        <ul>
+            <li>{{ _("Device records: 365 days after last seen") }}</li>
+            <li>{{ _("Session data: 30 days") }}</li>
+            <li>{{ _("Authentication attempts: 90 days") }}</li>
+            <li>{{ _("Audit logs: 7 years (legal obligation)") }}</li>
+            <li>{{ _("Security events: 365 days") }}</li>
+            <li>{{ _("DNS conditional-rule activations: 30 days") }}</li>
+            <li>{{ _("DNS query log (only when troubleshooting is enabled): 7 days, then rotated") }}</li>
+            {% if config and config.security.SNI_MODE == 'monitor' %}
+            <li>{{ _("SNI observations (admin-enabled 'monitor' mode): %(h)d hours, then purged") % {'h': config.security.SNI_MONITOR_RETENTION_HOURS} }}</li>
+            {% endif %}
+            {% if config and config.monitoring.TRAFFIC_ACCT_MODE == 'per-device' %}
+            <li>{{ _("Traffic destinations (per-device destination volume): %(h)d hours, then purged") % {'h': config.monitoring.effective_aggregate_ttl_seconds() // 3600} }}</li>
+            {% endif %}
+            {% if config and config.monitoring.flow_enabled %}
+            <li>{{ _("Forensic per-flow records (timestamped destination history for incident-response audit): %(d)d days, then purged") % {'d': config.monitoring.TRAFFIC_ACCT_FORENSIC_RETENTION_DAYS} }}</li>
+            {% endif %}
+        </ul>
+
+        <h3>{{ _("DNS query monitoring") }}</h3>
+        <p>
+            {{ _("Domain names you visit are resolved by the router's local DNS resolver (Unbound) and may be blocked, redirected, or logged according to the active filtering policy. By default the resolver does NOT log individual queries; an administrator may enable diagnostic query logging temporarily, in which case logs are written to the router only, never sent to third parties, restricted to the admin role, and rotated after 7 days.") }}
+        </p>
+        <p>
+            {{ _("Conditional blocking rules also keep a 30-day activity log (rule name, triggering domain, source IP, timestamp) so that administrators can investigate false positives. You may request export or erasure of these records under GDPR Art. 15 / Art. 17.") }}
+        </p>
+
+        <h3>{{ _("Your rights") }}</h3>
+        <ul>
+            <li>{{ _("Access - obtain a copy of your personal data (Art. 15)") }}</li>
+            <li>{{ _("Rectification - correct inaccurate data (Art. 16)") }}</li>
+            <li>{{ _("Erasure - request deletion (Art. 17)") }}</li>
+            <li>{{ _("Restriction - limit processing (Art. 18)") }}</li>
+            <li>{{ _("Portability - receive data in a machine-readable form (Art. 20)") }}</li>
+            <li>{{ _("Object - to processing based on legitimate interest (Art. 21)") }}</li>
+        </ul>
+        <p>
+            {{ _("To exercise any of these rights, contact the administrator of this network.") }}
+            {% if privacy.controller_email %}
+                <a href="mailto:{{ privacy.controller_email | e }}">{{ privacy.controller_email | e }}</a>
+            {% endif %}
+        </p>
+
+        <h3>{{ _("Complaints") }}</h3>
+        <p>
+            {{ _("You have the right to lodge a complaint with a supervisory authority") }}
+            {% if privacy.dpa_name %}
+                ({{ privacy.dpa_name | e }}{% if privacy.dpa_url %} - <a href="{{ privacy.dpa_url | e }}" rel="noopener">{{ privacy.dpa_url | e }}</a>{% endif %})
+            {% endif %}.
+        </p>
+
+        <h3>{{ _("Automated decision-making") }}</h3>
+        <p>
+            {{ _("Devices on this network are evaluated by an anomaly-detection model (IsolationForest) that may flag traffic as suspicious. A flag can restrict a device to an isolation zone until an administrator reviews it.") }}
+        </p>
+        <p>
+            {{ _("Authentication attempts are counted per username and IP address; exceeding configured thresholds (10 per username, 20 per IP within a 24-hour window) triggers an automated security alert and may temporarily lock further attempts from that source until an administrator reviews the activity.") }}
+        </p>
+        <p>
+            {{ _("You have the right under Art. 22 GDPR to request human review of any automated restriction, to express your point of view, and to contest the decision.") }}
+        </p>
+    </div>
+</details>

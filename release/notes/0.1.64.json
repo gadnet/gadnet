@@ -1,0 +1,14 @@
+{
+  "kind": "security",
+  "summary": "Repair factory startup services and check the actual Stage 1/2 filesystem before publishing an image or writing a card.",
+  "summary_pl": "Naprawa usług startowych obrazu fabrycznego oraz sprawdzanie rzeczywistego systemu Stage 1/2 przed publikacją i zapisem karty.",
+  "fix": [
+    "Install all OpenRC service templates into the factory image without enabling provisioning-dependent services prematurely",
+    "Validate the actual completed image using the same Stage 1/2, ownership, permissions and boot-link checker as Card Updater",
+    "Reject incomplete source images before opening the destination card for writing, while retaining post-write verification",
+    "Keep saved router settings available for recovery after an interrupted card update",
+    "Requires an offline SD-card image update; select the settings folder saved by the earlier update attempt"
+  ],
+  "min_from": "0.1.64",
+  "reboot_required": true
+}

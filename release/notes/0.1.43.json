@@ -1,0 +1,11 @@
+{
+  "kind": "security",
+  "summary": "The GADNET Browser can reach the internet through the router again, and the router's plain web page comes back by itself after an update.",
+  "summary_pl": "Przeglądarka GADNET znów łączy się z internetem przez router, a zwykła strona routera wraca sama po aktualizacji.",
+  "fix": [
+    "Since 0.1.42 the GADNET Browser showed \"gateway unreachable\": the router's browser gateway stopped at start-up. It starts again, and with it the TURN relay for calls in the GADNET Browser",
+    "After an update the router's plain web page (the setup and onboarding page on port 80) could stay down until a reboot; the router now retries until the previous version has let go of the port"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ _('GADNET offline update') }} {{ target_version }}</title>
+<style>
+:root {
+  --bg: #fafafa; --surface: #ffffff; --text: #171717; --muted: #525252;
+  --border: #e5e5e5; --code-bg: #f5f5f5; --accent: #0f766e; --accent-hover: #115e59;
+  --on-accent: #ffffff; --warn-bg: #fffbeb; --warn-text: #78350f; --warn-border: #f59e0b;
+  --ok-text: #14532d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f172a; --surface: #111827; --text: #edf1f6; --muted: #b0bbc9;
+    --border: #374151; --code-bg: #0b1220; --accent: #2dd4bf; --accent-hover: #5eead4;
+    --on-accent: #0f172a; --warn-bg: #2a2110; --warn-text: #fbbf24; --warn-border: #b45309;
+    --ok-text: #4ade80;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+header { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+header img { width: 56px; height: 56px; }
+h1 { font-size: 24px; margin: 0; line-height: 1.25; }
+h2 { font-size: 20px; margin: 36px 0 8px; }
+h3 { font-size: 17px; margin: 20px 0 6px; }
+p, li { color: var(--text); }
+.muted { color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin: 12px 0; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 600; }
+.step { display: flex; gap: 14px; }
+.num { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--on-accent);
+       display: flex; align-items: center; justify-content: center; font-weight: 700; margin-top: 2px; }
+.step > div:not(.num) { min-width: 0; flex: 1; }
+.note { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+details { border: 1px solid var(--border); border-radius: 8px; margin: 10px 0; background: var(--surface); }
+summary { cursor: pointer; padding: 10px 14px; font-weight: 600; }
+details > div { padding: 0 14px 12px; }
+pre { position: relative; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 14px; overflow-x: auto; margin: 8px 0;
+      font: 13px/1.5 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+button.copy { position: absolute; top: 6px; right: 6px; border: 1px solid var(--border); background: var(--surface);
+              color: var(--text); border-radius: 6px; padding: 2px 10px; font-size: 12px; cursor: pointer; }
+button.copy:hover { border-color: var(--accent); }
+.sha { font-size: 12px; color: var(--muted); }
+a { color: var(--accent); }
+a:hover { color: var(--accent-hover); }
+@media print { button.copy { display: none; } details { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  {% if logo %}<img src="{{ logo }}" alt="GADNET">{% endif %}
+  <div>
+    <h1>{{ _('Update your router from the SD card') }}</h1>
+    <div class="muted">{{ _('GADNET offline update guide') }} &middot; {{ generated }}</div>
+  </div>
+</header>
+
+<div class="card">
+  <dl class="facts">
+    <dt>{{ _('Router') }}</dt><dd>{{ hostname }}</dd>
+    <dt>{{ _('Installed version') }}</dt><dd>{{ installed_version }}</dd>
+    <dt>{{ _('New version') }}</dt><dd>{{ target_version }}</dd>
+    {% if image_size %}<dt>{{ _('Download') }}</dt><dd>{{ image_size }}</dd>{% endif %}
+  </dl>
+</div>
+
+<p>{{ _('This update changes software the router cannot replace while it is running, so it is installed from the SD card. The router prepares everything first; then a program on your computer writes the new system to the card and puts your settings back. No internet is needed while the router is off. Your devices, zones, Wi-Fi, passkeys and certificates stay as they are.') }}</p>
+
+{% if not image_available %}
+<div class="note">{{ _('The update server does not publish an SD-card image for this release yet. Wait for the next check in the panel before you start.') }}</div>
+{% endif %}
+
+<h2>{{ _('What you need') }}</h2>
+<ul>
+  <li>{{ _('A computer with Windows 10 or 11, macOS 12 or newer, or Linux. It does not need internet.') }}</li>
+  <li>{{ _('A microSD card reader: built into the computer, or a USB reader.') }}</li>
+  <li>{{ _('About 2 GB free on the computer and about 30 minutes.') }}</li>
+  <li>{{ _('Optional: a second microSD card of 16 GB or more. The program can write the new system to it and leave your current card untouched as a backup.') }}</li>
+</ul>
+
+<h2>{{ _('Steps') }}</h2>
+
+<div class="step"><div class="num">1</div><div>
+  <h3>{{ _('Prepare the update on the router') }}</h3>
+  <p>{{ _('In the panel, under Settings > System updates, press "Prepare for installation from the SD card". The router downloads the new system ({size}) while it still has internet - this takes a few minutes.', size=image_size or '~1 GB') }}</p>
+</div></div>
+
+<div class="step"><div class="num">2</div><div>
+  <h3>{{ _('Download the program for your computer') }}</h3>
+  <p>{{ _('When the panel says the package is ready, choose your system and press Download. Save the file in Downloads.') }}</p>
+  <ul>
+    <li><strong>Windows, Linux:</strong> {{ _('one file, gadnet-update-{version}-... - the program with the new system inside.', version=target_version) }}</li>
+    <li><strong>macOS:</strong> {{ _('two files - gadnet-card-updater and gadnet-{version}.gadnet-package. Download both into the same folder.', version=target_version) }}</li>
+  </ul>
+  <p class="muted">{{ _('The browser may warn that the file is uncommon or large. It comes from your own router: choose Keep.') }}</p>
+</div></div>
+
+<div class="step"><div class="num">3</div><div>
+  <h3>{{ _('Save the settings and switch the router off') }}</h3>
+  <p>{{ _('Press "Save settings and shut down". Wait until the panel says it is safe to unplug, then unplug the power cable.') }}</p>
+  <p class="muted">{{ _('Changes you make in the panel after this are not carried over.') }}</p>
+</div></div>
+
+<div class="step"><div class="num">4</div><div>
+  <h3>{{ _('Put the card into your computer') }}</h3>
+  <p>{{ _('Take the microSD card out of the router (on the Raspberry Pi 5 the slot is on the underside, at the edge opposite the USB ports) and put it into the card reader.') }}</p>
+  <div class="note">{{ _('If Windows offers to format a drive, choose Cancel. Never format the card - your settings are on it.') }}</div>
+</div></div>
+
+<div class="step"><div class="num">5</div><div>
+  <h3>{{ _('Start the program') }}</h3>
+  <details data-system="windows">
+    <summary>Windows</summary>
+    <div>
+      <p>{{ _('Open Downloads and double-click gadnet-update-{version}-windows. If "Windows protected your PC" appears, choose More info, then Run anyway. When Windows asks whether the program may make changes, choose Yes - it needs that to write the card.', version=target_version) }}</p>
+      <p>{{ _('Or in PowerShell (Start, type PowerShell, Enter):') }}</p>
+<pre><code>$f = Get-ChildItem "$env:USERPROFILE\Downloads\gadnet-update-{{ target_version }}-windows-*.exe" | Select-Object -First 1
+Unblock-File $f.FullName
+Start-Process $f.FullName</code></pre>
+    </div>
+  </details>
+  <details data-system="macos">
+    <summary>macOS</summary>
+    <div>
+      <p>{{ _('Open Terminal (Command+Space, type Terminal, Enter) and paste:') }}</p>
+<pre><code>cd ~/Downloads
+xattr -d com.apple.quarantine gadnet-card-updater gadnet-{{ target_version }}.gadnet-package 2&gt;/dev/null
+chmod +x gadnet-card-updater
+sudo ./gadnet-card-updater</code></pre>
+      <p>{{ _('Terminal asks for your Mac password (the one you sign in with). Nothing appears while you type it - that is normal. Press Enter.') }}</p>
+    </div>
+  </details>
+  <details data-system="linux">
+    <summary>Linux</summary>
+    <div>
+      <p>{{ _('Open a terminal (Ctrl+Alt+T on most systems) and paste:') }}</p>
+<pre><code>cd ~/Downloads 2&gt;/dev/null || cd ~
+f=$(ls gadnet-update-{{ target_version }}-linux-* | head -n 1)
+chmod +x "$f"
+sudo "./$f"</code></pre>
+      <p>{{ _('Type your password when asked (nothing appears while you type) and press Enter.') }}</p>
+    </div>
+  </details>
+  <p>{{ _('The program opens its window in your web browser. It says at the top that it carries GADNET {version} and needs no internet.', version=target_version) }}</p>
+</div></div>
+
+<div class="step"><div class="num">6</div><div>
+  <h3>{{ _('Write the card') }}</h3>
+  <p>{{ _('Choose the router card. The program shows the router name and the versions - press Update card. It copies your settings to a folder on this computer, checks the new system\'s signature, writes it and checks the card again. This takes 10 to 25 minutes. Do not take the card out until it says it is done.') }}</p>
+  <p class="muted">{{ _('With a second card: choose the router card as the source and the new card as the target.') }}</p>
+</div></div>
+
+<div class="step"><div class="num">7</div><div>
+  <h3>{{ _('Put the card back and switch the router on') }}</h3>
+  <p>{{ _('Put the card back into the router and plug in the power. The first start takes up to 10 minutes and the router restarts once by itself while it puts your settings back. Then open the panel as usual - your passkey or certificate still works.') }}</p>
+</div></div>
+
+<h2>{{ _('If something goes wrong') }}</h2>
+<ul>
+  <li>{{ _('The program does not see the card: try another USB port or reader; on an SD adapter, slide the lock switch up.') }}</li>
+  <li>{{ _('The program says it carries no new system: it did not find the package. On macOS keep gadnet-card-updater and the .gadnet-package file in the same folder.') }}</li>
+  <li>{{ _('The router is not back after 15 minutes: switch it off, put the card into the computer and open the BOOT drive. The folder .gadnet-logs holds a file offline-restore-....txt that says what happened. Your settings are still on the card and in the folder GADNET Card Updater named; run the program again.') }}</li>
+</ul>
+
+{% if tool_version %}
+<details>
+  <summary>{{ _('Without the package: a computer with internet') }}</summary>
+  <div>
+    <p>{{ _('If the router could not download the new system, the panel still offers the program alone: while the router is on, choose your system under Settings > System updates and press "Download the program alone". The program then downloads the new system itself, as your router, so the computer needs internet (for example over a phone hotspot). The program is not available anywhere else.') }}</p>
+    {% for sys in systems %}{% if sys.tools %}
+    <p><strong>{{ sys.label }}</strong></p>
+    {% if sys.key == 'windows' %}
+<pre><code>$f = "$env:USERPROFILE\Downloads\gadnet-card-updater.exe"
+Unblock-File $f
+Start-Process $f</code></pre>
+    {% else %}
+<pre><code>cd ~/Downloads
+chmod +x gadnet-card-updater
+sudo ./gadnet-card-updater</code></pre>
+    {% endif %}
+    {% for platform, sha in sys.tools.items() %}
+    <div class="sha"><code>{{ platform }}</code> &nbsp; <code>{{ sha }}</code></div>
+    {% endfor %}
+    {% endif %}{% endfor %}
+  </div>
+</details>
+{% endif %}
+<p class="muted">{{ _('The copy of your settings on this computer contains the router\'s keys. Delete the folder once the router works again.') }}</p>
+</main>
+<script>
+(function () {
+  var ua = navigator.userAgent || '';
+  var os = /Windows/.test(ua) ? 'windows' : (/Mac OS X|Macintosh/.test(ua) ? 'macos' : (/Linux|X11/.test(ua) ? 'linux' : ''));
+  var d = document.querySelector('details[data-system="' + os + '"]');
+  if (d) d.open = true;
+  document.querySelectorAll('pre').forEach(function (pre) {
+    var b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = {{ _('Copy') | tojson }};
+    b.addEventListener('click', function () {
+      var text = pre.querySelector('code').innerText;
+      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () {
+        b.textContent = {{ _('Copied') | tojson }};
+        setTimeout(function () { b.textContent = {{ _('Copy') | tojson }}; }, 1500);
+      }, function () {
+        var r = document.createRange(); r.selectNodeContents(pre.querySelector('code'));
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      });
+    });
+    pre.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>

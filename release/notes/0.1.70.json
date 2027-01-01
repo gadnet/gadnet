@@ -1,0 +1,15 @@
+{
+  "kind": "feature",
+  "summary": "Refreshed installation image with GADNET Card Updater and GADNET Browser installers.",
+  "summary_pl": "Odświeżony obraz instalacyjny z GADNET Card Updater i instalatorami przeglądarki GADNET.",
+  "fix": [
+    "Refresh the Raspberry Pi 5 installation image from the current application sources",
+    "Provide GADNET Card Updater with the installation package",
+    "Include GADNET Browser 0.2.48 for Windows and 0.2.46 for Android",
+    "Restore missing Network Map diagnostics labels and synchronize browser translation catalogues",
+    "Expand the installation image to 12 GiB for the bundled voice models; use a card of at least 16 GB",
+    "Apply the official OpenSSL 3.5 security fixes published on 10 November 2026"
+  ],
+  "min_from": "0.1.70",
+  "reboot_required": true
+}

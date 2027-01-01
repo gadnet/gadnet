@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% set current_page = 'roles' %}
+
+{% block title %}{{ _('Roles') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Household policy roles and the policies they carry') }}{% endblock %}
+
+{% block styles %}
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient people-page people-roles">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header people-header">
+        <h1>{{ _('Roles') }}</h1>
+        <div class="roles-header-actions">
+            <button type="button" class="btn btn-secondary people-refresh" id="btn-refresh-roles">
+                <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm"> {{ _('Refresh') }}
+            </button>
+            <button type="button" class="btn btn-secondary btn-icon" id="btn-role-info"
+                    aria-label="{{ _('Information') }}" title="{{ _('Information') }}"
+                    aria-haspopup="dialog" aria-controls="role-info-modal">
+                <img src="/static/images/icons/18/info.png" alt="" class="icon-png icon-sm">
+            </button>
+        </div>
+        {% include 'partials/page_freshness.html' %}
+        <p class="description">{{ _("A role is a bundle of policies a household member carries onto every device they sign in on: DNS categories and lists, SafeSearch, browser defaults and an access schedule. Restrictions from several roles add up.") }}</p>
+    </div>
+
+    <div class="page-actions">
+        <div class="btn-group">
+            <button type="button" class="btn btn-primary" id="btn-add-role" aria-label="{{ _('Add new role') }}" aria-haspopup="dialog">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-md"></span> {{ _('Add Role') }}
+            </button>
+            <a class="btn btn-secondary" href="/admin/dns-filter" id="link-dns-policies">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/shield.png" alt="" class="icon-png icon-md"></span> {{ _('DNS policies and lists') }}
+            </a>
+        </div>
+    </div>
+
+    <div class="sr-only" aria-live="polite" id="roles-live-region"></div>
+
+    <div id="roles-grid" class="roles-grid" role="list"
+         data-details-label="{{ _('Details') }}" data-edit-label="{{ _('Edit') }}"
+         data-clone-label="{{ _('Clone') }}" data-members-label="{{ _('Members') }}"
+         data-mode-label="{{ _('Mode') }}"></div>
+
+    <div id="roles-content" role="region" aria-live="polite">
+        <div class="skeleton-card-content">
+            <div class="skeleton skeleton-text"></div>
+            <div class="skeleton skeleton-text"></div>
+        </div>
+    </div>
+    <div id="roles-error" class="info-box info-box-danger hidden" role="alert" style="margin-top: 1rem;">
+        <strong>{{ _('Error loading data') }}</strong>
+        <p class="description" id="roles-error-detail"></p>
+    </div>
+</div>
+
+<dialog data-config-sheet id="role-info-modal" class="modal" aria-labelledby="role-info-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="role-info-title">{{ _('Information') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close') }}" id="btn-close-role-info" autofocus>
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <h3 class="form-section-title">{{ _('Two built-in templates') }}</h3>
+            <p class="description">{{ _("“Child” is hard control (Family-Safe DNS policy, SafeSearch, GADNET Browser only). “Assisted adult” is soft control (SafeSearch, scam protection, large-type block page, apps keep working). Edit them, clone them into your own roles, or reset them to the shipped template. Assign a role's DNS policies and lists on the DNS Filter page with scope “Role”.") }}</p>
+            <h3 class="form-section-title">{{ _('Browser and guardian defaults') }}</h3>
+            <p class="description">{{ _("Every non-browser app on the member's devices loses the web. Never for an assisted adult — banking and messaging apps stop working.") }}</p>
+            <h3 class="form-section-title">{{ _('Sign-in access template') }}</h3>
+            <p class="description">{{ _("Weekly schedules and calendar exceptions can be set through the API for now.") }}</p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-role-info-close">{{ _('Close') }}</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="wide" id="role-modal" class="modal" aria-labelledby="role-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="role-modal-title">{{ _('Add Role') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-role-modal">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="role-form">
+            <input type="hidden" id="role-mode" value="create">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="role-slug">{{ _('Identifier') }} <span class="required" aria-hidden="true">*</span></label>
+                        <input type="text" id="role-slug" name="slug" required pattern="[a-z0-9][a-z0-9_\-]{1,31}" maxlength="32" placeholder="teen" aria-describedby="role-slug-hint">
+                        <small class="form-hint" id="role-slug-hint">{{ _("Lower-case letters, digits, dash or underscore. Cannot be changed later.") }}</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="role-name">{{ _('Name') }} <span class="required" aria-hidden="true">*</span></label>
+                        <input type="text" id="role-name" name="name" required maxlength="64" placeholder="{{ _('Teenager') }}">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="role-description">{{ _('Description') }}</label>
+                    <textarea id="role-description" name="description" rows="2" maxlength="500"></textarea>
+                </div>
+
+                <h3 class="form-section-title">{{ _('Browser and guardian defaults') }}</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="role-browser-mode">{{ _('Mode') }}</label>
+                        <select id="role-browser-mode" name="browser_mode">
+                            <option value="router_only">{{ _('Router only (no app)') }}</option>
+                            <option value="browser">{{ _('GADNET Browser') }}</option>
+                            <option value="guard" disabled>{{ _('Guard mode (not available yet)') }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="role-block-page">{{ _('Block page') }}</label>
+                        <select id="role-block-page" name="block_page_style">
+                            <option value="standard">{{ _('Standard') }}</option>
+                            <option value="large">{{ _('Large type') }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label"><input type="checkbox" id="role-browser-only"> {{ _('Browser-only devices by default') }}</label>
+                </div>
+                <div class="form-group">
+                    <span class="form-label">{{ _('Match keyword rules against') }}</span>
+                    <div class="checkbox-row">
+                        <label class="checkbox-label"><input type="checkbox" class="role-keyword-match" value="url"> {{ _('URL') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" class="role-keyword-match" value="metadata"> {{ _('Page metadata') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" class="role-keyword-match" value="text"> {{ _('Page content') }}</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label"><input type="checkbox" id="role-guardian-ask" checked> {{ _('Blocked pages offer “Ask a guardian”') }}</label>
+                </div>
+
+                <h3 class="form-section-title">{{ _('Sign-in access template') }}</h3>
+                <div class="form-group">
+                    <label class="checkbox-label"><input type="checkbox" id="role-session-enabled"> {{ _('Members without a session policy of their own use this template') }}</label>
+                </div>
+                <div id="role-session-fields" hidden>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="role-session-mode">{{ _('Session mode') }}</label>
+                            <select id="role-session-mode">
+                                <option value="per_user">{{ _('Per user') }}</option>
+                                <option value="per_device">{{ _('Per device') }}</option>
+                                <option value="per_user_with_schedule">{{ _('Per user with schedule') }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="role-session-timeout">{{ _('Timeout (minutes, 0 = none)') }}</label>
+                            <input type="number" id="role-session-timeout" min="0" max="10080" value="480">
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="role-session-zones">{{ _('Allowed zones (comma separated)') }}</label>
+                            <input type="text" id="role-session-zones" value="guest">
+                        </div>
+                        <div class="form-group">
+                            <label for="role-session-unauthorized">{{ _('Outside the schedule') }}</label>
+                            <select id="role-session-unauthorized">
+                                <option value="quarantine">{{ _('Quarantine') }}</option>
+                                <option value="isolation">{{ _('Isolation') }}</option>
+                                <option value="block">{{ _('Block') }}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="role-session-reauth" checked>
+                        {{ _('Require Re-authentication After Timeout') }}
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-role">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary" id="btn-save-role">{{ _('Save') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="role-clone-modal" class="modal" aria-labelledby="role-clone-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="role-clone-title">{{ _('Clone Role') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-role-clone">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="role-clone-form">
+            <input type="hidden" id="role-clone-source">
+            <div class="modal-body">
+                <p class="form-info" id="role-clone-info"></p>
+                <div class="form-group">
+                    <label for="role-clone-slug">{{ _('New identifier') }} <span class="required" aria-hidden="true">*</span></label>
+                    <input type="text" id="role-clone-slug" required pattern="[a-z0-9][a-z0-9_\-]{1,31}" maxlength="32">
+                </div>
+                <div class="form-group">
+                    <label for="role-clone-name">{{ _('New name') }} <span class="required" aria-hidden="true">*</span></label>
+                    <input type="text" id="role-clone-name" required maxlength="64">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-role-clone">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary">{{ _('Clone') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="wide" id="role-detail-modal" class="modal" aria-labelledby="role-detail-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="role-detail-title">{{ _('Role') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-role-detail" autofocus>
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="role-detail-sections">
+                <p class="description" id="role-detail-description" hidden></p>
+                <section class="role-detail-section" aria-labelledby="role-detail-members-title">
+                    <h3 id="role-detail-members-title">{{ _('Members') }}</h3>
+                    <div id="role-detail-members"></div>
+                </section>
+                <section class="role-detail-section" aria-labelledby="role-detail-dns-title">
+                    <h3 id="role-detail-dns-title">{{ _('DNS policies and lists') }}</h3>
+                    <dl class="role-facts" id="role-detail-assignments" data-on="{{ _('On') }}" data-off="{{ _('Off') }}">
+                        <div><dt>{{ _('Policy Assignments') }}</dt><dd id="role-policy-count"></dd></div>
+                        <div><dt>{{ _('Lists') }}</dt><dd id="role-list-count"></dd></div>
+                        <div><dt>{{ _('SafeSearch') }}</dt><dd id="role-safe-search"></dd></div>
+                    </dl>
+                </section>
+                <div class="role-detail-feedback">
+                    <p id="role-detail-status" role="status" data-loading="{{ _('Loading...') }}" data-error="{{ _('Error loading data') }}"></p>
+                    <button class="btn btn-sm btn-secondary" type="button" id="btn-retry-role-detail" hidden>{{ _('Try again') }}</button>
+                </div>
+                <section class="role-detail-section" aria-labelledby="role-detail-defaults-title">
+                    <h3 id="role-detail-defaults-title">{{ _('Browser and guardian defaults') }}</h3>
+                    <dl class="role-facts" id="role-detail-defaults"
+                        data-enabled="{{ _('Enabled') }}" data-disabled="{{ _('Disabled') }}"
+                        data-standard="{{ _('Standard') }}" data-large="{{ _('Large type') }}"
+                        data-url="{{ _('URL') }}" data-metadata="{{ _('Page metadata') }}"
+                        data-text="{{ _('Page content') }}" data-none="{{ _('None') }}">
+                        <div><dt>{{ _('Mode') }}</dt><dd data-setting="mode"></dd></div>
+                        <div><dt>{{ _('Browser-only devices by default') }}</dt><dd data-setting="browser-only"></dd></div>
+                        <div><dt>{{ _('Block page') }}</dt><dd data-setting="block-page"></dd></div>
+                        <div><dt>{{ _('Match keyword rules against') }}</dt><dd data-setting="keywords"></dd></div>
+                        <div><dt>{{ _('Blocked pages offer “Ask a guardian”') }}</dt><dd data-setting="guardian"></dd></div>
+                        <div><dt>{{ _('Sign-in access template') }}</dt><dd data-setting="session"></dd></div>
+                    </dl>
+                </section>
+                <details class="admin-disclosure" data-role-section="policy">
+                    <summary>{{ _('Effective DNS policy') }}</summary>
+                    <div class="admin-disclosure__body" id="role-detail-policy"></div>
+                </details>
+                <details class="admin-disclosure" data-role-section="creators">
+                    <summary>{{ _('Channels and profiles') }}</summary>
+                    <div class="admin-disclosure__body" id="role-detail-creators"></div>
+                </details>
+                <details class="admin-disclosure" data-role-section="words">
+                    <summary>{{ _('Blocked words') }}</summary>
+                    <div class="admin-disclosure__body" id="role-detail-words"></div>
+                </details>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-role-detail-close">{{ _('Close') }}</button>
+        </div>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block footer %}
+{% include "partials/admin_footer.html" with context %}
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/blocked-words.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/creator-lists.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/roles.js?v={{ asset_version }}"></script>
+{% endblock %}

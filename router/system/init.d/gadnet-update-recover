@@ -1,0 +1,259 @@
+#!/sbin/openrc-run
+
+description="Reconcile /opt/gadnet/api after an interrupted update"
+
+GADNET_HOME="${GADNET_HOME:-/opt/gadnet}"
+STATE_DEFAULT="${UPDATE_STAGING_DIR:-/var/lib/gadnet/updates}"
+ROOT_DEFAULT="${UPDATE_ROOT_STAGING_DIR:-/var/lib/gadnet-update}"
+SYSTEM_CONF="${GADNET_SYSTEM_CONF:-/etc/gadnet/system.conf}"
+FIRST_BOOT_MARKER="${GADNET_FIRST_BOOT_MARKER:-/etc/gadnet/.first-boot-completed}"
+
+depend() {
+    after overlay-check
+
+    before gadnet-initd-sync
+    before gadnet
+
+    keyword -shutdown
+}
+
+_ur_state_dir() {
+    _dir="$STATE_DEFAULT"
+    if [ -f "$SYSTEM_CONF" ]; then
+        _v=$(sed -n 's/^export UPDATE_STAGING_DIR="\([^"]*\)".*/\1/p' \
+             "$SYSTEM_CONF" | head -n 1)
+        [ -n "$_v" ] && _dir="$_v"
+    fi
+    printf '%s' "$_dir"
+}
+
+_ur_root_dir() {
+    _rdir="$ROOT_DEFAULT"
+    if [ -z "${UPDATE_ROOT_STAGING_DIR:-}" ] && [ -f "$SYSTEM_CONF" ]; then
+        _rv=$(sed -n 's/^export UPDATE_ROOT_STAGING_DIR="\([^"]*\)".*/\1/p' \
+              "$SYSTEM_CONF" | head -n 1)
+        [ -n "$_rv" ] && _rdir="$_rv"
+    fi
+    printf '%s' "$_rdir"
+}
+
+_ur_lib_trusted() {
+    _ult="$1"
+    [ -f "$_ult" ] || return 1
+    [ ! -L "$_ult" ] || return 1
+    _ult_me=$(id -u)
+    for _ult_p in "$_ult" "$(dirname "$_ult")"; do
+        [ ! -L "$_ult_p" ] || return 1
+        _ult_st=$(stat -c '%u %a' "$_ult_p" 2>/dev/null) || return 1
+        [ "${_ult_st%% *}" = "$_ult_me" ] || return 1
+        _ult_mode=${_ult_st##* }
+        _ult_go=${_ult_mode#"${_ult_mode%??}"}
+        case "${_ult_go%?}" in 2|3|6|7) return 1 ;; esac
+        case "${_ult_go#?}" in 2|3|6|7) return 1 ;; esac
+    done
+    return 0
+}
+
+_ur_restore() {
+    _tree_id="$1"
+    _rollback_dir="$2"
+    case "$_tree_id" in
+        ''|*[!0-9A-Za-z.-]*) _tree_id="" ;;
+    esac
+    _tar="${_rollback_dir}/api-${_tree_id}.tar.gz"
+
+    if [ -z "$_tree_id" ] || [ ! -f "$_tar" ]; then
+        eerror "  no rollback archive for tree '${_tree_id}'"
+        return 1
+    fi
+
+    _scratch="${_rollback_dir}/../api.recover.$$"
+    rm -rf "$_scratch"
+    mkdir -p "$_scratch" && chmod 0700 "$_scratch" || return 1
+    if ! ust_extract_api_tar "$_tar" "$_scratch" api; then
+        eerror "  ${_tar} failed member validation or extraction"
+        rm -rf "$_scratch"
+        return 1
+    fi
+    rm -rf "${GADNET_HOME}/api.recover-old"
+    mv "${GADNET_HOME}/api" "${GADNET_HOME}/api.recover-old" 2>/dev/null || true
+    if ! mv "${_scratch}/api" "${GADNET_HOME}/api"; then
+        eerror "  could not move the restored tree into place"
+        [ -e "${GADNET_HOME}/api" ] \
+            || mv "${GADNET_HOME}/api.recover-old" "${GADNET_HOME}/api" 2>/dev/null || true
+        rm -rf "$_scratch"
+        return 1
+    fi
+    rm -rf "${GADNET_HOME}/api.recover-old" "$_scratch"
+
+    _sp_lib="${GADNET_HOME}/scripts/lib/system-payload.sh"
+    if [ -f "$_sp_lib" ] && _ur_lib_trusted "$_sp_lib"; then
+        SP_ROLLBACK_DIR="$_rollback_dir"
+        UPDATE_ROOT_STAGING_DIR="${_rollback_dir%/rollback}"
+        # shellcheck source=scripts/lib/system-payload.sh
+        . "$_sp_lib"
+        if ! sp_rollback "$_tree_id" || ! sp_match_venv; then
+            eerror "  ${SP_ERROR}"
+            return 1
+        fi
+    elif [ -f "${_rollback_dir}/deps-${_tree_id}/journal" ]; then
+        eerror "  ${_sp_lib} is missing or not root-owned"
+        return 1
+    fi
+
+    if [ -f "${_rollback_dir}/scripts-${_tree_id}.applied" ]; then
+        if ust_restore_scripts_archive "${_rollback_dir}/scripts-${_tree_id}.tar.gz" \
+                "$GADNET_HOME" "${_rollback_dir}/../scripts.recover.$$"; then
+            rm -f "${_rollback_dir}/scripts-${_tree_id}.applied"
+            ust_refresh_sbin_copies "$GADNET_HOME" >/dev/null 2>&1 || true
+            einfo "  scripts tree restored for ${_tree_id}"
+        else
+            ewarn "  scripts tree for ${_tree_id} could not be restored"
+        fi
+    fi
+
+    _added="${_rollback_dir}/system-conf-${_tree_id}.added"
+    if [ -f "$_added" ] && command -v ust_sysconf_remove_added >/dev/null 2>&1; then
+        if ust_sysconf_remove_added "$SYSTEM_CONF" "$_tree_id" "$_added"; then
+            einfo "  system.conf keys appended by ${_tree_id} removed"
+        else
+            ewarn "  system.conf keys appended by ${_tree_id} could not be removed"
+        fi
+    fi
+
+    _env="${_rollback_dir}/system-conf-${_tree_id}.env"
+    if [ -f "$_env" ]; then
+        _prev=$(sed -n 's/^GADNET_VERSION=\(.*\)$/\1/p' "$_env" | head -n 1)
+        if [ -n "$_prev" ] && ! ust_valid_version "$_prev"; then
+            ewarn "  recorded previous version '${_prev}' is not a release version; keys not restored"
+            _prev=""
+        fi
+        if [ -n "$_prev" ] && [ -f "$SYSTEM_CONF" ]; then
+            _tmp="${SYSTEM_CONF}.rec.$$"
+            _PREV="$_prev" awk '
+                BEGIN { v = ENVIRON["_PREV"] }
+                /^(export[ \t]+)?GADNET_VERSION=/          { printf "export GADNET_VERSION=\"%s\"\n", v; next }
+                /^(export[ \t]+)?GADNET_FRONTEND_VERSION=/ { printf "export GADNET_FRONTEND_VERSION=\"%s\"\n", v; next }
+                { print }
+            ' "$SYSTEM_CONF" > "$_tmp" 2>/dev/null && {
+                chmod --reference="$SYSTEM_CONF" "$_tmp" 2>/dev/null || chmod 0644 "$_tmp"
+                _owner=$(stat -c '%u:%g' "$SYSTEM_CONF" 2>/dev/null) \
+                    && chown "$_owner" "$_tmp" 2>/dev/null || true
+                mv -f "$_tmp" "$SYSTEM_CONF"
+            }
+            rm -f "$_tmp"
+        fi
+    fi
+
+    sync 2>/dev/null || true
+    return 0
+}
+
+_ur_repoint_tree_id() {
+    _rp_state="$1"
+    _rp_id=$(cat "${GADNET_HOME}/api/.gadnet-tree-id" 2>/dev/null)
+    ust_set "$_rp_state" applied_tree_id "$_rp_id" 2>/dev/null || true
+}
+
+_ur_archive_containing() {
+    _ac_want="$1"
+    _ac_dir="$2"
+    _ac_found=""
+    case "$_ac_want" in
+        ''|*[!0-9A-Za-z.-]*) return 0 ;;
+    esac
+    for _ac_side in "$_ac_dir"/api-*.contains; do
+        [ -f "$_ac_side" ] || continue
+        _ac_id=$(basename "$_ac_side" .contains)
+        _ac_id="${_ac_id#api-}"
+        case "$_ac_id" in
+            ''|*[!0-9A-Za-z.-]*) continue ;;
+        esac
+        [ -f "${_ac_dir}/api-${_ac_id}.tar.gz" ] || continue
+        _ac_has=$(head -n 1 "$_ac_side" 2>/dev/null)
+        case "$_ac_has" in
+            ''|*[!0-9A-Za-z.-]*) continue ;;
+        esac
+        [ "$_ac_has" = "$_ac_want" ] && _ac_found="$_ac_id"
+    done
+    printf '%s' "$_ac_found"
+}
+
+start() {
+    [ -f "$FIRST_BOOT_MARKER" ] || return 0
+
+    _dir=$(_ur_state_dir)
+    _state="${_dir}/state.json"
+    _rollback_dir="$(_ur_root_dir)/rollback"
+    [ -f "$_state" ] || return 0
+
+    _lib="${GADNET_HOME}/scripts/lib/update-state.sh"
+    [ -f "$_lib" ] || return 0
+    if ! _ur_lib_trusted "$_lib"; then
+        ewarn "GADNET: ${_lib} is not root-owned or is writable by others - update recovery skipped"
+        echo "GADNET: update recovery skipped (untrusted library)" > /dev/kmsg 2>/dev/null || true
+        return 0
+    fi
+    # shellcheck source=scripts/lib/update-state.sh
+    . "$_lib"
+
+    _phase=$(ust_get "$_state" phase 2>/dev/null)
+    _tree_id=$(ust_get "$_state" applied_tree_id 2>/dev/null)
+    [ -n "$_phase" ] || return 0
+
+    case "$_phase" in
+        verified|pending_approval|scheduled|rolled_back)
+            return 0
+            ;;
+        failed_unrecoverable)
+            ewarn "GADNET: a previous update failed unrecoverably - see ${_dir}/log"
+            echo "GADNET: previous update failed unrecoverably" > /dev/kmsg 2>/dev/null || true
+            return 0
+            ;;
+    esac
+
+    if [ "$_phase" = "committed" ] || [ "$_phase" = "idle" ]; then
+        [ -n "$_tree_id" ] || return 0
+
+        _on_disk=$(cat "${GADNET_HOME}/api/.gadnet-tree-id" 2>/dev/null)
+        if [ "$_on_disk" = "$_tree_id" ]; then
+            return 0
+        fi
+
+        ebegin "Update tree id mismatch (disk='${_on_disk}' state='${_tree_id}')"
+        _match=$(_ur_archive_containing "$_on_disk" "$_rollback_dir")
+        if [ -n "$_match" ]; then
+            if _ur_restore "$_match" "$_rollback_dir"; then
+                _ur_repoint_tree_id "$_state"
+                ust_set "$_state" last_error "overlay rollback detected; tree restored"
+                ust_set_phase "$_state" rolled_back
+                eend 0
+            else
+                ust_set "$_state" last_error "overlay rollback detected; archive ${_match} could not be restored"
+                eend 1
+            fi
+        else
+            eerror "  no archive matches the tree on disk - leaving it alone"
+            ust_set "$_state" last_error "tree id mismatch with no matching archive"
+            eend 1
+        fi
+        return 0
+    fi
+
+    ebegin "Recovering from an interrupted update (phase=${_phase})"
+
+    if _ur_restore "$_tree_id" "$_rollback_dir"; then
+        _ur_repoint_tree_id "$_state"
+        ust_set "$_state" last_error "interrupted during ${_phase}; tree restored on boot"
+        ust_set_phase "$_state" rolled_back
+        eend 0
+    else
+        ust_set "$_state" last_error "interrupted during ${_phase}; could not restore"
+        ust_set_phase "$_state" failed_unrecoverable
+        eerror "  could not restore - the api tree may not match any release"
+        echo "GADNET: update recovery failed; see ${_dir}/log" > /dev/kmsg 2>/dev/null || true
+        eend 1
+    fi
+
+    return 0
+}

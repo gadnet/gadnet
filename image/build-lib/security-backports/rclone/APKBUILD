@@ -1,0 +1,50 @@
+pkgname=rclone
+pkgver=1.76.0
+pkgrel=2
+pkgdesc="Rsync for cloud storage (GADNET security rebuild)"
+url="https://rclone.org/"
+arch="aarch64"
+license="MIT"
+makedepends="go"
+options="net"
+source="rclone-$pkgver.tar.gz::https://github.com/rclone/rclone/archive/refs/tags/v$pkgver.tar.gz
+	go-security.patch
+	"
+export GOTOOLCHAIN=local
+export CGO_ENABLED=0
+export GOMAXPROCS=4
+export GOCACHE="$srcdir/go-cache"
+export GOMODCACHE="$srcdir/go-modules"
+
+build() {
+	go build -p 4 -mod=readonly -trimpath -buildvcs=false \
+		-ldflags "-s -w -X github.com/rclone/rclone/fs.Version=v$pkgver-gadnet.$pkgrel" \
+		-o rclone
+}
+
+check() {
+	go mod verify
+	go version -m rclone | head -n 1 | grep -E 'go1\.(26\.1[2-9]|2[7-9]\.)'
+	go version -m rclone | grep -F "golang.org/x/crypto" | grep -F v0.60.0
+	go version -m rclone | grep -F "go.opentelemetry.io/otel/trace" | grep -F v1.48.0
+	go version -m rclone | grep 'golang.org/x/net' | grep -F 'v0.64.0'
+	go version -m rclone | grep 'github.com/andybalholm/brotli' | grep -F 'v1.2.7'
+	go version -m rclone | grep 'github.com/klauspost/compress' | grep -F 'v1.20.3'
+	go test -p 4 -mod=readonly -count=1 github.com/andybalholm/brotli github.com/klauspost/compress/zstd github.com/klauspost/compress/s2
+	go test -p 4 -mod=readonly -count=1 golang.org/x/net/html
+	./rclone version | grep -F "rclone v$pkgver-gadnet.$pkgrel"
+	mkdir -p test-input test-output
+	printf 'GADNET backup integrity probe\n' > test-input/probe
+	./rclone copy test-input test-output --config /dev/null
+	cmp test-input/probe test-output/probe
+}
+
+package() {
+	install -Dm755 rclone "$pkgdir/usr/bin/rclone"
+	install -Dm644 COPYING "$pkgdir/usr/share/licenses/rclone/COPYING"
+}
+
+sha512sums="
+b1fa5f774dbb9c2658fc00dd004bde53783147f2ce5ab56e7e30342edbb6bda8c558a89fb41dee0284185ffe015bacb02de01162e5f9c8109172693a863e30cd  rclone-1.76.0.tar.gz
+8f63072951ef541c3984b105ff3aade7bc2d8e63c63b6879af183936b4e144cbba43c6473d58d899d155b4b1979127e397f2d271aa9f6127e1a2e7eb86529ce9  go-security.patch
+"

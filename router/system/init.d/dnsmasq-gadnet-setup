@@ -1,0 +1,102 @@
+#!/sbin/openrc-run
+
+description="GADNET unified pre-admin dnsmasq (LAN + Setup AP captive portal)"
+
+depend() {
+    use bridge-interfaces
+    need iptables-base
+    use unbound
+    before dnsmasq
+    before gadnet
+    after net bridge-interfaces
+    keyword -shutdown
+}
+
+_pidfile=/run/dnsmasq-gadnet-setup.pid
+_setup_complete=/etc/gadnet/.setup-complete
+
+_running() {
+    [ -f "$_pidfile" ] || return 1
+    local pid
+    pid=$(cat "$_pidfile" 2>/dev/null)
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+start() {
+    ebegin "Starting unified pre-admin dnsmasq"
+
+    if [ -f "$_setup_complete" ]; then
+        einfo "  Admin configured (.setup-complete present) — no-op"
+        einfo "  Removing dnsmasq-gadnet-setup from default runlevel"
+        rc-update del dnsmasq-gadnet-setup default >/dev/null 2>&1 || true
+        eend 0
+        return 0
+    fi
+
+    if _running; then
+        einfo "  Already running (pid $(cat "$_pidfile"))"
+        eend 0
+        return 0
+    fi
+
+    local br_flags
+    br_flags=$(ip link show br-lan 2>/dev/null | head -1)
+    if ! echo "$br_flags" | grep -qE "<[^>]*UP[^>]*>"; then
+        eerror "br-lan interface not found or not administratively UP"
+        eerror "Check: rc-service bridge-interfaces status"
+        eerror "Check: ip link show br-lan"
+        eend 1
+        return 1
+    fi
+    if ! ip addr show br-lan 2>/dev/null | grep -q "inet "; then
+        eerror "br-lan has no IPv4 address — cannot bind DHCP/DNS"
+        eend 1
+        return 1
+    fi
+
+    mkdir -p /var/log/gadnet 2>/dev/null || true
+    mkdir -p /etc/dhcp/hosts 2>/dev/null || true
+
+    /bin/bash -c '
+        set -eu
+        set -o pipefail
+        export FIRST_BOOT_LOG=/var/log/gadnet/dnsmasq-gadnet-setup.log
+        . /opt/gadnet/scripts/deployment/first-boot/lib/core/logging.sh
+        . /opt/gadnet/scripts/deployment/first-boot/lib/services/startup/additional.sh
+        . /opt/gadnet/scripts/lib/load-system-conf.sh
+        load_system_conf strict
+        _start_dnsmasq_gadnet_setup
+    '
+    local rc=$?
+
+    if [ $rc -eq 0 ] && _running; then
+        einfo "  Listening on br-lan + wlan0 (pid $(cat "$_pidfile"))"
+    fi
+    eend $rc
+}
+
+stop() {
+    ebegin "Stopping unified pre-admin dnsmasq"
+    if _running; then
+        local pid
+        pid=$(cat "$_pidfile" 2>/dev/null)
+        kill "$pid" 2>/dev/null || true
+        local i=0
+        while [ $i -lt 30 ] && kill -0 "$pid" 2>/dev/null; do
+            i=$((i + 1))
+            sleep 0.1
+        done
+        kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null || true
+    fi
+    rm -f "$_pidfile" 2>/dev/null || true
+    eend 0
+}
+
+status() {
+    if _running; then
+        einfo "status: started (pid $(cat "$_pidfile"))"
+        return 0
+    fi
+    einfo "status: stopped"
+    return 3
+}

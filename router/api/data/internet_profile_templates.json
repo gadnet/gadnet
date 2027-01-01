@@ -1,0 +1,74 @@
+{
+  "version": "2026-12-29",
+  "templates": [
+    {
+      "id": "school-learning",
+      "ready": true,
+      "legacy_names": ["Home Hub: school and learning"],
+      "name": "School and learning",
+      "description": "Websites the Study & school mode allows. Edit this list to change what the mode allows.",
+      "domains": [
+        "librus.pl", "vulcan.net.pl", "eduvulcan.pl", "mobidziennik.pl", "zpe.gov.pl", "gov.pl",
+        "classroom.google.com", "accounts.google.com", "docs.google.com", "drive.google.com", "meet.google.com",
+        "googleapis.com", "gstatic.com", "googleusercontent.com",
+        "teams.microsoft.com", "login.microsoftonline.com", "office.com", "office.net",
+        "khanacademy.org", "kastatic.org", "wikipedia.org", "wikimedia.org", "matzoo.pl", "duolingo.com", "quizlet.com"
+      ],
+      "cidrs": [],
+      "ports": []
+    },
+    {
+      "id": "playstation",
+      "name": "PlayStation Network",
+      "description": "Starting points for PSN sign-in, services and downloads. Individual games may need extra publisher and multiplayer servers.",
+      "domains": ["playstation.net", "playstation.com", "sonyentertainmentnetwork.com"],
+      "cidrs": [],
+      "ports": []
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "description": "Starting points for the Netflix app and video delivery. Test on your TV and add missing service destinations if needed.",
+      "domains": ["netflix.com", "netflix.net", "nflxvideo.net", "nflximg.net", "nflximg.com", "nflxso.net", "nflxext.com"],
+      "cidrs": [],
+      "ports": [80, 443]
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "description": "Starting points for YouTube and video delivery. Also permits the YouTube website; this is not a browser app lock.",
+      "domains": ["youtube.com", "youtubei.googleapis.com", "ytimg.com", "googlevideo.com", "ggpht.com", "accounts.google.com", "oauth2.googleapis.com"],
+      "cidrs": [],
+      "ports": [80, 443]
+    },
+    {
+      "id": "time-servers",
+      "name": "Time servers",
+      "description": "Public NTP servers devices use to set their clock.",
+      "domains": [
+        "pool.ntp.org",
+        "time.google.com",
+        "time.cloudflare.com",
+        "time.apple.com",
+        "time.windows.com",
+        "time.nist.gov"
+      ],
+      "cidrs": [],
+      "ports": [123]
+    },
+    {
+      "id": "connectivity-checks",
+      "name": "Connectivity checks",
+      "description": "The addresses phones, computers and many smart devices probe to see whether the internet works.",
+      "domains": [
+        "connectivitycheck.gstatic.com",
+        "clients3.google.com",
+        "captive.apple.com",
+        "msftconnecttest.com",
+        "detectportal.firefox.com"
+      ],
+      "cidrs": [],
+      "ports": [80, 443]
+    }
+  ]
+}

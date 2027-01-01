@@ -1,0 +1,360 @@
+:root {
+    --config-pane: var(--surface);
+    --config-footer: var(--surface);
+    --config-chrome: var(--surface);
+    --config-chrome-ink: var(--text-primary);
+    --config-chrome-line: var(--border-primary);
+    --config-edge: var(--border-focus);
+    --config-glow: color-mix(in srgb, var(--accent) 14%, transparent);
+    --config-line: var(--border-primary);
+    --config-ink: var(--text-primary);
+    --config-control: var(--bg-primary);
+    --config-backdrop: rgb(0 0 0 / 50%);
+}
+
+@keyframes config-sheet-enter {
+    from { translate: 100% 0; }
+    to { translate: 0 0; }
+}
+
+@keyframes config-sheet-dim {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+:root dialog:is([data-config-sheet], .switch-dialog, [aria-labelledby="posture-settings-title"]):not([open]) {
+    display: none;
+}
+
+:root dialog:is([data-config-sheet], .switch-dialog, [aria-labelledby="posture-settings-title"])[open] {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    padding: 0;
+    transform: none;
+    visibility: visible;
+    opacity: 1;
+    transition: none;
+    z-index: auto;
+}
+
+:root dialog:is([data-config-sheet], .switch-dialog, [aria-labelledby="posture-settings-title"])[open]::backdrop {
+    background: var(--config-backdrop);
+    backdrop-filter: blur(3px);
+    animation: config-sheet-dim 180ms ease-out;
+}
+
+:root :is(
+    .device-editor-modal > .modal-overlay,
+    .connection-builder-modal > .modal-overlay,
+    .modal-overlay.wifi-modal,
+    .modal-overlay.tags-manager-modal,
+    #mode-selection-modal,
+    #devicePickerModal,
+    #settings-modal > .settings-overlay,
+    #add-credential-modal,
+    #edit-credential-modal,
+    #device-enrol-modal,
+    .confirm-dialog-overlay[aria-labelledby="prompt-dialog-title"],
+    .confirm-dialog-overlay[aria-labelledby="prompt-fields-title"]
+) {
+    justify-content: flex-end;
+    align-items: stretch;
+    padding: 0;
+    background: var(--config-backdrop);
+}
+
+:root :is(
+    dialog:is([data-config-sheet], .switch-dialog, [aria-labelledby="posture-settings-title"])[open],
+    :is(.device-editor-modal, .connection-builder-modal) > .modal-overlay > .modal-container,
+    :is(.modal-overlay.wifi-modal, .modal-overlay.tags-manager-modal, #devicePickerModal) > :is(.modal-container, .modal-content),
+    :is(#mode-selection-modal, #add-credential-modal, #edit-credential-modal, #device-enrol-modal) > .modal-content,
+    #settings-modal .settings-container,
+    .confirm-dialog-overlay:is([aria-labelledby="prompt-dialog-title"], [aria-labelledby="prompt-fields-title"]) > .confirm-dialog,
+    #ip-range-dialog,
+    #gn-news-source-menu:not([hidden])
+) {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: min(var(--config-width, 680px), 100%);
+    max-width: 100%;
+    min-width: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--config-pane);
+    color: var(--config-ink);
+    border: 0;
+    border-left: 1px solid var(--config-line);
+    border-radius: 0;
+    box-shadow: -8px 0 24px rgb(0 0 0 / 24%);
+    scrollbar-color: var(--config-line) transparent;
+    scrollbar-width: thin;
+    animation: var(--config-motion, config-sheet-enter 240ms cubic-bezier(.22, 1, .36, 1));
+
+    & > .modal-content,
+    & > form:has(> .modal-footer),
+    & > .modal-content > form:has(> .modal-footer),
+    & :is(.modal-body > form):has(> .form-actions) {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    & :is(.modal-header, .settings-header, .confirm-header, .dialog-header, .geoblock-country-header) {
+        flex: 0 0 auto;
+    }
+
+    & :is(.modal-body, .settings-content, .confirm-body, .dialog-body, .geoblock-country-options) {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+
+    & :is(.modal-footer, .settings-footer, .confirm-actions, .dialog-actions, .geoblock-dialog-footer),
+    & :is(.modal-body > form, #device-enrol-modal .modal-body) > .form-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        flex: 0 0 auto;
+        flex-wrap: wrap;
+        margin-block-start: auto;
+        padding-block: 12px max(12px, env(safe-area-inset-bottom));
+        background: var(--config-footer);
+        border-top: 1px solid var(--config-line);
+    }
+
+}
+
+:is(dialog[data-config-sheet="wide"], .connection-builder-modal, .device-editor-modal) {
+    --config-width: 960px;
+}
+
+:root dialog:is([data-config-sheet], .switch-dialog, [aria-labelledby="posture-settings-title"]) > .modal-content,
+:root #zone-modal[data-config-sheet] > .modal-content {
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    background: transparent;
+    color: inherit;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+:root :is(dialog[data-config-sheet], dialog.switch-dialog, dialog[aria-labelledby="posture-settings-title"],
+    .device-editor-modal, .connection-builder-modal, .modal-overlay.wifi-modal, .modal-overlay.tags-manager-modal,
+    #mode-selection-modal, #devicePickerModal, #settings-modal,
+    #add-credential-modal, #edit-credential-modal, #device-enrol-modal,
+    .confirm-dialog-overlay:is([aria-labelledby="prompt-dialog-title"], [aria-labelledby="prompt-fields-title"]),
+    #ip-range-dialog, #gn-news-source-menu) {
+    & :is(.modal-header, .settings-header, .confirm-header, .dialog-header) {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--config-chrome);
+        border-color: var(--config-chrome-line);
+        color: var(--config-chrome-ink);
+    }
+
+    & :is(.modal-header, .settings-header, .confirm-header, .dialog-header) :is(h2, h3, .modal-title, .modal-close, .settings-close, .dialog-close, .entity-timeline-modal__subject) {
+        color: var(--config-chrome-ink);
+    }
+
+    & :is(.modal-header, .settings-header, .confirm-header, .dialog-header) .icon-png {
+        filter: brightness(0);
+    }
+
+    & :is(.modal-title, .form-label, label) {
+        color: var(--config-ink);
+    }
+
+    & :is(input:not([type]), input:is([type="text"], [type="search"], [type="number"], [type="url"], [type="email"], [type="password"], [type="date"], [type="time"], [type="datetime-local"]), select, textarea) {
+        background-color: var(--config-control);
+        color: var(--config-ink);
+        border-color: var(--config-line);
+    }
+
+    & :is(input[type="checkbox"], input[type="radio"]) {
+        accent-color: var(--config-edge);
+    }
+
+    & .btn-primary {
+        background: var(--color-action);
+        color: var(--color-on-action);
+        border-color: var(--config-edge);
+    }
+
+    & .btn-primary:is(:hover, :active):not(:disabled) {
+        background: var(--color-action-hover);
+        box-shadow: 0 0 0 3px var(--config-glow);
+    }
+
+    & :focus-visible {
+        outline: 2px solid var(--config-edge);
+        outline-offset: 2px;
+    }
+}
+
+:root[data-theme="dark"] :is(dialog[data-config-sheet], dialog.switch-dialog, .modal-overlay, .device-editor-modal,
+    .connection-builder-modal, #mode-selection-modal, #devicePickerModal, #settings-modal,
+    #add-credential-modal, #edit-credential-modal, #device-enrol-modal)
+    :is(.modal-header, .settings-header, .confirm-header, .dialog-header) .icon-png {
+    filter: brightness(0) invert(1);
+}
+
+#devicePickerModal .device-picker-icon {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-primary);
+}
+
+#devicePickerModal .device-picker-icon img {
+    filter: brightness(0);
+}
+
+:root[data-theme="dark"] #devicePickerModal .device-picker-icon {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+}
+
+:root[data-theme="dark"] #devicePickerModal .device-picker-icon img {
+    filter: brightness(0) invert(1);
+}
+
+:root :is(#add-credential-modal, #edit-credential-modal, #device-enrol-modal) .modal-body {
+    display: flex;
+    flex-direction: column;
+}
+
+#mode-selection-modal #mode-cancel-btn {
+    align-self: flex-end;
+    margin-block-start: auto;
+}
+
+#geoblock-country-dialog .geoblock-dialog-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#remote-lan-resource-modal .remote-lan-checkbox {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    margin: 0;
+    cursor: pointer;
+}
+
+#remote-lan-resource-modal .remote-lan-checkbox input {
+    width: 1rem;
+    height: 1rem;
+    margin: .2em 0 0;
+}
+
+:root dialog:is(#geoblock-country-dialog, #updates-reboot-dialog, #revoke-dialog, #local-revoke-dialog)[open],
+:root #gn-news-source-menu:not([hidden]) {
+    padding: clamp(16px, 3vw, 28px);
+}
+
+:root :is(#ip-range-dialog, #gn-news-source-menu:not([hidden])) {
+    position: fixed;
+    inset: 0 0 0 auto;
+    transform: none;
+}
+
+:root #ip-range-dialog {
+    padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 28px) 0;
+}
+
+:root #gn-news-source-menu:not([hidden]) {
+    z-index: var(--z-modal, 1050);
+}
+
+:root :is(#mode-selection-modal, #devicePickerModal, #add-credential-modal, #edit-credential-modal, #device-enrol-modal) > .modal-content {
+    top: auto;
+    left: auto;
+    transform: none;
+}
+
+:root dialog.entity-timeline-modal[open] {
+    position: fixed;
+    inset: 0 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    width: min(720px, 100%);
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    color: var(--config-ink);
+    background: var(--config-pane);
+    border: 0;
+    border-left: 1px solid var(--config-line);
+    border-radius: 0;
+    box-shadow: -8px 0 24px rgb(0 0 0 / 24%);
+    animation: var(--config-motion, config-sheet-enter 240ms cubic-bezier(.22, 1, .36, 1));
+}
+
+:root dialog.entity-timeline-modal::backdrop {
+    background: var(--config-backdrop);
+    backdrop-filter: blur(3px);
+}
+
+.entity-timeline-modal .modal-header {
+    background: var(--config-chrome);
+    border-bottom-color: var(--config-chrome-line);
+}
+
+.entity-timeline-modal .modal-header :is(.modal-title, .modal-close, .entity-timeline-modal__subject) {
+    color: var(--config-chrome-ink);
+}
+
+.entity-timeline-modal .modal-body {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--config-line) transparent;
+}
+
+.entity-timeline-modal .modal-footer {
+    flex: 0 0 auto;
+    background: var(--config-footer);
+    border-top-color: var(--config-line);
+}
+
+.entity-timeline-modal :focus-visible {
+    outline: 2px solid var(--config-edge);
+    outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+    :root {
+        --config-width: 100%;
+    }
+
+    :root :is(dialog[data-config-sheet="wide"], .connection-builder-modal, .device-editor-modal) {
+        --config-width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --config-motion: none;
+    }
+
+    :root dialog:is([data-config-sheet], .switch-dialog, [aria-labelledby="posture-settings-title"])[open]::backdrop {
+        animation: none;
+    }
+}

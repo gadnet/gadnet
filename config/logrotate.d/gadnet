@@ -1,0 +1,150 @@
+/var/log/gadnet/api.log
+/var/log/gadnet/api.log.[0-9]* {
+    size 100M
+    rotate 30
+    compress
+    delaycompress
+    missingok
+    notifempty
+    nocreate
+    nocopytruncate
+    sharedscripts
+    postrotate
+        if [ -f /var/run/gadnet/gadnet.pid ]; then
+            kill -HUP $(cat /var/run/gadnet/gadnet.pid) 2>/dev/null || true
+        fi
+    endscript
+}
+
+/var/log/gadnet/security/*.log {
+    daily
+    rotate 30
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0600 gadnet gadnet
+    sharedscripts
+}
+
+"${GADNET_LOG_DIR}/stdout.log"
+"${GADNET_LOG_DIR}/stderr.log"
+"${GADNET_LOG_DIR}/browser-gateway-stdout.log"
+"${GADNET_LOG_DIR}/browser-gateway-stderr.log"
+"${GADNET_LOG_DIR}/worker-stdout.log"
+"${GADNET_LOG_DIR}/worker-stderr.log"
+"${GADNET_LOG_DIR}/enforcer-stdout.log"
+"${GADNET_LOG_DIR}/enforcer-stderr.log" {
+    su gadnet gadnet
+    size 10M
+    rotate 7
+    compress
+    nodelaycompress
+    missingok
+    notifempty
+    create 644 gadnet gadnet
+    copytruncate
+}
+
+/var/log/gadnet/restart.log
+/var/lib/gadnet-update/log/security-updates.log {
+    size 1M
+    rotate 3
+    compress
+    missingok
+    notifempty
+    copytruncate
+}
+
+/var/log/gadnet/wifi-connections.log {
+    daily
+    rotate 7
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}
+
+/var/log/dnsmasq.log {
+    daily
+    rotate ${DNSMASQ_LOG_BACKUPS}
+    maxsize ${DNSMASQ_LOG_MAX_MB}M
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 dnsmasq dnsmasq
+    copytruncate
+}
+
+/var/log/unbound/*.log {
+    daily
+    rotate ${UNBOUND_LOG_BACKUPS}
+    maxsize ${UNBOUND_LOG_MAX_MB}M
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 unbound unbound
+    copytruncate
+    sharedscripts
+}
+
+/var/log/gadnet/unbound-reload.log
+/var/log/gadnet/unbound-reload.log.[0-9]* {
+    maxsize ${UNBOUND_RELOAD_LOG_MAX_MB}M
+    rotate ${UNBOUND_RELOAD_LOG_BACKUPS}
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 gadnet gadnet
+    copytruncate
+}
+
+/var/log/gadnet/session-checker.log {
+    daily
+    rotate ${SESSION_CHECKER_LOG_BACKUPS}
+    maxsize ${SESSION_CHECKER_LOG_MAX_MB}M
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 gadnet gadnet
+}
+
+/var/lib/gadnet/audit-failover.jsonl {
+    daily
+    rotate ${AUDIT_FAILOVER_LOG_BACKUPS}
+    maxsize ${AUDIT_FAILOVER_LOG_MAX_MB}M
+    compress
+    nodelaycompress
+    missingok
+    notifempty
+    su gadnet gadnet
+    copytruncate
+}
+
+/var/log/gadnet/first-boot.log
+/var/log/gadnet/fbs1.log
+/var/log/gadnet/fbs2.log
+/var/log/gadnet/fbs-console.log
+/var/log/gadnet/health-check.log
+/var/log/gadnet/brlan-trace.log
+/var/log/gadnet/dhcp-hook.log
+/var/log/gadnet/setup-ap.log
+/var/log/bridge-modules.log
+/var/log/bridge-interfaces.log
+/var/log/dnsmasq-setup.log
+/var/log/dnsmasq-setup-dns.log
+/var/log/dnsmasq-gadnet-setup.log
+/var/log/gadnet-priv-audit.log {
+    size 5M
+    rotate 3
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}

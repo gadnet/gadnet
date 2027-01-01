@@ -1,0 +1,104 @@
+pkgname=unbound
+pkgver=1.25.1
+pkgrel=0
+pkgdesc="Validating, recursive, caching DNS resolver (GADNET DoQ build)"
+url="https://www.nlnetlabs.nl/projects/unbound/"
+arch="all"
+license="BSD-3-Clause"
+depends="ca-certificates"
+makedepends="
+	expat-dev
+	libevent-dev
+	libsodium-dev
+	linux-headers
+	nghttp2-dev
+	nghttp3-dev
+	ngtcp2-dev
+	openssl-dev>=3.5.0
+	protobuf-c-dev
+	"
+checkdepends="bind-tools"
+install="$pkgname.pre-install $pkgname.pre-upgrade"
+subpackages="
+	$pkgname-libs
+	$pkgname-doc
+	$pkgname-dev
+	$pkgname-dbg
+	$pkgname-dnssec-root::noarch
+	$pkgname-openrc
+	"
+source="
+	https://nlnetlabs.nl/downloads/unbound/unbound-$pkgver.tar.gz
+	unbound.initd
+	unbound.confd
+	unbound.logrotate
+	"
+sha512sums="
+a536ff1d9b637e4ffa46ab498919ddf089b4498e65c748748c4920a6da52e1f5bacfbba9ac1dc47798d168e2ea64a7ae7ea2a581464d1fcabae241a6e38c8d13  unbound-1.25.1.tar.gz
+7ca4c42c00a86f737fd8f5024efce218c9d0dee8fb8708df60f7b292c25b4d3a35ed46a8a0a32847451bca988b5de2dbdddb7fed352170c03263281fc579582b  unbound.initd
+0ceae15d69deb24baa16990226de31fe743d84779a2595f31b4910b46ef925fc132cec1683d0a06141f707d9cbe517d731015702c60d9df4958ccfb9abd5a23f  unbound.confd
+7b698ee717cb09c5db350fb3ea0d3560e76b0cd85fbf0cd8bab92f99abf8f4b413848f8fc1a73be681e8799f70514db310ed5f95e853c9e5534ca528b2d8895f  unbound.logrotate
+"
+
+build() {
+	./configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--mandir=/usr/share/man \
+		--localstatedir=/var \
+		--with-pidfile=/run/unbound/unbound.pid \
+		--with-rootkey-file=/usr/share/dnssec-root/trusted-key.key \
+		--enable-pie \
+		--enable-relro-now \
+		--enable-dnscrypt \
+		--enable-tfo-client \
+		--enable-tfo-server \
+		--with-libevent \
+		--with-libnghttp2 \
+		--with-ssl \
+		--with-username=unbound \
+		--disable-rpath \
+		--enable-dnstap \
+		--with-libsodium \
+		--with-protobuf-c \
+		--enable-cachedb \
+		--enable-subnet \
+		\
+		--enable-dnsoverquic \
+		--with-libngtcp2 \
+		--with-libnghttp3
+	make
+}
+
+check() {
+	make test
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	rm -rf "$pkgdir"/usr/share/doc
+
+	install -Dm755 "$srcdir"/unbound.initd \
+		"$pkgdir"/etc/init.d/unbound
+	install -Dm644 "$srcdir"/unbound.confd \
+		"$pkgdir"/etc/conf.d/unbound
+	install -Dm644 "$srcdir"/unbound.logrotate \
+		"$pkgdir"/etc/logrotate.d/unbound
+
+	install -dm755 -o unbound -g unbound "$pkgdir"/var/lib/unbound
+	install -dm755 -o unbound -g unbound "$pkgdir"/var/log/unbound
+
+	[ -x "$pkgdir"/usr/sbin/unbound-control-setup ] || \
+		die "unbound-control-setup missing — control tools not built"
+	[ -x "$pkgdir"/usr/sbin/unbound-control ] || \
+		die "unbound-control missing from package"
+}
+
+dnssec_root() {
+	pkgdesc="Bundled DNSSEC root key for Unbound"
+	mkdir -p "$subpkgdir"/usr/share/dnssec-root
+	install -Dm444 "$srcdir"/unbound-$pkgver/contrib/unbound_munin_ \
+		"$subpkgdir"/usr/share/dnssec-root/trusted-key.key || true
+}

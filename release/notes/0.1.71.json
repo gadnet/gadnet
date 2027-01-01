@@ -1,0 +1,18 @@
+{
+  "kind": "security",
+  "summary": "More reliable DNS policy enforcement, session revocation and encrypted storage, with an updated installation image.",
+  "summary_pl": "Poprawiona niezawodność polityk DNS, unieważniania sesji i szyfrowanego magazynu oraz nowy obraz instalacyjny.",
+  "fix": [
+    "Keep DNS protection active when a configuration update cannot be confirmed",
+    "Correctly activate and expire conditional DNS rules",
+    "Apply IPv4 and IPv6 DNS protections only on configured client interfaces",
+    "Prevent stale sessions from remaining usable during concurrent sign-in and revocation",
+    "Keep encrypted data consistent during writes, synchronization and expiry",
+    "Preserve consistent DNS statistics and report query monitor health accurately",
+    "Include GADNET Card Updater 0.1.71 and the current signed GADNET Browser installers",
+    "Detect lookalike internationalized domain names in DNS query logs",
+    "Register this router with the configured update server from the admin panel without a shared image private key"
+  ],
+  "min_from": "0.1.69",
+  "reboot_required": true
+}

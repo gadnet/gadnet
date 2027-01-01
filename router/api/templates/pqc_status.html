@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% set current_page = 'pqc-status' %}
+
+{% block title %}{{ _('PQC Status') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Post-quantum cryptography posture and live handshake telemetry for the admin TLS listener.') }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/security-pages.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/js/shared-auth.js?v={{ asset_version }}" as="script">
+    <link rel="preload" href="/static/js/pqc-status.js?v={{ asset_version }}" as="script">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient pqc-status-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header">
+        <h1>{{ _('PQC Status') }}</h1>
+        {% include 'partials/page_freshness.html' %}
+    </div>
+
+    <p class="description">
+        {{ _('Live verification that admin TLS sessions negotiate hybrid post-quantum key exchange. See runbook for browser-side verification steps.') }}
+        <a href="/admin/runbooks/verify-pqc-live" class="link-secondary">
+            {{ _('Open runbook') }} →
+        </a>
+    </p>
+
+    <div id="pqc-loading" class="pqc-loading" hidden aria-live="polite">
+        <div class="skeleton-card-content">
+            <div class="skeleton skeleton-text" style="max-width: 300px; margin: 0 auto;"></div>
+        </div>
+    </div>
+    <div id="pqc-error" class="info-box info-box-danger hidden" role="alert" style="margin-bottom: 1.5rem;">
+        <strong>{{ _('Failed to load PQC status.') }}</strong>
+        <p id="pqc-error-detail" class="description"></p>
+    </div>
+
+    <div id="pqc-content">
+    <aside id="pqc-health-banner"
+           class="info-box info-box-danger"
+           hidden
+           role="alert">
+        <strong>{{ _('PQ CA bring-up failed at last boot') }}</strong>
+        <p id="pqc-health-banner-detail">
+            {{ _('The PQ trust anchor was not created. Classical TLS continues to operate; admin-pq.gadnet cannot serve until this is resolved.') }}
+        </p>
+        <p id="pqc-health-banner-meta" class="description"></p>
+        <a href="/admin/runbooks/verify-pqc-live" class="link-secondary">
+            {{ _('Open runbook') }} →
+        </a>
+    </aside>
+
+    <div class="stats-grid">
+        <div class="stat-card card-glass"
+             id="pqc-verdict-card"
+             data-verdict-state="loading"
+             role="region"
+             aria-labelledby="pqc-verdict-label">
+            <div class="stat-label" id="pqc-verdict-label">{{ _('Hybrid PQC verdict') }}</div>
+            <div class="pqc-verdict-row">
+                <span class="verdict-dot" id="pqc-verdict-dot" aria-hidden="true"></span>
+                <span class="pqc-verdict-headline" id="pqc-verdict-headline"
+                      aria-live="polite" aria-atomic="true"><span class="skeleton skeleton-text" style="width: 100px; display: inline-block;"></span></span>
+            </div>
+            <div class="description" id="pqc-verdict-secondary"
+                 aria-live="polite" aria-atomic="true"></div>
+        </div>
+
+        <div class="stat-card card-glass">
+            <div class="stat-label">{{ _('OpenSSL version') }}</div>
+            <div class="pqc-stat-value-mono" id="pqc-openssl-version">-</div>
+            <div class="description">
+                <span id="pqc-openssl-pqc" class="badge badge-neutral">-</span>
+            </div>
+        </div>
+
+        <div class="stat-card card-glass">
+            <div class="stat-label">{{ _('Hybrid handshakes (24h)') }}</div>
+            <div class="stat-value" id="pqc-stat-hybrid-count">-</div>
+            <div class="description" id="pqc-stat-hybrid-ratio">-</div>
+        </div>
+
+        <div class="stat-card card-glass">
+            <div class="stat-label">{{ _('PQ leaf listener') }}</div>
+            <div class="pqc-stat-badges">
+                <span id="pqc-stat-leaf-enabled-badge" class="badge badge-neutral">-</span>
+                <span id="pqc-stat-leaf-cert-badge" class="badge badge-neutral">-</span>
+            </div>
+            <div class="description">
+                <code id="pqc-leaf-hostname">-</code>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-glass">
+        <div class="card-header">
+                <h3>{{ _('OpenSSL capabilities') }}</h3>
+            </div>
+            <dl class="pqc-info-list">
+                <div class="pqc-info-row">
+                    <dt>{{ _('Library hybrid TLS KEM') }}</dt>
+                    <dd><span id="pqc-openssl-pqc-detail" class="badge badge-neutral">-</span></dd>
+                </div>
+                <div class="pqc-info-row">
+                    <dt>{{ _('CLI ML-DSA available') }}</dt>
+                    <dd><span id="pqc-openssl-mldsa" class="badge badge-neutral">-</span></dd>
+                </div>
+                <div class="pqc-info-row">
+                    <dt>{{ _('CLI ML-KEM available') }}</dt>
+                    <dd><span id="pqc-openssl-mlkem" class="badge badge-neutral">-</span></dd>
+                </div>
+            </dl>
+    </div>
+
+    <div class="card card-glass">
+        <div class="card-header">
+                <h3>{{ _('Advertised TLS 1.3 groups') }}</h3>
+                <p class="description">
+                    {{ _('In preference order - OpenSSL picks the first the client also offers.') }}
+                </p>
+            </div>
+            <ul class="pqc-groups-list" id="pqc-groups-list" aria-live="polite"></ul>
+    </div>
+
+    <div class="card card-glass">
+        <div class="card-header">
+            <h3>{{ _('Last 24h handshakes') }}</h3>
+            <p class="description" id="pqc-handshakes-summary" aria-live="polite"></p>
+        </div>
+            <div id="pqc-handshakes-empty" class="empty-state hidden">
+                <p>{{ _('No TLS handshakes recorded in the last 24 hours.') }}</p>
+                <p class="description">
+                    {{ _('Possible causes: fresh boot with no admin traffic, Redis unavailable, or audit-log retention reset. The static posture above is still authoritative.') }}
+                </p>
+            </div>
+            <div id="pqc-handshakes-truncated" class="info-box info-box-warning hidden">
+                {{ _('Showing the most recent 5000 handshakes - counts represent a sample, not the full window.') }}
+            </div>
+            <table class="admin-table" id="pqc-handshakes-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _('Negotiated group') }}</th>
+                        <th scope="col" class="num">{{ _('Count') }}</th>
+                        <th scope="col" class="num">{{ _('Share') }}</th>
+                        <th scope="col">{{ _('Hybrid PQC') }}</th>
+                    </tr>
+                </thead>
+                <tbody id="pqc-handshakes-tbody"></tbody>
+            </table>
+    </div>
+
+    <div class="card card-glass">
+        <div class="card-header">
+            <h3>{{ _('PQ leaf chain control') }}</h3>
+            <p class="description">
+                {{ _('Opt-in ML-DSA-65 X.509 chain served on a separate SNI hostname. Requires a service restart after toggling.') }}
+            </p>
+        </div>
+
+            <dl class="pqc-info-list">
+                <div class="pqc-info-row">
+                    <dt>{{ _('SNI hostname') }}</dt>
+                    <dd><code id="pqc-leaf-hostname-detail">-</code></dd>
+                </div>
+                <div class="pqc-info-row">
+                    <dt>{{ _('Leaf certificate on disk') }}</dt>
+                    <dd><span id="pqc-leaf-cert" class="badge badge-neutral">-</span></dd>
+                </div>
+                <div class="pqc-info-row">
+                    <dt>{{ _('Configuration source') }}</dt>
+                    <dd>
+                        <span id="pqc-listener-source-badge" class="badge badge-neutral">-</span>
+                    </dd>
+                </div>
+            </dl>
+
+            <div class="pq-toggle-row">
+                <label class="toggle-switch" for="pq-listener-toggle">
+                    <input type="checkbox" id="pq-listener-toggle" aria-labelledby="pq-listener-mode-label" aria-describedby="pq-listener-mode-description">
+                    <span class="toggle-slider"></span>
+                </label>
+                <div class="pq-toggle-meta">
+                    <strong id="pq-listener-mode-label">-</strong>
+                    <span class="description" id="pq-listener-mode-description">
+                        {{ _('Toggling restarts the gadnet service to swap the TLS listener configuration.') }}
+                    </span>
+                </div>
+            </div>
+
+            <aside id="pqc-leaf-misconfig-banner"
+                   class="info-box info-box-danger"
+                   hidden
+                   role="alert">
+                <strong id="pqc-leaf-misconfig-title">{{ _('PQ listener enabled but leaf certificate is missing on disk.') }}</strong>
+                <p id="pqc-leaf-misconfig-reason" hidden></p>
+                <p>
+                    {{ _('admin-pq.gadnet will silently serve the classical leaf - browsers will report a hostname mismatch. Provision the ML-DSA-65 leaf (see the operator guide) or disable the listener above.') }}
+                </p>
+                <a href="/admin/runbooks/pq-leaf-operator-guide" class="link-secondary">
+                    {{ _('Open PQ leaf operator guide') }} →
+                </a>
+            </aside>
+
+            <div class="pq-reissue-row" style="margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid rgba(255, 255, 255, 0.1);">
+                <button type="button" class="btn btn-secondary" id="pq-leaf-reissue-btn" style="margin-bottom: var(--space-2);">
+                    {{ _('Re-issue PQ admin leaf') }}
+                </button>
+                <p class="description">
+                    {{ _('Force-rotates the ML-DSA-65 server leaf for admin-pq.gadnet. SNI registry refreshes on the next handshake - no service restart required.') }}
+                </p>
+            </div>
+            <output id="pq-leaf-reissue-result" class="pq-reissue-result" aria-live="polite"></output>
+        </div>
+    </div>
+</div>
+
+<dialog id="pq-leaf-reissue-dialog">
+    <h3>{{ _('Re-issue PQ admin leaf?') }}</h3>
+    <p class="dialog-hint">
+        {{ _('This generates a fresh ML-DSA-65 key + cert for admin-pq.gadnet. Existing TLS sessions stay on their bound context; new handshakes pick up the rotated leaf.') }}
+    </p>
+    <div class="dialog-actions">
+        <button class="btn btn-secondary" id="pq-leaf-reissue-cancel" type="button">{{ _('Cancel') }}</button>
+        <button class="btn btn-primary" id="pq-leaf-reissue-confirm" type="button">{{ _('Re-issue now') }}</button>
+    </div>
+</dialog>
+
+<div class="restart-overlay hidden" id="restart-overlay" aria-live="assertive">
+    <div class="restart-overlay__card">
+        <div class="restart-overlay__spinner"></div>
+        <h3>{{ _('Server restarting') }}</h3>
+        <p>{{ _('Reconnecting in') }} <span id="restart-countdown">5</span>s…</p>
+        <a href="/admin/pqc-status" class="restart-overlay__fallback hidden" id="restart-fallback">
+            {{ _('Click here to reload manually') }}
+        </a>
+    </div>
+</div>
+
+<dialog id="pq-listener-dialog">
+    <h3 id="pq-listener-dialog-title">{{ _('Toggle PQ listener') }}</h3>
+    <p id="pq-listener-dialog-message" class="dialog-hint"></p>
+    <p class="dialog-hint">
+        <strong>{{ _('The server will restart.') }}</strong>
+        {{ _('You will be reconnected automatically.') }}
+    </p>
+    <div class="dialog-actions">
+        <button class="btn btn-secondary" id="pq-listener-cancel" type="button">{{ _('Cancel') }}</button>
+        <button class="btn btn-primary" id="pq-listener-confirm" type="button">{{ _('Confirm') }}</button>
+    </div>
+</dialog>
+
+{% endblock %}
+
+{% block scripts %}
+<script id="pqc-initial" type="application/json" nonce="{{ csp_nonce }}">{{ initial_payload_json | default('null') | safe }}</script>
+<script defer src="/static/js/core/restart-overlay.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/pqc-status.js?v={{ asset_version }}"></script>
+{% endblock %}

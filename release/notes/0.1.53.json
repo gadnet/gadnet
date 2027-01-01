@@ -1,0 +1,21 @@
+{
+  "kind": "security",
+  "summary": "Improve update storage and boot ownership repair, clarify threat protection data, and unify administration layouts, typography and mobile actions.",
+  "summary_pl": "Poprawa miejsca na aktualizacje i uprawnień przy starcie, czytelniejsze dane ochrony przed zagrożeniami oraz spójne układy, czcionki i mobilne przyciski administracji.",
+  "fix": [
+    "Update aiohttp to 3.14.4",
+    "Update multidict to 6.9.1",
+    "Use the persistent partition for backups and serialize overlay writes",
+    "Keep permanent SSH keys valid until revoked",
+    "Distinguish unavailable threat protection data from zero and clarify chart periods",
+    "Improve mobile certificate, domain, recovery, network access and PQC layouts",
+    "Unify administration fonts, card headings, theme colors and button hover states",
+    "Use readable label-value mobile tables with spaced compact actions",
+    "Restore update download directory ownership safely after boot and offline restore",
+    "Preserve root ownership of the script parent while retaining application ownership",
+    "Show actionable update storage permission errors",
+    "Avoid duplicate browser relay nginx includes during reinstallation"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": true
+}

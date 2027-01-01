@@ -1,0 +1,14 @@
+{
+  "kind": "feature",
+  "summary": "Browser access to selected LAN devices through an automatically registered, authenticated relay, with passkey verification and per-user policies.",
+  "summary_pl": "Dostęp przez przeglądarkę do wskazanych urządzeń LAN przez automatycznie rejestrowany przekaźnik, z weryfikacją passkey i uprawnieniami domowników.",
+  "fix": [
+    "Remote LAN resources configured in admin.gadnet",
+    "Automatic relay channel registration using the router device certificate",
+    "Resource-specific passkey grants and immediate policy revocation",
+    "Bounded encrypted relay streams and isolated browser sessions",
+    "Windows and Android installers included during image construction when available in the release catalogue"
+  ],
+  "min_from": "0.1.22",
+  "reboot_required": true
+}

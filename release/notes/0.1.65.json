@@ -1,0 +1,16 @@
+{
+  "kind": "feature",
+  "summary": "Refresh the dashboard with live hardware telemetry, repair LAN connectivity and firewall rules, and improve configuration persistence and card-update backups.",
+  "summary_pl": "Od\u015bwie\u017cony dashboard z bie\u017c\u0105cymi parametrami sprz\u0119tu, poprawki po\u0142\u0105cze\u0144 LAN i regu\u0142 zapory oraz lepszy zapis konfiguracji i kopie karty przed aktualizacj\u0105.",
+  "fix": [
+    "Show live hardware telemetry and refine dashboard navigation",
+    "Repair LAN management connectivity and enforce bidirectional firewall rules",
+    "Stage the complete configuration workspace on disk and preserve verified passkey grants",
+    "Create and verify a full card image backup before installation",
+    "Update rclone compression libraries and apply the upstream Nmap packet parser fix",
+    "Carry verified signed system packages inside the online update so local security backports install without a network repository",
+    "Calculate persistent-storage capacity from atomic replacement and the enabled recovery copies while keeping the configured free-space reserve"
+  ],
+  "min_from": "0.1.64",
+  "reboot_required": true
+}

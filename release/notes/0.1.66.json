@@ -1,0 +1,18 @@
+{
+  "kind": "feature",
+  "summary": "Instant cache hydration and prefetching for fast admin panel navigation.",
+  "summary_pl": "Natychmiastowe ladowanie stron panelu administracyjnego dzieki hydracji InstantCache i prefetchingu.",
+  "fix": [
+    "Hydrate InstantCache on admin pages to remove loading delay and stale freshness indicators",
+    "Prefetch high-frequency administration routes on login and navigation",
+    "Show live hardware telemetry and refine dashboard navigation",
+    "Repair LAN management connectivity and enforce bidirectional firewall rules",
+    "Stage the complete configuration workspace on disk and preserve verified passkey grants",
+    "Create and verify a full card image backup before installation",
+    "Update rclone compression libraries and apply the upstream Nmap packet parser fix",
+    "Carry verified signed system packages inside the online update so local security backports install without a network repository",
+    "Calculate persistent-storage capacity from atomic replacement and the enabled recovery copies while keeping the configured free-space reserve"
+  ],
+  "min_from": "0.1.64",
+  "reboot_required": true
+}

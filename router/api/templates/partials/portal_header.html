@@ -1,0 +1,23 @@
+<header class="portal-header portal-header--compact">
+    <div class="portal-logo-container">
+        <span class="portal-logo-icon">
+            <picture>
+                <source srcset="/static/images/gadnet-logo-192x192.webp" type="image/webp">
+                <img src="/static/images/gadnet-logo-192x192.png" alt="GADNET" width="48" height="48">
+            </picture>
+        </span>
+        <div class="portal-heading">
+            <h1 class="portal-brand-title">{{ portal_title | default(_('Router configuration')) | e }}</h1>
+            {% if portal_subtitle %}
+            <p class="portal-brand-subtitle">{{ portal_subtitle | e }}</p>
+            {% endif %}
+        </div>
+    </div>
+    {% include 'partials/theme_toggle.html' with context %}
+</header>
+
+{% if portal_step %}
+<div class="portal-step-indicator">
+    <span class="step-label">{{ portal_step | e }}</span>
+</div>
+{% endif %}

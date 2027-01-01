@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{ config.domain | default('GADNET') | e }} - {{ _('Zero Trust Router - CA Certificate Installation') }}">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ (_('Install CA Certificate - %(domain)s Setup') % {'domain': config.domain | default('GADNET')}) | e }}</title>
+
+    <link rel="manifest" href="/static/manifest.json">
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+
+    <link rel="preload" href="/static/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+
+</head>
+<body class="portal-body portal-body--compact">
+    <a href="#main-content" class="portal-skip-link">{{ _('Skip to main content') }}</a>
+
+    {% set current_step = 2 %}
+    {% set portal_title = _('Router configuration') %}
+    {% set portal_subtitle = _('First initialization') %}
+
+    <input type="hidden" id="setup-id-field" value="{{ setup_id | e }}" />
+    <input type="hidden" id="session-token-field" value="{{ token | e }}" />
+
+    <main id="main-content" class="portal-container" aria-label="{{ _('CA Certificate Installation') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+        {% include 'partials/setup_stepper.html' with context %}
+
+        <div class="portal-info-box">
+            <strong>{{ _('Router Setup - Install CA Certificate') }}</strong>
+            <p>{{ (_('Install the %(domain)s CA certificate to enable secure connections.') % {'domain': config.domain | default('GADNET')}) | e }}</p>
+        </div>
+
+        <div class="portal-download-section">
+            {% set download_style = 'primary' %}
+            {% set show_secondary_options = true %}
+            {% set show_ios_profile = true %}
+            {% include 'partials/ca_download_section.html' with context %}
+
+            <div id="ca-platform-reminder" class="portal-reminder" role="alert" aria-live="polite">
+            </div>
+        </div>
+
+        <div class="portal-info-box">
+            <strong>{{ _('Installation Instructions') }}</strong>
+
+            {% set tab_prefix = 'install' %}
+            {% set show_linux = true %}
+            {% include 'partials/platform_tabs.html' with context %}
+
+            {% set instruction_style = 'detailed' %}
+            {% set tab_prefix = 'install' %}
+            {% set show_linux = true %}
+            {% include 'partials/platform_instructions.html' with context %}
+        </div>
+
+        <div class="portal-info-box portal-info-box--info">
+            <strong>{{ _('Why is this needed?') }}</strong>
+            <p>
+                {{ (_('The CA certificate allows your device to trust secure connections to %(domain)s.') % {'domain': config.domain | default('GADNET')}) | e }}
+                {{ _('Without it, your browser will show security warnings when accessing the router.') }}
+            </p>
+        </div>
+
+        <div class="portal-continue-section">
+            <p>{{ _("After installing the certificate:") }}</p>
+            <a href="https://{{ config.setup_host | default('setup.gadnet.lan:8443') | e }}/registration/certificate/setup?setup_id={{ setup_id | e }}&token={{ token | e }}"
+               class="portal-btn" id="continue-btn">
+                {{ _("Continue to Certificate Setup") }} &rarr;
+            </a>
+
+            <div id="continue-fallback" class="portal-info-box portal-info-box--warning hidden mt-3" role="alert" aria-live="polite">
+                <strong>{{ _("Browser refused the secure connection") }}</strong>
+                <p>{{ _("It looks like the CA certificate is not trusted on this device yet. Re-install the certificate using the buttons above, then click Continue again.") }}</p>
+                <ul class="portal-list-tight">
+                    <li>{{ _("Make sure you opened the downloaded certificate and confirmed the trust prompt.") }}</li>
+                    <li>{{ _("On iOS / iPadOS, also enable full trust in Settings > General > About > Certificate Trust Settings.") }}</li>
+                    <li>{{ _("If the problem persists, restart your browser and try again.") }}</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="portal-security-note">
+            {{ (_('Your connection is protected. This certificate is only valid for %(domain)s devices.') % {'domain': config.domain | default('GADNET')}) | e }}
+        </div>
+
+        {% include 'partials/portal_footer.html' with context %}
+    </main>
+
+    <input type="hidden" id="api-base-path" value="{{ api_base_path | default('/registration/admin') | e }}">
+
+    {% include 'partials/i18n_inline_catalog.html' %}
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared/i18n-lite.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/security-utils.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared/icons-and-reminders.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/install-ca.js?v={{ asset_version }}"></script>
+
+    <noscript>
+        <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+            .portal-tabs { display: none !important; }
+            .portal-tab-content { display: block !important; margin-bottom: 30px; border-bottom: 1px solid var(--portal-border); padding-bottom: 20px; }
+            #platform-detected-msg { display: none !important; }
+        </style>
+        <div class="portal-message portal-message--warning show">
+            <strong>{{ _('JavaScript Disabled') }}</strong><br>
+            {{ _('All platform instructions are shown below. Enable JavaScript for automatic platform detection.') }}
+        </div>
+    </noscript>
+</body>
+</html>

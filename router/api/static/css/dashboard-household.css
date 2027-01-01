@@ -1,0 +1,31 @@
+.gn-home .gn-person-layout.has-person{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.gn-home .gn-person-info{display:flex;flex-direction:column;gap:8px;border-left:1px solid var(--accent-border);padding-left:14px;min-width:0}
+.gn-home .gn-person-info[hidden]{display:none}
+.gn-home .gn-person-info h3{margin:0;font-size:15px}
+.gn-home .gn-person-facts{display:grid;gap:2px}
+.gn-home .gn-person-facts a{padding:8px 10px;border-radius:6px;text-decoration:none}
+.gn-home .gn-person-facts a:hover{background:var(--color-action)}
+.gn-home .gn-person-policy-edit{align-self:flex-end;margin-top:auto}
+.gn-home .gn-home-event{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--accent-border);flex-wrap:wrap}
+.gn-home .gn-home-event>div{flex:1;min-width:140px}
+.gn-home .gn-home-event small{display:block;margin:3px 0}
+.gn-home .gn-policy-editor{background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--accent-border);border-radius:12px;width:min(760px,calc(100vw - 32px));max-width:calc(100vw - 32px);height:auto;max-height:86dvh;padding:20px;overflow:auto;box-sizing:border-box}
+.gn-home .gn-policy-editor iframe{display:block;width:100%;height:calc(100% - 50px);border:0;border-radius:8px}
+.gn-home .gn-policy-editor::backdrop{background:#050c19bb}
+@media(max-width:700px){.gn-home .gn-person-layout.has-person{grid-template-columns:1fr}.gn-home .gn-person-info{padding:12px 0 0;border-left:0;border-top:1px solid var(--accent-border)}}
+
+.gn-home .gn-policy-details{display:grid;grid-template-columns:1fr 2fr;gap:6px 12px}.gn-home .gn-policy-details dd{margin:0;overflow-wrap:anywhere}
+
+.gn-home .gn-defined-policy{background:var(--bg-secondary);border:1px solid var(--accent-border);border-radius:10px;padding:14px;margin:10px 0}
+.gn-home .gn-defined-policy h4{margin:0 0 10px;font-size:15px}.gn-home .gn-defined-policy button{display:block;margin-top:12px}.gn-home .gn-defined-policy .gn-status-badge{color:var(--accent)}
+.gn-home .gn-device summary{padding-right:12px;column-gap:12px}.gn-home .gn-device summary::marker{content:""}.gn-home .gn-device summary::-webkit-details-marker{display:none}.gn-home .gn-device summary>.gn-chevron{width:18px;height:18px;margin-left:4px;justify-self:end;opacity:.8}.gn-home .gn-device[open] summary>.gn-chevron{transform:rotate(90deg)}
+.gn-home .gn-policy-editor summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--accent-border);border-radius:8px;background:var(--bg-secondary);cursor:pointer}.gn-home .gn-policy-editor summary::-webkit-details-marker{display:none}.gn-home .gn-policy-editor summary::before{content:"";width:18px;height:18px;flex:none;background:url('/static/images/gadnet-home/gadnet-chevron-right.svg') center/contain no-repeat}.gn-home .gn-policy-editor details[open]>summary::before{transform:rotate(90deg)}
+
+.gn-home .gn-policy-editor>.gn-heading{position:sticky;top:-20px;background:var(--bg-secondary);z-index:1;padding:12px 0;margin:0 0 12px;border-bottom:1px solid var(--accent-border);align-items:center;flex-wrap:nowrap}
+.gn-home .gn-policy-editor>.gn-heading h2{margin:0;font-size:18px;line-height:1.35}.gn-home .gn-policy-editor>.gn-heading button{flex:none}
+.gn-home #gn-policy-editor-content{display:flex;flex-direction:column;gap:14px;width:100%;min-width:0}
+.gn-home .gn-policy-effective{background:var(--bg-secondary);border:1px solid var(--accent-border);border-radius:8px;padding:10px 12px}.gn-home .gn-policy-effective p{margin:4px 0 0;color:var(--text-secondary)}
+.gn-home .gn-defined-policies>h3{font-size:15px;margin:0 0 6px}.gn-home .gn-defined-policies>.gn-note{margin:4px 0 10px}
+.gn-home .gn-defined-policy .gn-policy-details{grid-template-columns:minmax(120px,.8fr) minmax(0,1.2fr);margin:10px 0;gap:0 12px}.gn-home .gn-policy-details :is(dt,dd){padding:6px 0;border-bottom:1px solid var(--accent-border);line-height:1.45}.gn-home .gn-policy-details dt{color:var(--text-secondary);overflow-wrap:anywhere}
+.gn-home .gn-policy-footer{border-top:1px solid var(--accent-border);padding:12px 0 0;text-align:right}
+@media(max-width:480px){.gn-home .gn-policy-editor{padding:12px;max-height:90dvh}.gn-home .gn-defined-policy .gn-policy-details{grid-template-columns:minmax(95px,.8fr) minmax(0,1.2fr)}.gn-home .gn-policy-editor>.gn-heading{top:-12px}}

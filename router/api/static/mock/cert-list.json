@@ -1,0 +1,38 @@
+{
+    "certificates": [
+        {
+            "serial_number": "0x1A01",
+            "common_name": "admin.gadnet",
+            "certificate_type": "server",
+            "issued_date": "2024-10-17T00:00:00Z",
+            "expiry_date": "2025-04-15T00:00:00Z",
+            "status": "active"
+        },
+        {
+            "serial_number": "0x1A02",
+            "common_name": "admin-pq.gadnet",
+            "certificate_type": "server",
+            "issued_date": "2024-10-19T00:00:00Z",
+            "expiry_date": "2025-04-13T00:00:00Z",
+            "status": "active"
+        },
+        {
+            "serial_number": "0x2A7F",
+            "common_name": "printer.lan",
+            "certificate_type": "local_server",
+            "issued_date": "2025-01-15T08:00:00Z",
+            "expiry_date": "2025-03-03T00:00:00Z",
+            "status": "active"
+        },
+        {
+            "serial_number": "0x2A40",
+            "common_name": "old-laptop.lan",
+            "certificate_type": "local_server",
+            "issued_date": "2024-09-01T00:00:00Z",
+            "expiry_date": "2024-12-01T00:00:00Z",
+            "status": "revoked",
+            "revoked_at": "2024-11-20T00:00:00Z"
+        }
+    ],
+    "total": 4
+}

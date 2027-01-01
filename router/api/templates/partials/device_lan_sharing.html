@@ -1,0 +1,139 @@
+    <section class="card-glass remote-lan-overview{% if remote_network_sharing %} card rn-card{% endif %}" id="remote-lan-overview" tabindex="-1" aria-labelledby="remote-lan-overview-title">
+        <h2 id="remote-lan-overview-title">{{ _('Shared LAN devices and ports') }}</h2>
+        {% if remote_network_sharing %}
+            <p class="description">{{ _('Choose a device, a service port and the people who may open it through GADNET Browser.') }}</p>
+        {% else %}
+            <p class="form-hint">{{ _('Adding a device to the router does not share its services. Add a LAN resource and choose the people with access.') }}</p>
+        {% endif %}
+        <p id="remote-lan-overview-status" role="status" aria-live="polite"></p>
+        <div class="form-actions">
+            <button type="button" id="remote-lan-add" class="btn btn-primary">{{ _('Share a device service') }}</button>
+            <button type="button" class="btn btn-secondary" id="btn-remote-lan">{{ _('Remote resource access') }}</button>
+            <button type="button" id="remote-lan-refresh" class="btn btn-secondary">{{ _('Refresh') }}</button>
+        </div>
+        <div class="table-container remote-lan-table-wrap" data-has-stacked>
+            <table class="admin-table remote-lan-table" data-stacked>
+                <thead><tr><th>{{ _('Resource name') }}</th><th>{{ _('Device') }}</th><th>{{ _('Service') }}</th><th>{{ _('Port') }}</th><th>{{ _('People with access') }}</th><th>{{ _('Status') }}</th><th>{{ _('Actions') }}</th></tr></thead>
+                <tbody id="remote-lan-overview-resources"></tbody>
+            </table>
+        </div>
+    </section>
+
+
+<dialog data-config-sheet="wide" id="remote-lan-modal" class="modal" aria-labelledby="remote-lan-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="remote-lan-title">{{ _('Remote resource access') }}</h2>
+            <button type="button" class="modal-close" id="remote-lan-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <p class="form-hint">{{ _('After enabling remote access, the router automatically registers with the relay. People open these devices in the GADNET Browser under LAN devices, after passkey verification.') }}</p>
+            <p id="remote-lan-status" role="status" aria-live="polite"></p>
+            <p class="form-hint"><a href="/admin/api/browser/remote/guide" download>{{ _('Download the GADNET ZTNA guide') }}</a></p>
+            <details id="remote-lan-partners" class="admin-disclosure">
+                <summary>{{ _('Partner profiles') }}</summary>
+                <p class="form-hint">{{ _('Profiles store configuration for future connections. Saving a profile does not grant access.') }}</p>
+                <p id="remote-lan-partner-status" role="status"></p>
+                <form id="remote-lan-partner-form">
+                    <fieldset id="remote-lan-partner-fields" disabled>
+                        <div class="form-group">
+                            <label for="remote-lan-partner-id">{{ _('Partner profile') }}</label>
+                            <select id="remote-lan-partner-id"><option value="">{{ _('New partner profile') }}</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="remote-lan-partner-name">{{ _('Organization name') }}</label>
+                            <input id="remote-lan-partner-name" maxlength="120" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="remote-lan-partner-relay">{{ _('Relay') }}</label>
+                            <input id="remote-lan-partner-relay" type="url" placeholder="wss://" maxlength="512" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="remote-lan-partner-policy">{{ _('Access policy') }}</label>
+                            <select id="remote-lan-partner-policy">
+                                <option value="device_passkey">{{ _('Approved device and passkey') }}</option>
+                                <option value="certificate_fido2" disabled>{{ _('Device certificate and hardware FIDO2 key (unavailable)') }}</option>
+                            </select>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-secondary">{{ _('Save settings') }}</button>
+                            <button type="button" id="remote-lan-partner-delete" class="btn btn-secondary" disabled>{{ _('Delete') }}</button>
+                        </div>
+                    </fieldset>
+                </form>
+            </details>
+            <p class="form-hint">{{ _('Relay') }}: <code id="remote-lan-relay"></code> <a href="/admin/settings#settings-section-remote_access">{{ _('Change in Settings') }}</a></p>
+            <form id="remote-lan-settings">
+                <div class="form-group"><label class="checkbox-label"><input type="checkbox" id="remote-lan-enabled"> {{ _('Enable remote LAN access') }}</label></div>
+                <div class="form-group"><label for="remote-lan-unlock">{{ _('Sign-in validity (minutes)') }}</label><input id="remote-lan-unlock" type="number" min="1" max="60" value="30" required></div>
+                <div class="form-group"><label for="remote-lan-sensitive">{{ _('Sensitive access validity (minutes)') }}</label><input id="remote-lan-sensitive" type="number" min="1" max="15" value="5" required></div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-secondary">{{ _('Save settings') }}</button>
+                    <button type="button" id="remote-lan-rotate" class="btn btn-secondary">{{ _('Rotate relay credentials') }}</button>
+                </div>
+                <p class="form-hint">{{ _('Rotate after a paired computer or phone is lost: every browser must prepare remote access on the home network again.') }}</p>
+            </form>
+        </div>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="remote-lan-resource-modal" class="modal" aria-labelledby="remote-lan-resource-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="remote-lan-resource-title">{{ _('Add or edit a resource') }}</h2>
+            <button type="button" class="modal-close" id="remote-lan-resource-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="remote-lan-resource">
+            <div class="modal-body">
+                <p class="form-info">{{ _('Choose the home devices and services that people may access through the GADNET Browser when away.') }}</p>
+                <p id="remote-lan-resource-status" role="status" aria-live="polite"></p>
+                <input id="remote-lan-id" type="hidden">
+                <div class="form-group"><label for="remote-lan-label">{{ _('Resource name') }}</label><input id="remote-lan-label" type="text" maxlength="80" required></div>
+                <div class="form-group"><label for="remote-lan-device">{{ _('Device') }}</label><select id="remote-lan-device" required></select></div>
+                <div class="form-group"><label for="remote-lan-service">{{ _('Service') }}</label><select id="remote-lan-service">
+                    <option value="https">HTTPS</option><option value="http">HTTP</option>
+                    <option value="sftp">SFTP</option><option value="ssh">SSH</option>
+                    <option value="rdp">RDP</option><option value="vnc">VNC</option>
+                    <option value="smb">SMB</option><option value="tcp">TCP</option>
+                </select></div>
+                <p class="form-hint remote-lan-service-hint hidden" data-service="http" role="note">{{ _('HTTP is not encrypted between the router and this device on the home network, and the Android browser cannot open it. The path over the Internet stays encrypted.') }}</p>
+                <p class="form-hint remote-lan-service-hint hidden" data-service="https" role="note">{{ _('Read the device certificate below so the browser can open a device with a self-signed certificate. Without it, only a certificate the browser already trusts for this address is accepted.') }}</p>
+                <p class="form-hint remote-lan-service-hint hidden" data-service="ssh sftp" role="note">{{ _('Read the device SSH host key below before saving. The browser connects only to a device that holds exactly this key.') }}</p>
+                <p class="form-hint remote-lan-service-hint hidden" data-service="vnc" role="note">{{ _('VNC is not encrypted between the router and this device on the home network. The path over the Internet stays encrypted. Set a VNC password on the device.') }}</p>
+                <p class="form-hint remote-lan-service-hint hidden" data-service="rdp" role="note">{{ _('Opens in the Remote Desktop client of the computer or phone, which checks the device certificate itself.') }}</p>
+                <p class="form-hint remote-lan-service-hint hidden" data-service="smb" role="note">{{ _('Opens as a file list in the GADNET Browser. On Windows only SMB 2.0 and 2.1 without required signing are supported.') }}</p>
+                <p class="form-hint remote-lan-service-hint hidden" data-service="tcp" role="note">{{ _('A plain TCP service cannot be shown by the GADNET Browser.') }}</p>
+                <div class="form-group"><label for="remote-lan-port">{{ _('Port') }}</label><input id="remote-lan-port" type="number" min="1" max="65535" value="443" required></div>
+                <div class="form-group" id="remote-lan-identity-group" role="group" aria-labelledby="remote-lan-identity-title">
+                    <span class="remote-lan-identity-title" id="remote-lan-identity-title">{{ _('Device identity (TLS certificate or SSH host key)') }}</span>
+                    <p id="remote-lan-identity" class="form-hint">{{ _('Not read') }}</p>
+                    <div class="form-actions">
+                        <button type="button" id="remote-lan-identity-read" class="btn btn-sm btn-secondary" aria-describedby="remote-lan-identity">{{ _('Read from device') }}</button>
+                        <button type="button" id="remote-lan-identity-clear" class="btn btn-sm btn-secondary" aria-describedby="remote-lan-identity">{{ _('Forget identity') }}</button>
+                    </div>
+                    <p class="form-hint">{{ _('Compare the fingerprint with the one the device shows before saving. Read it again after the device gets a new certificate or key.') }}</p>
+                </div>
+                <div class="form-group"><label for="remote-lan-users">{{ _('People with access') }}</label><select id="remote-lan-users" multiple size="4" required></select></div>
+                <div class="form-group"><label class="remote-lan-checkbox"><input id="remote-lan-sensitive-resource" type="checkbox" checked><span>{{ _('Require shorter sign-in validity') }}</span></label></div>
+                <div class="form-group"><label class="remote-lan-checkbox"><input id="remote-lan-native" type="checkbox" aria-controls="remote-lan-native-group"><span>{{ _('Phone apps may use this access') }}</span></label></div>
+                <div id="remote-lan-native-group" class="hidden" role="group" aria-labelledby="remote-lan-native-title">
+                    <span class="remote-lan-identity-title" id="remote-lan-native-title">{{ _('Phone apps') }}</span>
+                    <p class="form-hint" role="note">{{ _('After a passkey check, the GADNET app on an Android phone of these people opens a tunnel to this device for the apps named below only, for the hours set here. The device sees the router as the sender: allow the router address in its sign-in protection. Not available for a resource that requires shorter sign-in validity.') }}</p>
+                    <div class="form-group"><label for="remote-lan-native-ports">{{ _('Further ports of this device (comma separated, at most 7)') }}</label><input id="remote-lan-native-ports" type="text" inputmode="numeric" maxlength="48" autocomplete="off"></div>
+                    <div class="form-group"><label for="remote-lan-native-packages">{{ _('Android app ids, one per line (at most 8)') }}</label><textarea id="remote-lan-native-packages" rows="3" maxlength="1100" spellcheck="false" autocomplete="off" placeholder="io.homeassistant.companion.android"></textarea></div>
+                    <div class="form-group"><label for="remote-lan-native-hours">{{ _('Phone access validity (hours)') }}</label><input id="remote-lan-native-hours" type="number" min="1" max="168" value="8"></div>
+                </div>
+                <div class="form-group"><label class="remote-lan-checkbox"><input id="remote-lan-resource-enabled" type="checkbox"><span>{{ _('Include this resource when access is activated') }}</span></label></div>
+                <div class="form-group"><label for="remote-lan-expiry">{{ _('Access end date (optional)') }}</label><input id="remote-lan-expiry" type="datetime-local"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="remote-lan-reset" class="btn btn-secondary">{{ _('New resource') }}</button>
+                <button type="submit" class="btn btn-primary">{{ _('Save resource') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>

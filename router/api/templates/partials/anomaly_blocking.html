@@ -1,0 +1,133 @@
+<section class="card card-glass anomaly-blocking" data-anomaly-panel="settings" id="anomaly-ips-settings" aria-labelledby="anomaly-ips-settings-label">
+    <div class="anomaly-section-heading"><div><h2 id="anomaly-ips-settings-label">{{ _('Automatic blocking') }}</h2><p class="description">{{ _('Choose how the router responds to detected threats. Detection and blocking are separate settings.') }}</p></div></div>
+    <form id="ips-settings-form" class="ips-settings-form anomaly-blocking-form" novalidate>
+        <fieldset class="anomaly-zone-scope">
+            <legend>{{ _('Zones eligible for automatic blocking') }}</legend>
+            <p class="description">{{ _('Select one or more zones, for example IoT only. Other zones can still generate alerts, but this policy will not automatically block their devices. Admin-device protection remains active.') }}</p>
+            <div id="ips-zone-options" class="anomaly-zone-options" aria-live="polite">
+                <p class="description">{{ _('Loading zones…') }}</p>
+            </div>
+            <p id="ips-zone-summary" class="description" role="status"></p>
+        </fieldset>
+        <fieldset><legend>{{ _('Blocking policy') }}</legend><div class="anomaly-blocking-grid">
+                <div class="form-group">
+                    <label for="ips-mode-select">{{ _('Enforcement mode') }}</label>
+                    <select id="ips-mode-select" class="form-select">
+                        <option value="off">{{ _('Off - never enforce') }}</option>
+                        <option value="dry_run">{{ _('Dry-run - observe, with configured blocking exceptions') }}</option>
+                        <option value="auto">{{ _('Auto - enforce matching alerts inline') }}</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="ips-expire-hours-input">{{ _('Block TTL (hours, 1–168)') }}</label>
+                    <input type="number" id="ips-expire-hours-input" min="1" max="168" step="1" inputmode="numeric">
+                </div>
+
+        </div><div class="anomaly-blocking-grid anomaly-switch-grid">
+                <div class="ips-toggle-row">
+                    <label class="toggle-switch" for="ips-auto-critical-toggle">
+                        <input type="checkbox" id="ips-auto-critical-toggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <div class="ips-toggle-meta">
+                        <strong>{{ _('Always enforce CRITICAL alerts') }}</strong>
+                        <span class="description">{{ _('CRITICAL severity is enforced regardless of per-type opt-ins (unless mode is Off).') }}</span>
+                    </div>
+                </div>
+
+                <div class="ips-toggle-row">
+                    <label class="toggle-switch" for="ips-corroboration-toggle">
+                        <input type="checkbox" id="ips-corroboration-toggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <div class="ips-toggle-meta">
+                        <strong>{{ _('Require Tier-1 corroboration') }}</strong>
+                        <span class="description">{{ _('Requires Tier-1 confirmation for non-critical per-type opt-ins. Global Auto mode is not restricted by this setting.') }}</span>
+                    </div>
+                </div>
+
+        </div></fieldset>
+        <fieldset><legend>{{ _('Detection rules') }}</legend><div class="anomaly-blocking-grid anomaly-switch-grid">
+                <div class="ips-toggle-row">
+                    <label class="toggle-switch" for="ips-portscan-toggle">
+                        <input type="checkbox" id="ips-portscan-toggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <div class="ips-toggle-meta">
+                        <strong>{{ _('Detect network scans') }}</strong>
+                        <span class="description">{{ _('A device that probes many addresses or ports on the LAN raises a critical alert. Scans between devices on the same unmanaged switch never reach the router and cannot be seen.') }}</span>
+                    </div>
+                </div>
+
+                <div class="ips-toggle-row">
+                    <label class="toggle-switch" for="ips-bruteforce-toggle">
+                        <input type="checkbox" id="ips-bruteforce-toggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <div class="ips-toggle-meta">
+                        <strong>{{ _('Detect password guessing') }}</strong>
+                        <span class="description">{{ _('Repeated failed sign-ins from one device (panel, PIN, recovery, SSH) raise a critical alert. Admin devices are never isolated automatically.') }}</span>
+                    </div>
+                </div>
+
+        </div></fieldset>
+        <fieldset><legend>{{ _('Exceptions') }}</legend><div class="anomaly-blocking-grid">
+                <div class="form-group">
+                    <label for="ips-portscan-allow-input">{{ _('Devices allowed to scan') }}</label>
+                    <input type="text" id="ips-portscan-allow-input" autocomplete="off" inputmode="text"
+                           aria-describedby="ips-portscan-allow-help"
+                           placeholder="{{ _('IP addresses, comma-separated, e.g. 192.168.1.30') }}">
+                    <p class="description" id="ips-portscan-allow-help">{{ _('Home Assistant, a NAS or a scanner you run on purpose discover devices this way. Without an entry here, a critical scan alert can isolate them.') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="ips-auto-types-input">{{ _('Per-type auto opt-ins') }}</label>
+                    <input type="text" id="ips-auto-types-input" autocomplete="off"
+                           placeholder="{{ _('comma-separated anomaly types, e.g. security_threat,c2_beacon') }}">
+                    <p class="description" id="ips-auto-types-help">{{ _('Leave empty to rely on mode + critical only.') }}</p>
+                </div>
+
+
+        </div></fieldset>
+                <div class="ips-settings-actions">
+                    <button type="submit" class="btn btn-primary" id="ips-settings-save" disabled>{{ _('Save IPS settings') }}</button>
+                </div>
+                <p class="description" id="ips-settings-status" aria-live="polite"></p>
+    </form>
+        <div class="anomaly-policy-summary" role="region" aria-labelledby="anomaly-ips-posture-label">
+            <div class="card-header">
+                <h3 id="anomaly-ips-posture-label">{{ _('IPS auto-enforcement - current posture') }}</h3>
+                <p class="description">
+                    {{ _('Live policy the enforcement gate consults per detection alert. Change it in the settings card below.') }}
+                </p>
+            </div>
+            <aside id="ips-auto-warning" class="info-box info-box-warning" hidden role="alert">
+                <strong>{{ _('This policy can block devices.') }}</strong>
+                <p>{{ _('Critical alerts and selected types can still block devices in dry-run mode. Off disables this IPS gate; other firewall protections remain active.') }}</p>
+            </aside>
+            <dl class="ips-limit-list">
+                <div class="ips-limit-row">
+                    <dt>{{ _('Enforcement mode') }}</dt>
+                    <dd><span id="ips-mode-badge" class="badge badge-neutral">-</span></dd>
+                </div>
+                <div class="ips-limit-row">
+                    <dt>{{ _('Per-type auto opt-ins') }}</dt>
+                    <dd id="ips-auto-types" class="pqc-stat-badges">-</dd>
+                </div>
+                <div class="ips-limit-row">
+                    <dt>{{ _('Critical always enforced') }}</dt>
+                    <dd><span id="ips-auto-critical-badge" class="badge badge-neutral">-</span></dd>
+                </div>
+                <div class="ips-limit-row">
+                    <dt>{{ _('Block TTL (hours)') }}</dt>
+                    <dd><span id="ips-expire-hours">-</span></dd>
+                </div>
+                <div class="ips-limit-row">
+                    <dt>{{ _('Tier-1 corroboration required') }}</dt>
+                    <dd><span id="ips-corroboration-badge" class="badge badge-neutral">-</span></dd>
+                </div>
+            </dl>
+        </div>
+
+</section>

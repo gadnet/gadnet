@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="description" content="{{ config.domain | default('GADNET') | e }} - {{ _('Zero Trust Router - Mobile Setup') }}">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ _('Mobile Setup') }} - {{ config.domain | default('GADNET') | e }}</title>
+
+    <link rel="manifest" href="/static/manifest.json">
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/toast-notifications.css?v={{ asset_version }}">
+
+    <link rel="preload" href="/static/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+
+</head>
+<body class="portal-body portal-body--compact">
+    <a href="#main-content" class="portal-skip-link">{{ _('Skip to main content') }}</a>
+
+    {% set portal_title = _('Router configuration') %}
+    {% set portal_subtitle = _('Mobile setup') %}
+
+    <input type="hidden" id="mobile-setup-id" value="{{ mobile_setup_id | e }}">
+    <input type="hidden" id="admin-username" value="{{ admin_username | e }}">
+    <input type="hidden" id="platform" value="{{ platform | e }}">
+
+    <main id="main-content" class="portal-container" aria-label="{{ _('Mobile Certificate Setup') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+        <div id="step-detect" class="mobile-step setup-step active">
+            <div class="step-title">{{ _('Detecting Device') }}</div>
+            <div class="step-content text-center">
+                <div class="portal-spinner large" style="width: 40px; height: 40px; margin: 20px auto;"></div>
+                <p id="detect-status">{{ _('Checking biometric support...') }}</p>
+            </div>
+        </div>
+
+        <div id="step-passkey" class="mobile-step setup-step">
+            <div class="step-title">{{ _('Secure Authentication') }}</div>
+            <div class="step-content">
+                <div class="platform-badge" id="platform-badge">
+                    <span id="platform-name">{{ _('Device') }}</span>
+                </div>
+
+                <div class="portal-info-box">
+                    <strong>{{ _('Passkey supported on this device') }}</strong>
+                    <p>{{ _("This phone can sign you in with Face ID, Touch ID, or fingerprint. You'll set that up in the next step.") }}</p>
+                </div>
+
+                <div class="biometric-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/>
+                    </svg>
+                </div>
+
+                <div class="btn-group-vertical">
+                    <button class="portal-btn" id="btn-passkey">
+                        {{ _('Register with Biometrics') }}
+                    </button>
+                    <button class="portal-btn portal-btn--secondary" id="btn-use-certificate">
+                        {{ _('Use Certificate Instead') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="step-cert-pin" class="mobile-step setup-step">
+            <div class="step-title">{{ _('Certificate Setup') }}</div>
+            <div class="step-content">
+                <div class="portal-info-box portal-info-box--warning">
+                    <strong>{{ _('Certificate Authentication') }}</strong>
+                    <p>{{ _('Passkey is not available. Set a PIN (4-8 digits) for your security certificate.') }}</p>
+                    <p class="portal-text-muted" style="font-size: 0.85rem; margin-top: 8px;">
+                        {{ _('This PIN will be required on each login as second-factor authentication.') }}
+                    </p>
+                </div>
+
+                <form id="cert-pin-form">
+                    <div class="mobile-pin-input-group">
+                        <div class="mobile-pin-field">
+                            <label>{{ _('Certificate PIN') }}</label>
+                            {% set pin_input_id = 'cert-pin' %}
+                            {% set pin_boxes_id = 'cert-pin-boxes' %}
+                            {% set pin_label = _('Certificate PIN') %}
+                            {% set pin_help_id = 'pin-help' %}
+                            {% set pin_help_text = none %}
+                            {% include 'partials/pin_input.html' with context %}
+                        </div>
+                        <div class="mobile-pin-field">
+                            <label>{{ _('Confirm PIN') }}</label>
+                            {% set pin_input_id = 'cert-pin-confirm' %}
+                            {% set pin_boxes_id = 'cert-pin-confirm-boxes' %}
+                            {% set pin_label = _('Confirm PIN') %}
+                            {% set pin_help_id = none %}
+                            {% include 'partials/pin_input.html' with context %}
+                        </div>
+                    </div>
+                    <p id="pin-help" class="portal-text-muted" style="text-align: center; font-size: 0.85rem;">
+                        {{ _('PIN must be 4-8 digits. Remember this PIN for login.') }}
+                    </p>
+                    <button type="submit" class="portal-btn" id="btn-generate-cert">
+                        {{ _('Generate Certificate') }}
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="step-install" class="mobile-step setup-step"
+             data-msg-p12-saved="{{ _('Certificate saved as a .p12 file. Install it with the export passphrase below.') }}"
+             data-msg-pem-fallback="{{ _('The .p12 could not be built, so the certificate was saved as an encrypted PEM instead. This phone cannot import that file - convert it on a computer with the export passphrase below, or reload and try again.') }}"
+             data-msg-copied="{{ _('Copied') }}"
+             data-msg-copy-failed="{{ _('Copy failed') }}"
+             data-msg-ack-required="{{ _('Confirm that you have saved the export passphrase first.') }}"
+             data-msg-packer-missing="{{ _('Could not load the certificate packer. Check the connection and tap again.') }}">
+            <div class="step-title">{{ _('Certificate Ready') }}</div>
+            <div class="step-content">
+                <div class="portal-info-box portal-info-box--success">
+                    <strong>{{ _('Certificate Generated') }}</strong>
+                    <p>{{ _('Your security certificate is ready. Save it as a .p12 file, then install it from your phone settings.') }}</p>
+                </div>
+
+                <div class="portal-surface-box" id="export-passphrase-block">
+                    <ol class="export-flow export-flow--flush">
+                        <li class="export-flow__step">
+                            <p class="export-flow__label">
+                                <strong>{{ _('Export passphrase') }}</strong>
+                                &mdash; {{ _('you will type it when the phone imports the file. It is not your login PIN and the router does not store it.') }}
+                            </p>
+                            <div class="export-passphrase-row">
+                                <code class="portal-code-chip export-passphrase-value" id="export-passphrase" aria-live="polite"></code>
+                                <button type="button" class="portal-btn portal-btn--secondary portal-btn--small" id="copy-passphrase-btn"
+                                        aria-label="{{ _('Copy export passphrase') }}">
+                                    <img src="/static/images/icons/24/copy.png" alt="" width="16" height="16" aria-hidden="true">
+                                    <span id="copy-passphrase-label">{{ _('Copy') }}</span>
+                                </button>
+                            </div>
+                        </li>
+                        <li class="export-flow__step">
+                            <label class="portal-checkbox-row">
+                                <input type="checkbox" id="passphrase-saved-ack">
+                                <span>{{ _('I have saved this passphrase in my password manager or written it down.') }}</span>
+                            </label>
+                        </li>
+                        <li class="export-flow__step">
+                            <button class="portal-btn portal-btn--fullwidth" id="btn-install" disabled
+                                    aria-describedby="download-gate-hint">
+                                {{ _('Save Certificate') }}
+                            </button>
+                            <p class="portal-text-muted portal-text-helper" id="download-gate-hint">
+                                {{ _('Unlocks once you confirm the passphrase is saved.') }}
+                            </p>
+                        </li>
+                    </ol>
+                </div>
+
+                <p class="portal-text-muted portal-text-helper portal-text-center">
+                    {{ _('The .p12 file lands in your downloads. The steps for installing it appear after the download.') }}
+                </p>
+            </div>
+        </div>
+
+        <div id="step-success" class="mobile-step setup-step">
+            <div class="step-title">{{ _('Phone Setup Done') }}</div>
+            <div class="step-content text-center">
+                <div class="biometric-icon" style="background: var(--portal-success);">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </div>
+
+                <div class="portal-message portal-message--success show">
+                    <strong id="success-title">{{ _('Phone setup done.') }}</strong>
+                    <p id="success-message">{{ _('Return to your computer to finish setup.') }}</p>
+                </div>
+
+                <div id="install-guide" hidden>
+                    <p class="portal-text-helper" style="text-align: left;">
+                        <strong>{{ _('Export passphrase') }}</strong>
+                        &mdash; {{ _('type it when the phone asks for the file password:') }}
+                    </p>
+                    <code class="portal-code-chip export-passphrase-value" id="success-passphrase"></code>
+
+                    <div id="ios-instructions" class="portal-accordion" hidden>
+                        <h4>{{ _('Install on iPhone / iPad') }}</h4>
+                        <details class="portal-accordion-item">
+                            <summary>{{ _('1. Open the downloaded file') }}</summary>
+                            <p>{{ _('Open the <strong>Files</strong> app → Downloads and tap the <strong>.p12</strong> file. iOS reports "Profile Downloaded".') | safe }}</p>
+                        </details>
+                        <details class="portal-accordion-item">
+                            <summary>{{ _('2. Install the profile') }}</summary>
+                            <p>{{ _('Open <strong>Settings → General → VPN &amp; Device Management</strong>, tap the downloaded profile and <strong>Install</strong>.') | safe }}</p>
+                        </details>
+                        <details class="portal-accordion-item">
+                            <summary>{{ _('3. Enter the export passphrase') }}</summary>
+                            <p>{{ _('Enter your device passcode, then the <strong>export passphrase</strong> above when asked for the certificate password.') | safe }}</p>
+                        </details>
+                        <details class="portal-accordion-item">
+                            <summary>{{ _('4. Trust the router CA') }}</summary>
+                            <p>{{ _('If the router CA is not trusted yet, install it from the <a href="/registration/admin/install-ca">CA page</a> and enable it under Settings → General → About → Certificate Trust Settings.') | safe }}</p>
+                        </details>
+                    </div>
+
+                    <div id="android-instructions" class="portal-accordion" hidden>
+                        <h4>{{ _('Install on Android') }}</h4>
+                        <details class="portal-accordion-item">
+                            <summary>{{ _('1. Open the credentials settings') }}</summary>
+                            <p>{{ _('Open <strong>Settings → Security &amp; privacy → More security &amp; privacy → Encryption &amp; credentials</strong> (Samsung: Biometrics and security → Other security settings).') | safe }}</p>
+                        </details>
+                        <details class="portal-accordion-item">
+                            <summary>{{ _('2. Install the certificate') }}</summary>
+                            <p>{{ _('Tap <strong>Install a certificate → VPN &amp; app user certificate</strong> and pick the <strong>.p12</strong> from Downloads.') | safe }}</p>
+                        </details>
+                        <details class="portal-accordion-item">
+                            <summary>{{ _('3. Enter the export passphrase') }}</summary>
+                            <p>{{ _('Enter the <strong>export passphrase</strong> above. Android moves the key into its hardware keystore; the file can then be deleted.') | safe }}</p>
+                        </details>
+                        <details class="portal-accordion-item">
+                            <summary>{{ _('4. Trust the router CA') }}</summary>
+                            <p>{{ _('Chrome also needs the router CA: <strong>Install a certificate → CA certificate</strong> with the file from the <a href="/registration/admin/install-ca">CA page</a>.') | safe }}</p>
+                        </details>
+                    </div>
+                </div>
+
+                <p class="portal-text-muted" style="margin-top: 20px;">
+                    {{ _('Return to your computer to continue.') }}
+                </p>
+            </div>
+        </div>
+
+        <div class="portal-message portal-message--error" id="error-message" role="alert" aria-live="polite"></div>
+
+        {% include 'partials/portal_footer.html' with context %}
+    </main>
+
+    {% include 'partials/i18n_inline_catalog.html' %}
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared/i18n-lite.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/security-utils.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared-auth.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/toast-notifications.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/core/api-client.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/libs/forge.min.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/core/p12-export.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/mobile-certificate.js?v={{ asset_version }}"></script>
+
+    <noscript>
+        <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+            .mobile-step { display: block !important; margin-bottom: 20px; }
+            #step-detect { display: none !important; }
+        </style>
+        <div class="portal-message portal-message--warning show">
+            <strong>{{ _('JavaScript Required') }}</strong><br>
+            {{ _('This page requires JavaScript for biometric detection and certificate generation.') }}
+        </div>
+    </noscript>
+</body>
+</html>

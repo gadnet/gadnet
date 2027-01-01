@@ -1,0 +1,25 @@
+{
+  "kind": "feature",
+  "summary": "Administrator messages and router alerts reach the GADNET Browser apps natively, every notification setting is editable in the panel, GADNET Browser sign-in adds a private profile code, and a reboot no longer replaces the WiFi configuration.",
+  "summary_pl": "Wiadomości administratora i alerty routera docierają natywnie do aplikacji Przeglądarki GADNET, każde ustawienie powiadomień można zmienić w panelu, logowanie w Przeglądarce GADNET wymaga prywatnego kodu profilu, a restart nie podmienia już konfiguracji Wi-Fi.",
+  "fix": [
+    "Push Protection: send an information or alert message to one person, everyone or the administrators; it is queued per paired GADNET Browser and shown when the device reconnects",
+    "Push Protection lists the GADNET message receivers with waiting and displayed messages and their last contact",
+    "The household listener now serves the message inbox to paired browsers (the apps previously received nothing)",
+    "Settings -> Notifications and a Notification settings card in Push Protection: inbox on/off, poll interval, retention, backlog, Web Push limits, page addresses, and app defaults for sounds, background reception and autostart, each lockable",
+    "A setting saved in the panel reaches the background worker without a restart",
+    "Revoking a paired browser also deletes its waiting messages and receiver record",
+    "A device's own messages are readable only with that browser's credential; a session cookie never opens an inbox",
+    "Household members: access hardened, account and session changes serialized, a household session stays on its own pages",
+    "A reboot no longer replaces the administrator's WiFi configuration with the package default",
+    "Port-80 listener and isolation DNS redirection fixes from device forensics",
+    "Household listeners serve a DNS-only certificate, so the Windows GADNET Browser completes pairing",
+    "Approving a device out of isolation asks whose device it is",
+    "GADNET Browser sign-in: approving a pairing or opening a profile also asks for the person's private GADNET code (8 to 12 digits), set by them at the first sign-in; the administrator can give a temporary code or remove it on the Users page",
+    "The Windows GADNET Browser signs in with a passkey natively, without opening another browser; the sign-in start no longer reveals whether an account exists",
+    "Push Protection page and notification settings: consistent, readable layout",
+    "Known limitation: new Polish texts in server-rendered pages appear in English after an over-the-air update until the next image; texts in scripts are translated"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

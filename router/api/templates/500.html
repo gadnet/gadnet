@@ -1,0 +1,8 @@
+{% extends "error.html" %}
+
+{% block error_code_title %}500{% endblock %}
+{% block error_description %}{{ _("An internal error prevented this page from loading. The incident has been logged; please try again.") | e }}{% endblock %}
+
+{% block error_code %}500{% endblock %}
+{% block error_title %}{{ _("Server error") | e }}{% endblock %}
+{% block error_message %}{{ _("An internal error prevented this page from loading. The incident has been logged; please try again.") | e }}{% endblock %}

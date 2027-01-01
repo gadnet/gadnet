@@ -1,0 +1,783 @@
+{% extends "base.html" %}
+{% set current_page = 'certificates' %}
+
+{% block title %}{{ _('Certificate Management') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('PKI Certificate Authority management and certificate lifecycle') }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/dns-filter.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/css/admin-certificates.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+{% set pq_reason_labels = {
+    'ca_pq_disabled': _('Post-quantum chain is disabled (set CA_PQ_ENABLED=true to enable)'),
+    'openssl_cli_lacks_mldsa65': _('Installed OpenSSL build does not support ML-DSA-65'),
+    'pq_intermediate_not_provisioned': _('PQ Intermediate CA has not been provisioned yet (restart to bootstrap)'),
+    'openssl_cli_module_unavailable': _('PQ subsystem failed to load (check logs)'),
+} %}
+<div class="main-content bg-dark-gradient certificates-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header page-header--with-refresh">
+        <div>
+            <h1>{{ _('Certificate Management') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+            <p class="description">{{ _('Internal CA status, issued certificates, and revocation.') }}</p>
+        </div>
+        <button type="button" class="btn btn-secondary page-refresh" id="btn-refresh">
+            <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm"> {{ _('Refresh') }}
+        </button>
+    </div>
+
+    <div class="page-actions">
+        <div class="btn-group">
+            <button class="btn btn-secondary" id="btn-back" aria-label="{{ _('Back to admin dashboard') }}">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/arrow-left.png" alt="" class="icon-png icon-md"></span> {{ _('Back to Admin') }}
+            </button>
+            <a href="/admin/est" class="btn btn-secondary">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/key.png" alt="" class="icon-png icon-sm"></span> {{ _('EST Server (RFC 7030)') }} →
+            </a>
+        </div>
+    </div>
+
+    <div class="card card-glass tabs-container">
+    <nav class="cert-tab-nav tab-nav" role="tablist" aria-label="{{ _('Certificate sections') }}">
+        <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-overview" id="tab-btn-overview" data-cert-tab="overview" tabindex="0">
+            <img src="/static/images/icons/18/layout-dashboard.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Overview') }}
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-mtls" id="tab-btn-mtls" data-cert-tab="mtls" tabindex="-1">
+            <img src="/static/images/icons/18/lock.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('mTLS') }}
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-issued" id="tab-btn-issued" data-cert-tab="issued" tabindex="-1">
+            <img src="/static/images/icons/18/file.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Issued certificates') }}
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-backups" id="tab-btn-backups" data-cert-tab="backups" tabindex="-1">
+            <img src="/static/images/icons/18/hard-drive.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('CA Backups & Download') }}
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-domains" id="tab-btn-domains" data-cert-tab="domains" tabindex="-1">
+            <img src="/static/images/icons/18/globe.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Domains') }}
+        </button>
+    </nav>
+
+    <div id="tab-overview" class="tab-content cert-tab-panel active" role="tabpanel" aria-labelledby="tab-btn-overview">
+
+    <div class="ca-status-grid" id="ca-status-grid" aria-live="polite">
+        <div class="ca-card" id="root-ca-card">
+            <h3>{{ _('Root CA') }}</h3>
+            <div id="root-ca-status"><div class="skeleton-loader"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div></div>
+        </div>
+        <div class="ca-card" id="intermediate-ca-card">
+            <h3>{{ _('Intermediate CA') }}</h3>
+            <div id="intermediate-ca-status"><div class="skeleton-loader"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div></div>
+        </div>
+        <div class="ca-card" id="cert-stats-card">
+            <h3>{{ _('Certificate Statistics') }}</h3>
+            <div id="cert-stats"><div class="skeleton-loader"><div class="skeleton-line"></div><div class="skeleton-line"></div></div></div>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <h3>{{ _('Certificate Expiration Status') }}</h3>
+        <div class="expiry-bar" id="expiry-status" aria-live="polite"><div class="skeleton-loader"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div></div>
+    </div>
+
+    <div class="section-card" id="recent-activity">
+        <h3>{{ _('Recent activity') }}</h3>
+        <ol class="activity-feed" id="activity-feed" aria-live="polite">
+            <li class="activity-feed__empty">{{ _('No recent activity') }}</li>
+        </ol>
+    </div>
+
+    </div>
+
+    <div id="tab-mtls" class="tab-content cert-tab-panel" role="tabpanel" aria-labelledby="tab-btn-mtls" hidden>
+        <div class="section-card">
+            <h3>{{ _('Mutual TLS (mTLS)') }}</h3>
+            <p class="description">{{ _('When enabled, the TLS layer requests client certificates during handshake (CERT_OPTIONAL). Passkey authentication continues to work - clients without certificates can still connect. Certificate authentication via') }} <code>/auth/certificate</code> {{ _('works regardless of this setting.') }}</p>
+            <div class="mtls-status-row">
+                <span class="label">{{ _('Status') }}</span>
+                <span class="status-badge" id="mtls-status-badge" data-status-unavailable="{{ _('Status unavailable') }}">-</span>
+            </div>
+            <div class="mtls-toggle-row">
+                <label class="toggle-switch" for="mtls-toggle">
+                    <input type="checkbox" id="mtls-toggle" aria-label="{{ _('Toggle mTLS') }}" aria-describedby="mtls-mode-label" disabled>
+                    <span class="toggle-slider"></span>
+                </label>
+                <span>{{ _('Configured mode') }} <code id="mtls-mode-label">-</code></span>
+            </div>
+            <p class="mtls-warning">{{ _('Changing this setting will restart the server. When mTLS is enabled, browsers with client certificates installed will show a certificate selection dialog on each TLS handshake.') }}</p>
+        </div>
+
+        <div class="section-card" id="device-certs-card">
+            <h3>{{ _('Device certificates (mutual TLS between your devices)') }}</h3>
+            <p class="description">{{ _("Give a device a certificate from this router's CA for its own service - for example a server certificate for a NAS and a client certificate for the laptop that connects to it. Both devices then trust the router's Root CA and can require each other's certificate. These certificates grant nothing on the router itself.") }}</p>
+            <p class="form-hint">{{ _('Both devices must be in a zone that lets them reach each other: the isolation zone blocks device-to-device traffic. Peers check revocation at the CRL and OCSP addresses written into each certificate.') }}</p>
+            <p class="mtls-warning" id="device-certs-disabled" hidden>{{ _('Issuing device certificates is turned off (DEVICE_SERVICE_CERTS_ENABLED in system.conf). Existing certificates can still be downloaded and revoked.') }}</p>
+            <form id="device-cert-form" class="form-grid" autocomplete="off">
+                <label class="form-field">
+                    <span class="form-label">{{ _('Device') }}</span>
+                    <select id="device-cert-mac" name="device_mac" required>
+                        <option value="">{{ _('Choose a device') }}</option>
+                    </select>
+                </label>
+                <label class="form-field">
+                    <span class="form-label">{{ _('Purpose') }}</span>
+                    <select id="device-cert-profile" name="profile">
+                        <option value="server" selected>{{ _('Server (the device offers a service)') }}</option>
+                        <option value="client">{{ _('Client (the device connects to a service)') }}</option>
+                        <option value="server_client">{{ _('Both') }}</option>
+                    </select>
+                </label>
+                <label class="form-field">
+                    <span class="form-label">{{ _('Hostname (optional)') }}</span>
+                    <input type="text" id="device-cert-hostname" name="hostname" maxlength="63" placeholder="{{ _('e.g. nas') }}">
+                </label>
+                <label class="form-field">
+                    <span class="form-label">{{ _('Validity (days)') }}</span>
+                    <input type="number" id="device-cert-validity" name="validity_days" min="1" max="100" value="47">
+                </label>
+                <label class="form-field form-field--full">
+                    <span class="form-label">{{ _('Extra DNS names (comma-separated, optional)') }}</span>
+                    <input type="text" id="device-cert-extra" name="extra_dns_names" placeholder="files.{{ system_hostname() if system_hostname is defined else 'gadnet' }}">
+                </label>
+                <label class="form-field form-field--checkbox">
+                    <input type="checkbox" id="device-cert-include-ip" name="include_device_ip" checked>
+                    <span>{{ _("Include the device's current IP address") }}</span>
+                </label>
+                <label class="form-field">
+                    <span class="form-label">{{ _('Private key') }}</span>
+                    <select id="device-cert-key-format" name="key_format">
+                        <option value="p12" selected>{{ _('Generate - PKCS#12 file with a passphrase') }}</option>
+                        <option value="pem">{{ _('Generate - PEM key file') }}</option>
+                        <option value="csr">{{ _('I have a CSR from the device (key stays on the device)') }}</option>
+                    </select>
+                </label>
+                <label class="form-field" id="device-cert-passphrase-field">
+                    <span class="form-label">{{ _('PKCS#12 passphrase (12+ characters)') }}</span>
+                    <input type="password" id="device-cert-passphrase" name="p12_passphrase" minlength="12" maxlength="128" autocomplete="new-password">
+                </label>
+                <label class="form-field form-field--full" id="device-cert-csr-field" hidden>
+                    <span class="form-label">{{ _('CSR (PEM)') }}</span>
+                    <textarea id="device-cert-csr" name="csr_pem" rows="5" maxlength="16384"></textarea>
+                </label>
+                <div class="form-error" role="alert" id="device-cert-error" hidden></div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="btn-issue-device-cert">{{ _('Issue certificate') }}</button>
+                </div>
+            </form>
+            <div id="device-cert-result" class="device-cert-result" hidden aria-live="polite">
+                <p class="mtls-warning">{{ _('The private key is shown only now and is not stored on the router. Download it before leaving this page.') }}</p>
+                <p id="device-cert-result-summary"></p>
+                <ul id="device-cert-result-warnings"></ul>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="btn-device-cert-dl-cert">{{ _('Certificate + chain (.pem)') }}</button>
+                    <button type="button" class="btn btn-secondary" id="btn-device-cert-dl-ca">{{ _('CA chain for the other device (.pem)') }}</button>
+                    <button type="button" class="btn btn-secondary" id="btn-device-cert-dl-key">{{ _('Private key') }}</button>
+                </div>
+            </div>
+            <div id="device-cert-table" aria-live="polite"></div>
+        </div>
+
+        <div class="section-card" id="est-automation-card">
+            <h3>{{ _('Automated enrollment & renewal (EST / RFC 7030)') }}</h3>
+            <p class="description">{{ _('The form above issues device certificates manually one by one. For zero-touch provisioning with one-time tokens, automatic mTLS renewal (/simplereenroll), and post-quantum hybrid ML-KEM TLS 1.3 transport on a dedicated port, use the EST Server.') }}</p>
+            <div class="form-actions">
+                <a href="/admin/est" class="btn btn-secondary">
+                    <img src="/static/images/icons/18/key.png" alt="" class="icon-png icon-sm" aria-hidden="true"> {{ _('Open EST Server') }} &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-issued" class="tab-content cert-tab-panel" role="tabpanel" aria-labelledby="tab-btn-issued" hidden>
+        <div class="section-card">
+            <h3>{{ _('Issued certificates') }}</h3>
+            <div class="actions-bar">
+                <select class="filter-select" id="filter-status" aria-label="{{ _('Filter by status') }}">
+                    <option value="">{{ _('All Statuses') }}</option>
+                    <option value="active">{{ _('Active') }}</option>
+                    <option value="revoked">{{ _('Revoked') }}</option>
+                    <option value="expired">{{ _('Expired') }}</option>
+                </select>
+                <select class="filter-select" id="filter-type" aria-label="{{ _('Filter by type') }}">
+                    <option value="">{{ _('All Types') }}</option>
+                    <option value="server">{{ _('Router server') }}</option>
+                    <option value="local_server">{{ _('Local domain') }}</option>
+                    <option value="local_imported">{{ _('Local domain (imported)') }}</option>
+                    <option value="server_custom">{{ _('Custom domain') }}</option>
+                    <option value="csr_signed">{{ _('Signed CSR') }}</option>
+                    <option value="client">{{ _('Client (device)') }}</option>
+                    <option value="device_service">{{ _('Device service (mTLS)') }}</option>
+                    <option value="admin">{{ _('Admin') }}</option>
+                </select>
+                <button class="btn btn-secondary" id="btn-regen-crl" aria-label="{{ _('Regenerate CRLs') }}">{{ _('Regenerate CRLs') }}</button>
+            </div>
+            <div id="cert-table-container" aria-live="polite"><div class="skeleton-loader"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div></div>
+        </div>
+    </div>
+
+    <div id="tab-backups" class="tab-content cert-tab-panel" role="tabpanel" aria-labelledby="tab-btn-backups" hidden>
+        <div class="section-card">
+            <h3>{{ _('CA Backups') }}</h3>
+            <p class="description">{{ _('Encrypted backups of the Root and Intermediate CA private keys. Keep these safe - anyone with access can issue trusted certificates for this network.') }}</p>
+            <div class="actions-bar">
+                <button class="btn btn-primary" id="btn-backup-ca" aria-label="{{ _('Back up CA now') }}">
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/hard-drive.png" alt="" class="icon-png icon-md"></span>
+                    {{ _('Back up CA now') }}
+                </button>
+            </div>
+            <div id="backup-list" aria-live="polite"><div class="skeleton-loader"><div class="skeleton-line"></div><div class="skeleton-line"></div></div></div>
+        </div>
+
+        <div class="section-card" id="trust-router-card">
+            <h3>{{ _('Trust this router') }}</h3>
+            <p class="description">
+                {{ _('Install the GADNET Root CA on every device that should trust certificates issued by this router. Public endpoint - no login required so you can fetch it from a fresh device.') }}
+            </p>
+            <div class="trust-router-grid">
+                <a class="btn btn-secondary" href="/pki/ca.crt" download>
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/download.png" alt="" class="icon-png icon-md"></span>
+                    {{ _('Root CA (.crt)') }}
+                </a>
+                <a class="btn btn-secondary" href="/pki/ca.pem" download>
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/download.png" alt="" class="icon-png icon-md"></span>
+                    {{ _('Root CA (.pem)') }}
+                </a>
+                <a class="btn btn-secondary" href="/pki/ca.der" download>
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/download.png" alt="" class="icon-png icon-md"></span>
+                    {{ _('Root CA (.der, Android)') }}
+                </a>
+                <a class="btn btn-secondary" href="/pki/ca.mobileconfig" download>
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/download.png" alt="" class="icon-png icon-md"></span>
+                    {{ _('Apple Configuration Profile') }}
+                </a>
+                <a class="btn btn-secondary" href="/pki/ca-chain.pem" download>
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/download.png" alt="" class="icon-png icon-md"></span>
+                    {{ _('Full CA chain') }}
+                </a>
+            </div>
+
+            <h3 class="pq-chain-heading">{{ _('Post-quantum chain (ML-DSA-65)') }}</h3>
+            <p class="description">
+                {{ _('Parallel ML-DSA-65 Root CA for clients that already trust ML-DSA signatures. Returns 404 on hosts where the PQ chain is not generated.') }}
+            </p>
+            <div class="trust-router-grid">
+                <a class="btn btn-secondary" href="/ca-pq.pem" download>
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/download.png" alt="" class="icon-png icon-md"></span>
+                    {{ _('PQ Root CA (.pem)') }}
+                </a>
+                <a class="btn btn-secondary" href="/ca-pq.der" download>
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/download.png" alt="" class="icon-png icon-md"></span>
+                    {{ _('PQ Root CA (.der, Android)') }}
+                </a>
+                <a class="btn btn-secondary" href="/ca-pq.crt" download>
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/download.png" alt="" class="icon-png icon-md"></span>
+                    {{ _('PQ Root CA (.crt)') }}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-domains" class="tab-content cert-tab-panel" role="tabpanel" aria-labelledby="tab-btn-domains" hidden>
+    <div class="section-card" id="local-domains-card">
+        <h3>{{ _('Local Domains') }}</h3>
+        <p class="description">
+            {{ _('Issue a TLS certificate for a local hostname (e.g. nas.lan) and register an A record in the local resolver. The certificate is signed by the GADNET Intermediate CA - install the GADNET Root CA on every device that should trust it.') }}
+            <a href="/pki/ca.crt" download>{{ _('Download GADNET Root CA') }}</a>
+        </p>
+        <p class="description">
+            {{ _('Allowed top-level names: .lan, .internal, .home.arpa, .gadnet, or any subdomain of gadnet.') }}
+        </p>
+
+        <div class="card card-glass tabs-container">
+        <div class="tab-nav tab-bar" role="tablist" aria-label="{{ _('Local cert flow') }}">
+            <button type="button" role="tab" class="tab-btn is-active"
+                    id="local-tab-issue-btn" aria-controls="local-tab-issue"
+                    aria-selected="true" tabindex="0">
+                {{ _('Issue Certificate') }}
+            </button>
+            <button type="button" role="tab" class="tab-btn"
+                    id="local-tab-import-btn" aria-controls="local-tab-import"
+                    aria-selected="false" tabindex="-1">
+                {{ _('Import & sign') }}
+            </button>
+        </div>
+
+        <div id="local-tab-issue" class="tab-content" role="tabpanel" aria-labelledby="local-tab-issue-btn">
+            <form id="local-domain-form" class="form-grid" autocomplete="off">
+                <label class="form-field">
+                    <span class="form-label">{{ _('Domain') }}</span>
+                    <input type="text" id="local-domain-input" name="domain" placeholder="{{ _('nas.lan') }}" required aria-describedby="local-domain-input-err">
+                    <div class="form-error" role="alert" id="local-domain-input-err" hidden></div>
+                </label>
+                <label class="form-field">
+                    <span class="form-label">{{ _('Local DNS IPv4') }} {{ _('(optional)') }}</span>
+                    <input type="text" id="local-ip-input" name="ip" placeholder="192.168.1.10" aria-describedby="local-ip-input-err">
+                    <div class="form-error" role="alert" id="local-ip-input-err" hidden></div>
+                </label>
+                <label class="form-field">
+                    <span class="form-label">{{ _('Validity (days)') }}</span>
+                    <input type="number" id="local-validity-input" name="validity_days" min="1" max="100" value="47">
+                </label>
+                <label class="form-field form-field--full">
+                    <span class="form-label">{{ _('Extra SANs (comma-separated)') }}</span>
+                    <input type="text" id="local-extra-sans-input" name="extra_sans" placeholder="{{ _('alt.lan, www.nas.lan') }}">
+                </label>
+                <label class="form-field form-field--checkbox">
+                    <input type="checkbox" id="local-auto-renew-input" name="auto_renew" checked>
+                    <span>{{ _('Auto-renew within 14 days of expiry (recommended)') }}</span>
+                </label>
+                <fieldset class="form-field form-field--full cert-algo-fieldset" data-pq-supported="{{ 'true' if pq_supported else 'false' }}">
+                    <legend class="form-label">{{ _('Signature algorithm') }}</legend>
+                    <label class="cert-algo-radio">
+                        <input type="radio" name="signature_algorithm" value="classical" checked>
+                        <span>{{ _('Classical (EC / RSA Intermediate)') }}</span>
+                    </label>
+                    <label class="cert-algo-radio">
+                        <input type="radio" name="signature_algorithm" value="pq"
+                            {% if not pq_supported %}disabled{% endif %}>
+                        <span>{{ _('Post-quantum (ML-DSA-65)') }}</span>
+                    </label>
+                    <label class="cert-algo-radio">
+                        <input type="radio" name="signature_algorithm" value="dual"
+                            {% if not pq_supported %}disabled{% endif %}>
+                        <span>{{ _('Dual - classical + PQ via SNI') }}</span>
+                    </label>
+                    {% if not pq_supported %}
+                    <p class="form-hint cert-algo-hint">
+                        {{ pq_reason_labels.get(pq_unavailable_reason, _('Post-quantum unavailable')) }}
+                    </p>
+                    {% endif %}
+                </fieldset>
+                <label class="form-field cert-algo-classical-key" data-show-when="classical,dual">
+                    <span class="form-label">{{ _('Classical key algorithm') }}</span>
+                    <select name="classical_key_algo">
+                        <option value="" selected>{{ _('Default (%(algo)s from config)') % {'algo': server_key_algo} }}</option>
+                        <option value="ec-p384">{{ _('EC P-384') }}</option>
+                        <option value="ec-p256">{{ _('EC P-256') }}</option>
+                        <option value="rsa-2048">{{ _('RSA 2048') }}</option>
+                        <option value="rsa-4096">{{ _('RSA 4096') }}</option>
+                    </select>
+                </label>
+                <div class="form-field--full" data-bot-form></div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="btn-issue-local">
+                        <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-md"></span>
+                        {{ _('Issue Certificate') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div id="local-tab-import" class="tab-content" role="tabpanel" aria-labelledby="local-tab-import-btn" hidden>
+            <p class="description">
+                {{ _('Already have a self-signed certificate for a local hostname (e.g. from openssl req -x509 or mkcert)? Upload the .pem/.crt and the GADNET CA will re-issue a chain certificate using its public key, CN, and SANs. Your private key never leaves your machine. The cert subject must be on the local TLD whitelist. Maximum upload size: 16 KiB.') }}
+            </p>
+            <form id="local-import-form" class="form-grid" autocomplete="off">
+                <label class="form-field form-field--full">
+                    <span class="form-label">{{ _('Self-signed certificate') }}</span>
+                    <input type="file" id="local-import-file" name="cert_file" accept=".pem,.crt,.cer,.txt" required>
+                </label>
+                <label class="form-field">
+                    <span class="form-label">{{ _('IPv4 to register in DNS') }}</span>
+                    <input type="text" id="local-import-ip" name="ip" placeholder="192.168.1.10" required aria-describedby="local-import-ip-err">
+                    <div class="form-error" role="alert" id="local-import-ip-err" hidden></div>
+                </label>
+                <label class="form-field">
+                    <span class="form-label">{{ _('Validity (days)') }}</span>
+                    <input type="number" id="local-import-validity" name="validity_days" min="1" max="100" value="47">
+                </label>
+                <label class="form-field form-field--full">
+                    <span class="form-label">{{ _('Extra SANs (comma-separated, optional)') }}</span>
+                    <input type="text" id="local-import-sans" name="extra_sans" placeholder="{{ _('alt.lan, nas-2.lan') }}">
+                </label>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="btn-local-import">
+                        <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/upload.png" alt="" class="icon-png icon-md"></span>
+                        {{ _('Sign with CA & download') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div id="local-domain-list-container" aria-live="polite">
+            <div class="skeleton-loader"><div class="skeleton-line"></div><div class="skeleton-line"></div></div>
+        </div>
+        </div>
+    </div>
+
+    <div class="section-card" id="custom-domains-card">
+        <h3>{{ _('Custom domain certificates') }}</h3>
+        <p class="description">
+            {{ _('Issue a TLS certificate for any FQDN you control (e.g. router.example.com), or upload an externally-generated CSR for the GADNET Intermediate CA to sign. The router does not write a DNS record for these - point your own resolver at the router yourself. The router-default SANs are excluded so the issued cert cannot impersonate the admin panel.') }}
+        </p>
+
+        <div class="card card-glass tabs-container">
+        <div class="tab-nav tab-bar" role="tablist" aria-label="{{ _('Custom certificate flow') }}">
+            <button type="button" role="tab" class="tab-btn is-active"
+                    id="custom-tab-issue-btn" aria-controls="custom-tab-issue"
+                    aria-selected="true" tabindex="0">
+                {{ _('Issue new server cert') }}
+            </button>
+            <button type="button" role="tab" class="tab-btn"
+                    id="custom-tab-csr-btn" aria-controls="custom-tab-csr"
+                    aria-selected="false" tabindex="-1">
+                {{ _('Sign external CSR') }}
+            </button>
+        </div>
+
+        <div id="custom-tab-issue" class="tab-content" role="tabpanel" aria-labelledby="custom-tab-issue-btn">
+            <p class="description">
+                {{ _('The router generates a fresh keypair, signs a server cert with the Intermediate CA, and returns the cert + private key once. Save the key before closing the dialog - it is never persisted server-side.') }}
+            </p>
+            <form id="custom-issue-form" class="form-grid" autocomplete="off">
+                <label class="form-field form-field--full">
+                    <span class="form-label">{{ _('FQDN') }}</span>
+                    <input type="text" id="custom-issue-domain" name="domain" placeholder="{{ _('router.example.com') }}" required aria-describedby="custom-issue-domain-err">
+                    <div class="form-error" role="alert" id="custom-issue-domain-err" hidden></div>
+                </label>
+                <label class="form-field form-field--full">
+                    <span class="form-label">{{ _('Extra SANs (comma-separated DNS names)') }}</span>
+                    <input type="text" id="custom-issue-sans" name="san_domains" placeholder="{{ _('alt.example.com, www.example.com') }}">
+                </label>
+                <label class="form-field form-field--full">
+                    <span class="form-label">{{ _('IP SANs (comma-separated, optional)') }}</span>
+                    <input type="text" id="custom-issue-ips" name="san_ips" placeholder="{{ _('10.0.0.1, 2001:db8::1') }}">
+                </label>
+                <label class="form-field">
+                    <span class="form-label">{{ _('Validity (days)') }}</span>
+                    <input type="number" id="custom-issue-validity" name="validity_days" min="1" max="100" value="47">
+                </label>
+                <label class="form-field form-field--checkbox form-field--full">
+                    <input type="checkbox" id="custom-issue-register-dns" name="register_dns">
+                    <span>{{ _('Register local A-record (router clients will resolve this domain to the IP below)') }}</span>
+                </label>
+                <label class="form-field" id="custom-issue-register-dns-ip-field" hidden>
+                    <span class="form-label">{{ _('Local DNS IPv4') }}</span>
+                    <input type="text" id="custom-issue-register-dns-ip" name="register_dns_ip" placeholder="192.168.1.60">
+                </label>
+                <fieldset class="form-field form-field--full cert-algo-fieldset" data-pq-supported="{{ 'true' if pq_supported else 'false' }}">
+                    <legend class="form-label">{{ _('Signature algorithm') }}</legend>
+                    <label class="cert-algo-radio">
+                        <input type="radio" name="signature_algorithm" value="classical" checked>
+                        <span>{{ _('Classical (EC / RSA Intermediate)') }}</span>
+                    </label>
+                    <label class="cert-algo-radio">
+                        <input type="radio" name="signature_algorithm" value="pq"
+                            {% if not pq_supported %}disabled{% endif %}>
+                        <span>{{ _('Post-quantum (ML-DSA-65)') }}</span>
+                    </label>
+                    <label class="cert-algo-radio">
+                        <input type="radio" name="signature_algorithm" value="dual"
+                            {% if not pq_supported %}disabled{% endif %}>
+                        <span>{{ _('Dual - classical + PQ via SNI') }}</span>
+                    </label>
+                    {% if not pq_supported %}
+                    <p class="form-hint cert-algo-hint">
+                        {{ pq_reason_labels.get(pq_unavailable_reason, _('Post-quantum unavailable')) }}
+                    </p>
+                    {% endif %}
+                </fieldset>
+                <label class="form-field cert-algo-classical-key" data-show-when="classical,dual">
+                    <span class="form-label">{{ _('Classical key algorithm') }}</span>
+                    <select name="classical_key_algo">
+                        <option value="" selected>{{ _('Default (%(algo)s from config)') % {'algo': server_key_algo} }}</option>
+                        <option value="ec-p384">{{ _('EC P-384') }}</option>
+                        <option value="ec-p256">{{ _('EC P-256') }}</option>
+                        <option value="rsa-2048">{{ _('RSA 2048') }}</option>
+                        <option value="rsa-4096">{{ _('RSA 4096') }}</option>
+                    </select>
+                </label>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="btn-custom-issue">
+                        <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-md"></span>
+                        {{ _('Issue & download') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div id="custom-tab-csr" class="tab-content" role="tabpanel" aria-labelledby="custom-tab-csr-btn" hidden>
+            <p class="description">
+                {{ _('Generate a CSR locally (e.g. openssl req -new -newkey rsa:2048 -nodes -keyout server.key -out server.csr) and upload the .csr / .pem file. The CA signs it without ever seeing your private key. Maximum upload size: 16 KiB.') }}
+            </p>
+            <form id="custom-csr-form" class="form-grid" autocomplete="off">
+                <label class="form-field form-field--full">
+                    <span class="form-label">{{ _('Upload CSR file') }}</span>
+                    <input type="file" id="custom-csr-file" name="csr_file" accept=".csr,.pem,.txt" required>
+                </label>
+                <label class="form-field">
+                    <span class="form-label">{{ _('Validity (days)') }}</span>
+                    <input type="number" id="custom-csr-validity" name="validity_days" min="1" max="100" value="47">
+                </label>
+                <fieldset class="form-field form-field--full cert-algo-fieldset" data-pq-supported="{{ 'true' if pq_supported else 'false' }}">
+                    <legend class="form-label">{{ _('Signature algorithm (CSR public key is unchanged)') }}</legend>
+                    <label class="cert-algo-radio">
+                        <input type="radio" name="signature_algorithm" value="classical" checked>
+                        <span>{{ _('Classical (EC / RSA Intermediate)') }}</span>
+                    </label>
+                    <label class="cert-algo-radio">
+                        <input type="radio" name="signature_algorithm" value="pq"
+                            {% if not pq_supported %}disabled{% endif %}>
+                        <span>{{ _('Post-quantum (ML-DSA-65)') }}</span>
+                    </label>
+                    {% if not pq_supported %}
+                    <p class="form-hint cert-algo-hint">
+                        {{ pq_reason_labels.get(pq_unavailable_reason, _('Post-quantum unavailable')) }}
+                    </p>
+                    {% endif %}
+                </fieldset>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="btn-custom-sign-csr">
+                        <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/upload.png" alt="" class="icon-png icon-md"></span>
+                        {{ _('Sign & download') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+        </div>
+    </div>
+    </div>
+
+    </div>
+    <div class="restart-overlay hidden" id="restart-overlay" aria-live="assertive">
+        <div class="restart-overlay__card">
+            <div class="restart-overlay__spinner"></div>
+            <h3>{{ _('Server Restarting') }}</h3>
+            <p>{{ _('Reconnecting in') }} <span id="restart-countdown">5</span>s…</p>
+            <a href="/admin/certificates" class="restart-overlay__fallback hidden" id="restart-fallback">{{ _('Click here to reload manually') }}</a>
+        </div>
+    </div>
+</div>
+
+<dialog id="mtls-dialog" aria-modal="true" aria-labelledby="mtls-dialog-title" aria-describedby="mtls-dialog-message">
+    <h3 id="mtls-dialog-title">{{ _('Toggle mTLS') }}</h3>
+    <p id="mtls-dialog-message" class="dialog-hint"></p>
+    <p class="dialog-hint"><strong>{{ _('The server will restart.') }}</strong> {{ _('You will be reconnected automatically.') }}</p>
+    <div class="dialog-actions">
+        <button class="btn btn-secondary" id="mtls-cancel">{{ _('Cancel') }}</button>
+        <button class="btn btn-primary" id="mtls-confirm">{{ _('Confirm') }}</button>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="revoke-dialog" aria-modal="true" aria-labelledby="revoke-dialog-title">
+    <h3 id="revoke-dialog-title">{{ _('Revoke Certificate') }}</h3>
+    <p>{{ _('Are you sure you want to revoke certificate') }} <strong id="revoke-serial"></strong>?</p>
+    <p class="dialog-hint">{{ _('This action cannot be undone. The certificate will be added to the CRL.') }}</p>
+    <label for="revoke-reason" class="dialog-label">{{ _('Reason:') }}</label>
+    <select id="revoke-reason" class="filter-select dialog-select">
+        <option value="unspecified">{{ _('Unspecified') }}</option>
+        <option value="key_compromise">{{ _('Key Compromise') }}</option>
+        <option value="superseded">{{ _('Superseded') }}</option>
+        <option value="cessation_of_operation">{{ _('Cessation of Operation') }}</option>
+        <option value="affiliation_changed">{{ _('Affiliation Changed') }}</option>
+        <option value="ca_compromise">{{ _('CA Compromise (CRITICAL)') }}</option>
+    </select>
+    <div id="ca-compromise-warning" class="dialog-warning dialog-warning--danger hidden">
+        <strong>{{ _('WARNING:') }}</strong> {{ _('CA Compromise indicates the CA private key has been compromised. This is a catastrophic event that invalidates all certificates issued by this CA. This action cannot be undone.') }}
+    </div>
+    <label class="form-field form-field--checkbox" id="revoke-dns-field" hidden>
+        <input type="checkbox" id="revoke-remove-dns" checked>
+        <span>{{ _('Also remove the paired DNS record') }}</span>
+    </label>
+    <div class="dialog-actions">
+        <button class="btn btn-secondary" id="revoke-cancel">{{ _('Cancel') }}</button>
+        <button class="btn btn-danger" id="revoke-confirm">{{ _('Revoke') }}</button>
+    </div>
+</dialog>
+
+<dialog id="crl-regen-dialog">
+    <h3>{{ _('Regenerate CRLs') }}</h3>
+    <p class="dialog-hint">{{ _('Are you sure you want to regenerate all Certificate Revocation Lists? This will affect all clients checking certificate revocation status.') }}</p>
+    <div class="dialog-actions">
+        <button class="btn btn-secondary" id="crl-regen-cancel">{{ _('Cancel') }}</button>
+        <button class="btn btn-primary" id="crl-regen-confirm">{{ _('Regenerate') }}</button>
+    </div>
+</dialog>
+
+<dialog id="restore-dialog">
+    <h3>{{ _('Restore CA from Backup') }}</h3>
+    <p class="dialog-hint">{{ _('Are you sure you want to restore CA from this backup? This will overwrite current CA files.') }}</p>
+    <p class="dialog-hint"><strong>{{ _('Backup:') }}</strong> <span id="restore-backup-id"></span></p>
+    <div class="dialog-actions">
+        <button class="btn btn-secondary" id="restore-cancel">{{ _('Cancel') }}</button>
+        <button class="btn btn-danger" id="restore-confirm">{{ _('Restore') }}</button>
+    </div>
+</dialog>
+
+<dialog id="backup-dialog">
+    <h3>{{ _('Back up CA') }}</h3>
+    <p class="dialog-hint">{{ _('Are you sure? This creates an encrypted copy of your CA private keys.') }}</p>
+    <p class="dialog-hint"><strong>{{ _('Store the backup securely') }}</strong> - anyone with access to it can issue trusted certificates for this network.</p>
+    <div class="dialog-actions">
+        <button class="btn btn-secondary" id="backup-cancel">{{ _('Cancel') }}</button>
+        <button class="btn btn-primary" id="backup-confirm">{{ _('Back up') }}</button>
+    </div>
+</dialog>
+
+<dialog id="local-actions-dialog" data-config-sheet aria-labelledby="local-actions-title">
+    <div class="dialog-header" data-cert-step="menu confirm"><h3 id="local-actions-title"></h3></div>
+    <div class="dialog-body local-cert-menu" data-cert-step="menu">
+        <details class="local-cert-address">
+            <summary class="btn btn-secondary"></summary>
+            <form class="local-address-form">
+                <label for="local-address-ip">{{ _('Local DNS IPv4') }}</label>
+                <input id="local-address-ip" class="form-input" type="text" name="address" autocomplete="off" spellcheck="false" aria-describedby="local-address-status">
+                <button type="submit" class="btn btn-primary">{{ _('Save') }}</button>
+                <p id="local-address-status" role="status" aria-live="polite"></p>
+            </form>
+        </details>
+        <button type="button" class="btn btn-secondary js-renew"></button>
+        <details class="local-cert-downloads">
+            <summary class="btn btn-secondary"></summary>
+            <div class="local-cert-download-links">
+                <a data-query="fmt=pem&amp;bundle=leaf" download>{{ _('Download leaf (.pem)') }}</a>
+                <a data-query="fmt=pem&amp;bundle=chain" download>{{ _('Download chain (.pem)') }}</a>
+                <a data-query="fmt=pem&amp;bundle=fullchain" download>{{ _('Download fullchain (.pem)') }}</a>
+                <a data-query="fmt=der" download>{{ _('Download DER') }}</a>
+            </div>
+        </details>
+        <details data-bot-record hidden>
+            <summary class="btn btn-secondary"></summary>
+            <div></div>
+        </details>
+        <button type="button" class="btn btn-danger js-revoke">{{ _('Revoke') }}</button>
+    </div>
+    <div class="dialog-actions" data-cert-step="menu">
+        <button type="button" class="btn btn-secondary js-close">{{ _('Close') }}</button>
+    </div>
+    <div class="dialog-body local-renew-confirm" data-cert-step="confirm" hidden>
+        <p class="js-renew-warning"></p>
+        <p class="js-renew-status" role="status" aria-live="polite"></p>
+    </div>
+    <div class="dialog-actions" data-cert-step="confirm" hidden>
+        <button type="button" class="btn btn-secondary js-renew-cancel">{{ _('Cancel') }}</button>
+        <button type="button" class="btn btn-danger js-renew-confirm"></button>
+    </div>
+    <div class="dialog-header" data-cert-step="key" hidden>
+        <h3 id="local-key-title" tabindex="-1">{{ _('Save the private key now') }}</h3>
+    </div>
+    <div class="dialog-body local-key-body" data-cert-step="key" hidden>
+        <p id="local-key-revoked" class="dialog-hint" hidden></p>
+        <p class="dialog-hint">
+            <strong>{{ _('This is the only time the private key will be shown.') }}</strong>
+            {{ _('Copy or download it before closing this dialog. The router never persists it.') }}
+        </p>
+        <div class="dialog-field">
+            <label class="dialog-label" for="local-key-cert">{{ _('Certificate (PEM, full chain)') }}</label>
+            <textarea id="local-key-cert" rows="6" readonly></textarea>
+            <button type="button" class="btn btn-secondary" id="local-key-copy-cert">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/copy.png" alt="" class="icon-png icon-md"></span>
+                {{ _('Copy certificate') }}
+            </button>
+        </div>
+        <div class="dialog-field">
+            <label class="dialog-label" for="local-key-private">{{ _('Private key (PEM, PKCS#8)') }}</label>
+            <textarea id="local-key-private" rows="6" readonly></textarea>
+            <button type="button" class="btn btn-secondary" id="local-key-copy-key">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/copy.png" alt="" class="icon-png icon-md"></span>
+                {{ _('Copy private key') }}
+            </button>
+        </div>
+        <div id="local-key-pq-block" hidden>
+            <p class="dialog-hint">{{ _('Post-quantum chain (ML-DSA-65) issued alongside the classical pair. Save this key too - it is shown only once.') }}</p>
+            <div class="dialog-field">
+                <label class="dialog-label" for="local-key-pq-cert">{{ _('PQ certificate (PEM, full chain)') }}</label>
+                <textarea id="local-key-pq-cert" rows="6" readonly></textarea>
+                <button type="button" class="btn btn-secondary" id="local-key-copy-pq-cert">
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/copy.png" alt="" class="icon-png icon-md"></span>
+                    {{ _('Copy PQ certificate') }}
+                </button>
+            </div>
+            <div class="dialog-field">
+                <label class="dialog-label" for="local-key-pq-private">{{ _('PQ private key (PEM, PKCS#8)') }}</label>
+                <textarea id="local-key-pq-private" rows="6" readonly></textarea>
+                <button type="button" class="btn btn-secondary" id="local-key-copy-pq-key">
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/copy.png" alt="" class="icon-png icon-md"></span>
+                    {{ _('Copy PQ private key') }}
+                </button>
+            </div>
+        </div>
+        <div class="dialog-field" id="local-key-bot-result" hidden>
+            <label class="form-field"><span></span><textarea rows="6" readonly></textarea></label>
+            <button type="button" class="btn btn-secondary"></button>
+        </div>
+        <label class="form-field form-field--checkbox">
+            <input type="checkbox" id="local-key-saved-ack">
+            <span>{{ _('I have saved the private key(s). I understand they cannot be recovered.') }}</span>
+        </label>
+    </div>
+    <div class="dialog-actions" data-cert-step="key" hidden>
+        <button class="btn btn-primary" id="local-key-close" disabled>{{ _('Close') }}</button>
+    </div>
+</dialog>
+
+<dialog id="custom-cert-dialog">
+    <h3>{{ _('Cert signed successfully') }}</h3>
+    <p class="dialog-hint">
+        {{ _('The CA never saw your private key - keep using the keypair you generated when creating the CSR.') }}
+    </p>
+    <div class="dialog-field">
+        <label class="dialog-label" for="custom-cert-pem">{{ _('Certificate (PEM, full chain)') }}</label>
+        <textarea id="custom-cert-pem" rows="8" readonly></textarea>
+        <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="custom-cert-copy">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/copy.png" alt="" class="icon-png icon-md"></span>
+                {{ _('Copy certificate') }}
+            </button>
+            <a class="btn btn-secondary" id="custom-cert-download-pem" href="#" download>{{ _('Download leaf (.pem)') }}</a>
+            <a class="btn btn-secondary" id="custom-cert-download-chain" href="#" download>{{ _('Download chain (.pem)') }}</a>
+            <a class="btn btn-secondary" id="custom-cert-download-fullchain" href="#" download>{{ _('Download fullchain (.pem)') }}</a>
+            <a class="btn btn-secondary" id="custom-cert-download-der" href="#" download>{{ _('Download DER') }}</a>
+        </div>
+    </div>
+    <p class="dialog-hint">
+        <strong>{{ _('Serial:') }}</strong> <span id="custom-cert-serial"></span><br>
+        <strong>{{ _('Common name:') }}</strong> <span id="custom-cert-cn"></span><br>
+        <strong>{{ _('Expires:') }}</strong> <span id="custom-cert-expiry"></span>
+    </p>
+    <div class="dialog-actions">
+        <button class="btn btn-primary" id="custom-cert-close">{{ _('Close') }}</button>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="local-revoke-dialog">
+    <h3>{{ _('Revoke local certificate') }}</h3>
+    <p class="dialog-hint">{{ _('The certificate will be added to the CRL. By default the paired DNS record is also removed so the resolver stops answering for that hostname.') }}</p>
+    <p class="dialog-hint"><strong>{{ _('Domain:') }}</strong> <span id="local-revoke-domain"></span></p>
+    <p class="dialog-hint"><strong>{{ _('Serial:') }}</strong> <span id="local-revoke-serial"></span></p>
+    <label class="dialog-label" for="local-revoke-reason">{{ _('Reason') }}</label>
+    <select id="local-revoke-reason" class="filter-select dialog-select">
+        <option value="superseded">{{ _('Superseded') }}</option>
+        <option value="key_compromise">{{ _('Key Compromise') }}</option>
+        <option value="cessation_of_operation">{{ _('Cessation of Operation') }}</option>
+        <option value="affiliation_changed">{{ _('Affiliation Changed') }}</option>
+        <option value="unspecified">{{ _('Unspecified') }}</option>
+    </select>
+    <label class="form-field form-field--checkbox">
+        <input type="checkbox" id="local-revoke-keep-dns">
+        <span>{{ _('Keep the DNS record (do not remove the A record)') }}</span>
+    </label>
+    <div class="dialog-actions">
+        <button class="btn btn-secondary" id="local-revoke-cancel">{{ _('Cancel') }}</button>
+        <button class="btn btn-danger" id="local-revoke-confirm">{{ _('Revoke') }}</button>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/core/restart-overlay.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/admin-certificates.js?v={{ asset_version }}"></script>
+
+{% endblock %}

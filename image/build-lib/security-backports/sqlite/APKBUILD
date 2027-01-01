@@ -1,0 +1,47 @@
+pkgname=sqlite
+pkgver=3.55.0
+pkgrel=1
+pkgdesc="C library that implements an SQL database engine"
+url="https://www.sqlite.org/"
+arch="all"
+license="blessing"
+makedepends="tcl-dev readline-dev unzip"
+subpackages="$pkgname-dev $pkgname-libs"
+source="
+	https://www.sqlite.org/2026/sqlite-src-3550000.zip
+	fts5-prefix-merge-overflow.patch
+	fts5-near-query-overflow.patch
+	"
+builddir="$srcdir/sqlite-src-3550000"
+
+build() {
+	export CFLAGS="${CFLAGS//-Os/-O2} -DSQLITE_ENABLE_FTS3_PARENTHESIS -DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_SECURE_DELETE -DSQLITE_ENABLE_UNLOCK_NOTIFY -DSQLITE_ENABLE_RTREE -DSQLITE_ENABLE_GEOPOLY -DSQLITE_USE_URI -DSQLITE_ENABLE_DBSTAT_VTAB -DSQLITE_SOUNDEX -DSQLITE_MAX_VARIABLE_NUMBER=250000"
+	./configure --build="$CBUILD" --host="$CHOST" --prefix=/usr \
+		--enable-threadsafe --enable-readline --enable-session --enable-static \
+		--enable-fts3 --enable-fts4 --enable-fts5 --soname=legacy
+	make libsqlite3.so testfixture
+}
+
+check() {
+	./testfixture ext/session/sessioncorrupt.test
+	./testfixture ext/fts5/test/fts5prefix2.test
+	./testfixture ext/fts5/test/fts5corruptB.test
+	./testfixture ext/fts5/test/fts5corruptD.test
+	./testfixture ext/fts5/test/fts5secure.test
+	./testfixture ext/fts5/test/fts5misc.test
+}
+
+package() {
+	install -Dm755 libsqlite3.so "$pkgdir/usr/lib/libsqlite3.so.3.55.0"
+	ln -s libsqlite3.so.3.55.0 "$pkgdir/usr/lib/libsqlite3.so.0"
+	ln -s libsqlite3.so.0 "$pkgdir/usr/lib/libsqlite3.so"
+	install -Dm644 sqlite3.h "$pkgdir/usr/include/sqlite3.h"
+	install -Dm644 sqlite3ext.h "$pkgdir/usr/include/sqlite3ext.h"
+	install -Dm644 LICENSE.md "$pkgdir/usr/share/licenses/sqlite/LICENSE.md"
+}
+
+sha512sums="
+baa5202363cce1f38c90f9671487191c173e95e3dd0bcf2dacb5238cf1bc031d1846d9ad6a80f368dddbd06bf61ee7f409e284cd63fdc368d402a27145f50bf9  sqlite-src-3550000.zip
+84eff1e53f5b4788492404fa9e3f172da1a19c3cfb6d8a1a55222683a705bc1fc7ac5543ce06a69f5734d7a257eaa6329701d14afa53cdb46f6f9f4fb4090e0d  fts5-prefix-merge-overflow.patch
+a97a910274ce31b927f01f4c0efd7cb7e96586dd2641bd0de70f40d4e749c508aac584fc5f88c8ff2424862ed123a2a25b96b8e7b272b3fccb5563293313bd63  fts5-near-query-overflow.patch
+"

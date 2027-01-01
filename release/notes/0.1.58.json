@@ -1,0 +1,17 @@
+{
+  "kind": "security",
+  "summary": "Improve backup integrity, router storage performance and remote access management.",
+  "summary_pl": "Poprawki integralności kopii zapasowych, wydajności zapisu danych i zarządzania zdalnym dostępem do routera.",
+  "fix": [
+    "Update the Brotli Python decoder to a patched release",
+    "Preserve binary backup values and absolute expiry during archive recovery",
+    "Restore Redis data atomically and verify complete LBU archives before accepting a backup",
+    "Coordinate automatic backups with maintenance and report packaging failure diagnostics",
+    "Reduce repeated file reads and bounded Redis scans while preserving fresh checks and security limits",
+    "Reject DNS source updates when required secrets cannot be resolved",
+    "Integrate direct WireGuard and DDNS setup with pending router changes",
+    "Improve administration menus, dashboard layout and vulnerability details"
+  ],
+  "min_from": "0.1.57",
+  "reboot_required": true
+}

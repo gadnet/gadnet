@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% set current_page = 'remote-network' %}
+{% set breadcrumb = _('Remote access and DDNS') %}
+{% block title %}{{ _('Remote access and DDNS') }} - GADNET{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/remote-network.css?v={{ asset_version }}">{% endblock %}
+{% block header %}{% include 'partials/admin_header.html' with context %}{% endblock %}
+{% block content %}
+<div class="main-content network-page bg-dark-gradient remote-network-page" id="remote-network-page"
+     data-labels='{{ {
+       "loading": _('Loading...'), "disabled": _('Disabled'), "pending": _('Waiting for an update'),
+       "status_unavailable": _('Status unavailable'), "not_configured": _('Not configured'),
+       "relay_inactive": _('Relay inactive'), "relay_connecting": _('Connecting to the relay'),
+       "relay_retrying": _('Retrying relay connection'), "interface_active": _('Interface active'),
+       "interface_down": _('Interface inactive'), "server_unavailable": _('WireGuard unavailable'),
+       "ddns_ipv4_required": _('Public IPv4 required'), "ddns_wan_unavailable": _('WAN status unavailable'),
+       "ddns_update_failed": _('DNS update failed'), "ddns_provider_blocked": _('Provider rejected the update'),
+       "updated": _('DNS record updated'), "public_ip_required": _('No public IPv4 address on the WAN. Check CGNAT or the upstream router. Browser relay access can still work.'),
+       "provider_error": _('The provider update failed. Check the token, name and record identifiers.'),
+       "failed": _('The operation failed. Refresh and check the router services.'),
+       "saved": _('Settings saved'), "connected": _('Connected'), "disconnected": _('Disconnected'),
+       "listening": _('Server interface active; check a client handshake to verify access.'),
+       "unavailable": _('Unavailable on this host. A Linux router with updated firewall hooks is required.'),
+       "keep": _('Keep this setting'), "undo": _('Undo change'), "seconds": _('Seconds remaining'),
+       "remove": _('Revoke access'), "remove_prompt": _('Revoke this VPN key immediately? Existing connections to its services will stop.'),
+       "cancel": _('Cancel'), "confirm": _('Confirm'), "stepup": _('Confirm with your passkey to change remote access.'),
+       "stepup_title": _('Confirm it is you'), "key": _('Public key'), "address": _('Tunnel address'),
+       "never": _('No handshake yet'), "empty": _('No VPN clients yet'), "choose": _('Choose a LAN device'),
+       "configured_clients": _('Configured VPN clients · {count}'),
+       "peer_server_off": _('WireGuard server disabled'),
+       "peer_enable_server": _('Enable and confirm the WireGuard server before adding VPN clients.'),
+       "peer_confirm_change": _('Confirm or undo the pending WireGuard change before adding a client.'),
+       "awaiting_confirmation": _('Awaiting confirmation'), "confirmed": _('Confirmed'), "rolled_back": _('Rolled back'), "revoked": _('Revoke access'),
+       "apply_failed": _('Apply failed; previous settings restored'), "grant_remove": _('Remove service'),
+       "no_devices": _('No eligible LAN devices. Approve a device outside the admin and isolation zones first.'),
+       "history_empty": _('No direct VPN changes yet'), "profile_expired": _('The profile was cleared. Generate a new client if you did not save it.'),
+       "wan_error": _('The WAN address could not be read. Check the network ports and router services.'),
+       "devices_error": _('LAN device status is unavailable. Refresh or check the router services.'),
+       "eligible": _('Eligible; firewall delivery is not verified here'),
+       "suspended": _('Suspended: device approval, zone or address changed'),
+       "server_disabled": _('Suspended: VPN server is disabled'),
+       "unverified": _('Current service access could not be verified'),
+       "ddns_saved_failed": _('Settings saved, but the DNS record was not updated.'),
+       "disable": _('Disable server immediately'), "apply": _('Apply and test'),
+       "client": _('VPN client'), "services": _('Permitted services'),
+       "last_handshake": _('Last handshake'), "actions": _('Actions'),
+       "relay_change": _('Changing the relay disconnects the current remote channel. Paired browsers must prepare remote access again at home. The new relay must accept this router certificate. Save this address?'),
+       "relay_saved": _('Relay address saved. The connector will reconnect; browsers must prepare remote access again at home.'),
+       "provider_blocked": _('The provider refused these credentials or hostname. Automatic retries are stopped. Correct and save the DDNS settings to resume.')
+     } | tojson }}'>
+    <input type="hidden" id="csrf-token" name="csrf_token" value="{{ csrf_token | default('') }}">
+    <div class="page-header">
+        <h1>{{ _('Remote access and DDNS') }}</h1>
+        {% include 'partials/page_freshness.html' %}
+        <p class="description">{{ _('Choose how to access services on your home or office network from outside.') }}</p>
+    </div>
+    <div id="rn-message" class="info-box info-box-info" role="status" aria-live="polite" hidden></div>
+    <section class="info-box info-box-warning rn-pending" id="rn-pending" aria-live="polite" hidden>
+        <h2>{{ _('Test the new settings before keeping them') }}</h2>
+        <p>{{ _('Without confirmation, the router restores the previous VPN settings even if this page disconnects. Client revocation takes effect immediately.') }}</p>
+        <p id="rn-countdown"></p>
+        <div class="rn-form-actions"><button type="button" id="rn-undo" class="btn btn-secondary">{{ _('Undo change') }}</button><button type="button" id="rn-keep" class="btn btn-primary">{{ _('Keep this setting') }}</button></div>
+    </section>
+    <section class="rn-overview" aria-labelledby="rn-overview-title">
+        <h2 class="section-heading" id="rn-overview-title">{{ _('Remote services overview') }}</h2>
+        <div class="stats-grid">
+            <article class="stat-card card-glass rn-service-card" aria-labelledby="rn-overview-relay-title">
+                <h3 class="card-title" id="rn-overview-relay-title">
+                    <img src="/static/images/icons/24/link.png" alt="" class="icon-png" width="24" height="24">
+                    {{ _('GADNET Browser relay') }}
+                </h3>
+                <div><span id="rn-overview-relay-status" class="badge badge-gray" role="status">{{ _('Checking…') }}</span></div>
+                <p class="description">{{ _('Access shared devices and services from GADNET Browser, even if your provider uses a shared public IP (CGNAT).') }}</p>
+                <div class="rn-service-actions">
+                    <a href="#rn-relay-section" data-router-skip class="btn btn-secondary">{{ _('Open Browser relay settings') }}</a>
+                    <a href="#remote-lan-overview" data-router-skip class="btn btn-secondary">{{ _('Manage Browser resources') }}</a>
+                </div>
+            </article>
+            <article class="stat-card card-glass rn-service-card" aria-labelledby="rn-overview-server-title">
+                <h3 class="card-title" id="rn-overview-server-title">
+                    <img src="/static/images/icons/24/shield.png" alt="" class="icon-png" width="24" height="24">
+                    {{ _('WireGuard server') }}
+                </h3>
+                <div><span id="rn-overview-server-status" class="badge badge-gray" role="status">{{ _('Checking…') }}</span></div>
+                <p class="description">{{ _('Use a WireGuard app to connect directly to selected LAN services. The router must accept incoming UDP traffic.') }}</p>
+                <p class="rn-service-detail" id="rn-overview-server-detail" hidden></p>
+                <a href="#rn-server-section" data-router-skip class="btn btn-secondary">{{ _('Open WireGuard settings') }}</a>
+            </article>
+            <article class="stat-card card-glass rn-service-card" aria-labelledby="rn-overview-peers-title">
+                <h3 class="card-title" id="rn-overview-peers-title">
+                    <img src="/static/images/icons/24/key.png" alt="" class="icon-png" width="24" height="24">
+                    {{ _('VPN clients and permitted services') }}
+                </h3>
+                <div><span id="rn-overview-peers-status" class="badge badge-gray" role="status">{{ _('Checking…') }}</span></div>
+                <p class="description">{{ _('Create a WireGuard profile for a phone or computer and choose the LAN devices, protocols and ports it can reach.') }}</p>
+                <a href="#rn-peers-section" data-router-skip class="btn btn-secondary">{{ _('Manage VPN clients and services') }}</a>
+            </article>
+            <article class="stat-card card-glass rn-service-card" aria-labelledby="rn-overview-ddns-title">
+                <h3 class="card-title" id="rn-overview-ddns-title">
+                    <img src="/static/images/icons/24/globe.png" alt="" class="icon-png" width="24" height="24">
+                    {{ _('Dynamic DNS') }}
+                </h3>
+                <div><span id="rn-overview-ddns-status" class="badge badge-gray" role="status">{{ _('Checking…') }}</span></div>
+                <p class="description">{{ _('Keep a DNS name pointed at your changing public IPv4 address. You can use that name for WireGuard.') }}</p>
+                <p class="rn-service-detail" id="rn-overview-ddns-detail" hidden></p>
+                <a href="#rn-ddns-section" data-router-skip class="btn btn-secondary">{{ _('Open DDNS settings') }}</a>
+            </article>
+        </div>
+    </section>
+    <section class="card card-glass rn-card" id="rn-relay-section" tabindex="-1" aria-labelledby="rn-relay-title">
+        <div class="card-header"><h2 class="card-title" id="rn-relay-title">{{ _('GADNET Browser relay') }}</h2><span class="badge" id="rn-relay-status"></span></div>
+        <p class="description">{{ _('The Browser relay works through outbound connections, including behind CGNAT. DDNS and a WireGuard server are optional and do not grant access to Browser resources.') }}</p>
+        <div class="btn-group"><a href="#remote-lan-overview" data-router-skip class="btn btn-secondary">{{ _('Manage Browser resources') }}</a><a href="/admin/settings#settings-section-remote_access" class="btn btn-secondary">{{ _('Relay settings') }}</a></div>
+        <form id="rn-relay-form"><fieldset id="rn-relay-fields" disabled>
+            <legend>{{ _('Your own relay') }}</legend>
+            <div class="form-group"><label for="rn-relay-url">{{ _('Relay address') }}</label><input id="rn-relay-url" type="url" required maxlength="2048" placeholder="wss://relay.example.com/remote/v1" autocomplete="off"></div>
+            <p class="form-hint">{{ _('One relay is active at a time. Enter a compatible GADNET relay using WSS and a trusted certificate. A generic WebSocket server is not sufficient. Changing the address requires browsers to prepare remote access again on the home network.') }}</p>
+            <div class="rn-form-actions"><button class="btn btn-primary" type="submit">{{ _('Save relay address') }}</button></div>
+        </fieldset></form>
+    </section>
+    {% with remote_network_sharing=true %}
+        {% include 'partials/device_lan_sharing.html' %}
+    {% endwith %}
+    <section class="card card-glass rn-card" id="rn-ddns-section" tabindex="-1" aria-labelledby="rn-ddns-title">
+        <div class="card-header"><h2 class="card-title" id="rn-ddns-title">{{ _('Dynamic DNS') }}</h2><span id="rn-ddns-status" class="badge"></span></div>
+        <p class="description">{{ _('Publish the public IPv4 address of the active WAN. The router never substitutes a VPN exit address. For Cloudflare, choose an existing A record; the update disables its HTTP proxy for direct VPN use.') }}</p>
+        <p class="form-hint">{{ _('Automatic DDNS requires a public IPv4 address on the router WAN itself. With a private WAN behind another router, configure DDNS on that upstream router; UDP port forwarding alone does not enable automatic DDNS here.') }}</p>
+        <form id="rn-ddns-form"><fieldset id="rn-ddns-fields" disabled><legend class="sr-only">{{ _('Dynamic DNS settings') }}</legend>
+            <label class="checkbox-label"><input type="checkbox" id="rn-ddns-enabled"> {{ _('Enable Dynamic DNS') }}</label>
+            <div class="form-grid">
+                <div class="form-group"><label for="rn-provider">{{ _('Provider') }}</label><select id="rn-provider"><option value="duckdns">DuckDNS</option><option value="cloudflare">Cloudflare</option><option value="dynu">Dynu</option><option value="desec">deSEC / dedyn.io</option><option value="noip">No-IP</option></select></div>
+                <div class="form-group"><label for="rn-hostname">{{ _('DNS name') }}</label><input id="rn-hostname" type="text" maxlength="253" autocomplete="off" placeholder="office.duckdns.org"></div>
+                <div class="form-group rn-cloudflare" hidden><label for="rn-zone-id">{{ _('Cloudflare zone ID') }}</label><input id="rn-zone-id" type="text" maxlength="32" autocomplete="off"></div>
+                <div class="form-group rn-cloudflare" hidden><label for="rn-record-id">{{ _('Cloudflare record ID') }}</label><input id="rn-record-id" type="text" maxlength="32" autocomplete="off"></div>
+                <div class="form-group rn-basic" hidden><label for="rn-username">{{ _('DDNS update username') }}</label><input id="rn-username" type="text" maxlength="128" autocomplete="off"></div>
+                <div class="form-group rn-noip" hidden><label for="rn-user-agent">{{ _('No-IP approved User-Agent') }}</label><input id="rn-user-agent" type="text" maxlength="200" autocomplete="off"><small class="form-hint">{{ _('Use your No-IP DDNS key username and password, plus the client User-Agent supplied by No-IP. For Dynu, use a separate IP update password.') }}</small></div>
+                <div class="form-group"><label for="rn-token">{{ _('Provider token or update password') }}</label><input id="rn-token" type="password" autocomplete="new-password" maxlength="256" aria-describedby="rn-token-hint"><small id="rn-token-hint" class="form-hint">{{ _('Leave empty to keep the saved credential for the same provider and username. Credentials are never returned by the router.') }}</small></div>
+            </div>
+            <div class="rn-form-actions"><button id="rn-ddns-check" class="btn btn-secondary" type="button">{{ _('Update now') }}</button><button class="btn btn-primary" type="submit">{{ _('Save DDNS') }}</button></div>
+        </fieldset></form>
+        <p id="rn-ddns-detail" class="description"></p>
+    </section>
+    <section class="card card-glass rn-card" id="rn-server-section" tabindex="-1" aria-labelledby="rn-server-title">
+        <div class="card-header"><h2 class="card-title" id="rn-server-title">{{ _('WireGuard server') }}</h2><span class="badge" id="rn-server-status"></span></div>
+        <p class="description">{{ _('Requires an incoming UDP connection: a public IPv4 address or port forwarding on the upstream router. This first version cannot run together with the outgoing WireGuard client. Browser relay access remains independent.') }}</p>
+        <form id="rn-server-form"><fieldset id="rn-server-fields" disabled><legend class="sr-only">{{ _('WireGuard server settings') }}</legend>
+            <label class="checkbox-label"><input id="rn-server-enabled" type="checkbox"> {{ _('Enable WireGuard server') }}</label>
+            <div class="form-grid">
+                <div class="form-group"><label for="rn-endpoint">{{ _('Public DNS name or IPv4 address') }}</label><input id="rn-endpoint" type="text" maxlength="253" autocomplete="off"><small class="form-hint">{{ _('Use your DDNS name when the public address changes.') }}</small></div>
+                <div class="form-group"><label for="rn-listen-port">{{ _('UDP port') }}</label><input id="rn-listen-port" type="number" min="1024" max="65535" required></div>
+                <div class="form-group"><label for="rn-tunnel-address">{{ _('Server tunnel address and prefix') }}</label><input id="rn-tunnel-address" type="text" required aria-describedby="rn-pool-hint"><small class="form-hint" id="rn-pool-hint">{{ _('Use a separate private /24 to /28 subnet that does not overlap your LAN or WAN.') }}</small></div>
+                <div class="form-group"><label for="rn-mtu">{{ _('MTU') }}</label><input id="rn-mtu" type="number" min="1280" max="1420" required></div>
+            </div>
+            <div class="rn-form-actions"><button id="rn-server-submit" class="btn btn-primary" type="submit">{{ _('Apply and test') }}</button></div>
+        </fieldset></form>
+        <p class="description rn-key" id="rn-public-key"></p>
+    </section>
+    <section class="card card-glass rn-card" id="rn-peers-section" tabindex="-1" aria-labelledby="rn-peers-title">
+        <h2 class="card-title" id="rn-peers-title">{{ _('VPN clients and permitted services') }}</h2>
+        <p class="description">{{ _('Each key reaches only the devices, protocols and ports listed below. Router administration, other LAN devices and internet forwarding are blocked. Keys do not require a Browser passkey at each connection; revoke a lost device here.') }}</p>
+        <div class="rn-view-switch" id="rn-peer-view-switch" role="group" aria-label="{{ _('VPN client view') }}" hidden><button id="rn-view-cards" type="button" class="btn btn-secondary" aria-pressed="true">{{ _('Cards') }}</button><button id="rn-view-table" type="button" class="btn btn-secondary" aria-pressed="false">{{ _('Table') }}</button></div>
+        <div id="rn-peer-list" class="rn-peer-list"></div>
+        <div id="rn-peer-notice" class="info-box info-box-info rn-peer-notice">
+            <p id="rn-peer-reason" role="status">{{ _('Loading...') }}</p>
+            <a id="rn-peer-setup" href="#rn-server-section" data-router-skip class="btn btn-secondary" hidden>{{ _('Open WireGuard settings') }}</a>
+        </div>
+        <form id="rn-peer-form"><fieldset id="rn-peer-fields" aria-describedby="rn-peer-reason" disabled><legend>{{ _('Add VPN client') }}</legend>
+            <div class="form-grid"><div class="form-group"><label for="rn-peer-name">{{ _('Client name') }}</label><input id="rn-peer-name" type="text" maxlength="64" required autocomplete="off"></div><div class="form-group"><label for="rn-peer-key">{{ _('Existing client public key (optional)') }}</label><input id="rn-peer-key" type="text" autocomplete="off" maxlength="44"><small class="form-hint">{{ _('Leave empty to generate a profile and QR code shown once.') }}</small></div></div>
+            <div id="rn-grants"></div>
+            <div class="rn-form-actions rn-peer-form-actions"><button id="rn-add-grant" type="button" class="btn btn-secondary">{{ _('Add service') }}</button><button type="submit" class="btn btn-primary">{{ _('Create VPN client') }}</button></div>
+            <p class="form-hint">{{ _('Profiles contain routes to current device addresses. Reserve those addresses in DHCP; if an address changes, update the client routes. Moving a device to another zone withdraws its VPN grant.') }}</p>
+        </fieldset></form>
+    </section>
+    <section class="card card-glass rn-card" aria-labelledby="rn-history-title">
+        <h2 class="card-title" id="rn-history-title">{{ _('Network change history') }}</h2>
+        <p class="description">{{ _('This history covers direct VPN changes. WAN changes retain the existing independent confirmation and rollback mechanism on the Ports page.') }} <a href="/admin/ports">{{ _('Open network ports') }}</a></p>
+        <ol id="rn-history" class="rn-history"></ol>
+    </section>
+</div>
+<template id="rn-grant-template"><div class="rn-grant-row form-grid">
+    <div class="form-group"><label>{{ _('LAN device') }}<select class="rn-grant-device" required></select></label></div>
+    <div class="form-group"><label>{{ _('Protocol') }}<select class="rn-grant-protocol"><option value="tcp">TCP</option><option value="udp">UDP</option></select></label></div>
+    <div class="form-group"><label>{{ _('Service port') }}<input class="rn-grant-port" type="number" min="1" max="65535" required></label></div>
+    <button class="btn btn-secondary rn-remove-grant" type="button">{{ _('Remove service') }}</button>
+</div></template>
+<dialog id="rn-profile" aria-labelledby="rn-profile-title" class="modal-dialog rn-profile-dialog"><div class="modal-content">
+    <div class="modal-header"><h2 id="rn-profile-title">{{ _('Save the VPN profile now') }}</h2></div>
+    <div class="modal-body"><p>{{ _('The client private key is shown only here and is not stored by Gadnet. Save the file or scan the QR code, then confirm the pending change. Closing this dialog clears the profile.') }}</p><img id="rn-profile-qr" alt="{{ _('WireGuard client configuration QR code') }}" hidden><label for="rn-profile-text">{{ _('Client configuration') }}</label><textarea id="rn-profile-text" readonly rows="11" spellcheck="false" autocomplete="off"></textarea></div>
+    <div class="modal-footer"><button id="rn-profile-close" type="button" class="btn btn-secondary">{{ _('Close') }}</button><button id="rn-profile-download" type="button" class="btn btn-primary">{{ _('Download profile') }}</button></div>
+</div></dialog>
+<dialog id="rn-confirm" class="modal-dialog" aria-labelledby="rn-confirm-title"><div class="modal-content"><div class="modal-header"><h2 id="rn-confirm-title"></h2></div><div class="modal-body"><p id="rn-confirm-text"></p></div><div class="modal-footer"><button id="rn-confirm-cancel" type="button" class="btn btn-secondary">{{ _('Cancel') }}</button><button id="rn-confirm-ok" type="button" class="btn btn-primary">{{ _('Confirm') }}</button></div></div></dialog>
+{% endblock %}
+{% block scripts %}
+<script defer src="/static/js/admin-table-utils.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/browser-remote.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/remote-network.js?v={{ asset_version }}"></script>
+{% endblock %}
+{% block footer %}{% include 'partials/admin_footer.html' with context %}{% endblock %}

@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% set current_page = 'traffic-destinations' %}
+
+{% block title %}{{ _('Traffic Destinations') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Per-device destination traffic volume') }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/traffic-destinations.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content network-page bg-dark-gradient td-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header">
+        <div class="network-heading">
+            <h1>{{ _('Traffic Destinations') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+            <p class="description">{{ _('See which destinations each device sends data to, split by upload and download volume.') }}</p>
+        </div>
+        <button class="btn-refresh network-refresh" id="td-refresh" aria-label="{{ _('Refresh traffic data') }}">
+            <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm"> {{ _('Refresh') }}
+        </button>
+        <p class="td-period" id="td-period" aria-live="polite">
+            <span id="td-period-scope"></span>
+            <span id="td-period-updated" class="td-period-updated"></span>
+        </p>
+        <p class="td-period-warn hidden" id="td-period-partial" role="status"></p>
+    </div>
+
+    <aside id="td-disabled-banner" class="info-box info-box-info hidden" role="status">
+        <strong>{{ _('Traffic accounting is off.') }}</strong>
+        <p>{{ _('Enable network-wide or per-device collection in Privacy settings. The change applies live; no restart is needed.') }}</p>
+    </aside>
+
+    <aside id="td-aggregate-note" class="info-box info-box-info hidden" role="status">
+        <p>{{ _('Showing network-wide totals. Per-device tracking is off, so destinations are not attributed to individual devices.') }}</p>
+    </aside>
+
+    <aside id="td-acct-warning" class="info-box info-box-warning hidden" role="alert">
+        <strong>{{ _('No byte volume is being recorded.') }}</strong>
+        <p>{{ _('Connections are seen but their byte counters are zero — the kernel nf_conntrack_acct accounting is off. Enable CONNTRACK_ACCT in system.conf.') }}</p>
+    </aside>
+
+    <div class="card card-glass td-controls">
+        <div class="td-control-group">
+            <label for="td-device" class="td-control-label">{{ _('Whose traffic') }}</label>
+            <select id="td-device" class="filter-input" aria-label="{{ _('Select whose traffic to show') }}">
+                <option value="">{{ _('All devices') }}</option>
+                <option value="__router__">{{ _('This router (its own traffic)') }}</option>
+            </select>
+        </div>
+
+        <div class="td-control-group">
+            <span class="td-control-label" id="td-period-label">{{ _('Period') }}</span>
+            <div class="td-segmented" id="td-period-group" role="group" aria-labelledby="td-period-label">
+                <button class="td-seg-btn" data-hours="1" aria-pressed="false">{{ _('1 h') }}</button>
+                <button class="td-seg-btn" data-hours="6" aria-pressed="false">{{ _('6 h') }}</button>
+                <button class="td-seg-btn active" data-hours="24" aria-pressed="true">{{ _('24 h') }}</button>
+                <button class="td-seg-btn" data-hours="72" aria-pressed="false">{{ _('3 days') }}</button>
+            </div>
+        </div>
+
+        <div class="td-control-group">
+            <span class="td-control-label" id="td-types-label">{{ _('Traffic type') }}</span>
+            <div class="td-segmented" role="group" aria-labelledby="td-types-label">
+                <button class="td-seg-btn active" data-type="internet" aria-pressed="true"
+                        title="{{ _('Public addresses outside your network') }}">{{ _('Internet') }}</button>
+                <button class="td-seg-btn" data-type="local" aria-pressed="false"
+                        title="{{ _('Other devices in your network') }}">{{ _('Local network') }}</button>
+                <button class="td-seg-btn" data-type="router" aria-pressed="false"
+                        title="{{ _('The router itself: DNS, this panel') }}">{{ _('To the router') }}</button>
+            </div>
+        </div>
+
+        <div class="td-control-group">
+            <span class="td-control-label" id="td-direction-label">{{ _('Direction') }}</span>
+            <div class="td-segmented" role="group" aria-labelledby="td-direction-label">
+                <button class="td-seg-btn active" data-direction="both" aria-pressed="true">{{ _('Both') }}</button>
+                <button class="td-seg-btn" data-direction="upload" aria-pressed="false">{{ _('Upload') }}</button>
+                <button class="td-seg-btn" data-direction="download" aria-pressed="false">{{ _('Download') }}</button>
+            </div>
+        </div>
+
+
+    </div>
+
+    <details class="td-collection-settings admin-disclosure">
+        <summary>{{ _('Collection settings') }}</summary>
+        <div class="td-collection-content">
+        <div class="td-control-group">
+            <span class="td-control-label" id="td-mode-label">{{ _('Collection') }}</span>
+            <output id="td-mode" aria-labelledby="td-mode-label"
+                    data-current="{{ traffic_acct_mode | default('aggregate') }}"
+                    data-label-off="{{ _('Off') }}"
+                    data-label-aggregate="{{ _('Network-wide') }}"
+                    data-label-per-device="{{ _('Per-device') }}" aria-live="polite"></output>
+        </div>
+
+            <p class="description">{{ _('View filters only change this report. Collection is managed in Privacy settings.') }}</p>
+            <a class="btn btn-secondary" href="/admin/settings#settings-section-privacy">{{ _('Change in Privacy settings') }}</a>
+        </div>
+    </details>
+
+    <h2 class="td-section-title">{{ _('Selected period') }}</h2>
+    <div class="stats-grid td-stats" id="td-stats">
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="td-total-out">-</div>
+            <div class="stat-label">{{ _('Upload in period') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="td-total-in">-</div>
+            <div class="stat-label">{{ _('Download in period') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="td-unique-dests">-</div>
+            <div class="stat-label">{{ _('Destinations reached') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="td-total-conns">-</div>
+            <div class="stat-label">{{ _('New connections in period') }}</div>
+        </div>
+    </div>
+
+    <div class="td-breakdown" id="td-breakdown" aria-label="{{ _('Period volume by traffic type') }}"></div>
+
+    <div class="td-layout">
+        <div class="card card-glass td-chart-card"
+             data-label-upload="{{ _('Upload') }}"
+             data-label-download="{{ _('Download') }}"
+             style="margin-bottom: 0;">
+            <div class="td-chart-header">
+                <h2 id="td-chart-title"
+                    data-title-dest="{{ _('Top destinations · cumulative volume') }}"
+                    data-title-time="{{ _('Volume over time (in period)') }}">{{ _('Volume over time (in period)') }}</h2>
+                <div class="td-segmented" role="group" aria-label="{{ _('Chart view') }}">
+                    <button class="td-seg-btn" data-chart="dest" aria-pressed="false">{{ _('By destination') }}</button>
+                    <button class="td-seg-btn active" data-chart="time" aria-pressed="true">{{ _('Over time') }}</button>
+                </div>
+                <div class="td-legend" aria-hidden="true">
+                    <span class="td-legend-item"><span class="td-swatch td-swatch-out"></span>{{ _('Upload') }}</span>
+                    <span class="td-legend-item"><span class="td-swatch td-swatch-in"></span>{{ _('Download') }}</span>
+                </div>
+            </div>
+            <p id="td-chart-note" class="td-table-note"></p>
+            <div class="td-chart-wrap">
+                <canvas id="td-chart" role="img"
+                        aria-label="{{ _('Upload and download traffic volume') }}"></canvas>
+            </div>
+            <div id="td-chart-empty" class="td-empty hidden">{{ _('No traffic data yet for this selection.') }}</div>
+        </div>
+
+        <div class="card card-glass td-detail-card">
+            <div class="td-detail-header">
+                <h2 class="td-section-title">{{ _('Destination details') }}</h2>
+                <span class="td-basis-badge">{{ _('Since first seen') }}</span>
+            </div>
+            <p class="td-table-note">{{ _('Destinations reached in the selected period. Upload, download and connections per destination are totals since it was first seen, so they can exceed the period figures above.') }}</p>
+            <div class="td-table-tools">
+                <div class="td-control-group td-search-group">
+                    <label class="td-control-label" for="td-search">{{ _('Search loaded destinations') }}</label>
+                    <input id="td-search" class="filter-input" type="search" placeholder="{{ _('Domain, IP or country') }}">
+                </div>
+                <div class="td-control-group">
+                    <label class="td-control-label" for="td-sort">{{ _('Sort loaded destinations') }}</label>
+                    <select id="td-sort" class="filter-input">
+                        <option value="total">{{ _('Total volume') }}</option>
+                        <option value="bytes_out">{{ _('Upload') }}</option>
+                        <option value="bytes_in">{{ _('Download') }}</option>
+                        <option value="conn_count">{{ _('Connections') }}</option>
+                        <option value="last_seen">{{ _('Last seen') }}</option>
+                        <option value="destination">{{ _('Destination') }}</option>
+                    </select>
+                </div>
+            </div>
+            <p class="td-table-note">{{ _('The server returns up to 50 top destinations. Search and sorting apply to the loaded list.') }}</p>
+            <div class="td-table-wrap">
+                <table class="td-table" aria-label="{{ _('Destination detail') }}">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Destination') }}</th>
+                            <th scope="col">{{ _('Type') }}</th>
+                            <th scope="col">{{ _('Country') }}</th>
+                            <th scope="col" class="td-num">{{ _('Upload') }}</th>
+                            <th scope="col" class="td-num">{{ _('Download') }}</th>
+                            <th scope="col" class="td-num">{{ _('Connections') }}</th>
+                            <th scope="col">{{ _('Last seen') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="td-table-body">
+                        <tr>
+                            <td colspan="7">
+                                <div class="skeleton-card-content">
+                                    <div class="skeleton skeleton-text"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="td-pagination">
+                <span id="td-table-count" role="status"></span>
+                <div class="td-page-actions">
+                    <button type="button" class="td-page-btn" id="td-prev" disabled>{{ _('Previous') }}</button>
+                    <button type="button" class="td-page-btn" id="td-next" disabled>{{ _('Next') }}</button>
+                </div>
+            </div>
+            <div id="td-error" class="info-box info-box-danger hidden" role="alert" style="margin-top: 1rem;">
+                <strong>{{ _('Error loading data') }}</strong>
+                <p class="description" id="td-error-detail"></p>
+            </div>
+        </div>
+    </div>
+
+    {% if forensic_flow_enabled %}
+    <div class="card card-glass td-forensic-card" id="td-forensic-section"
+         data-retention-days="{{ forensic_retention_days }}">
+        <div class="td-forensic-header">
+            <h2>{{ _('Forensic flows (timestamped per-flow history)') }}</h2>
+            <p class="description">
+                {{ _('Per-flow destinations retained for %(d)d days, bucketed by hour. Use the time range below to inspect a window for leak patterns.') % {'d': forensic_retention_days} }}
+            </p>
+        </div>
+        <div class="td-forensic-controls">
+            <div class="td-control-group">
+                <label for="td-forensic-device" class="td-control-label">{{ _('Device MAC') }}</label>
+                <input type="text" id="td-forensic-device" class="filter-input"
+                       placeholder="aa:bb:cc:dd:ee:ff"
+                       aria-label="{{ _('Device MAC for forensic flow query') }}">
+            </div>
+            <div class="td-control-group">
+                <label for="td-forensic-since" class="td-control-label">{{ _('From') }}</label>
+                <input type="datetime-local" id="td-forensic-since" class="filter-input"
+                       aria-label="{{ _('Forensic window start') }}">
+            </div>
+            <div class="td-control-group">
+                <label for="td-forensic-until" class="td-control-label">{{ _('To') }}</label>
+                <input type="datetime-local" id="td-forensic-until" class="filter-input"
+                       aria-label="{{ _('Forensic window end') }}">
+            </div>
+            <button class="btn-refresh" id="td-forensic-run">
+                {{ _('Replay window') }}
+            </button>
+        </div>
+        <div class="td-control-group td-forensic-presets" role="group"
+             aria-label="{{ _('Quick time range') }}">
+            <span class="td-control-label">{{ _('Quick range') }}</span>
+            <div class="td-segmented">
+                <button class="td-seg-btn td-preset-btn" data-hours="24">{{ _('Last 24h') }}</button>
+                <button class="td-seg-btn td-preset-btn" data-hours="168">{{ _('Last 7 days') }}</button>
+                <button class="td-seg-btn td-preset-btn" data-hours="720">{{ _('Last 30 days') }}</button>
+            </div>
+        </div>
+        <div class="td-table-wrap">
+            <table class="td-table" aria-label="{{ _('Forensic flow detail') }}">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _('Hour bucket') }}</th>
+                        <th scope="col">{{ _('Destination') }}</th>
+                        <th scope="col">{{ _('Country') }}</th>
+                        <th scope="col" class="td-num">{{ _('Upload') }}</th>
+                        <th scope="col" class="td-num">{{ _('Download') }}</th>
+                        <th scope="col" class="td-num">{{ _('Connections') }}</th>
+                    </tr>
+                </thead>
+                <tbody id="td-forensic-table-body">
+                    <tr><td colspan="6" class="td-loading">{{ _('Set a window above and click Replay.') }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/auth.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/traffic-destinations.js?v={{ asset_version }}"></script>
+{% endblock %}

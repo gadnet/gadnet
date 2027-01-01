@@ -1,0 +1,41 @@
+(function(global){
+'use strict';
+  const copy={
+    'News sources': 'Źródła wiadomości', 'Close news settings': 'Zamknij menu źródeł',
+    'Enabled publishers': 'Widoczne serwisy', 'Choose news sources': 'Włączanie źródeł wiadomości',
+    'Disable all': 'Wyłącz wszystkie', 'Enable all': 'Włącz wszystkie',
+    'Lit icon: enabled. Dimmed icon: articles hidden.': 'Podświetlona ikona: włączone. Wygaszona: wiadomości ukryte.', 'enabled, click to disable': 'włączone, kliknij aby wyłączyć',
+    'disabled, click to enable': 'wyłączone, kliknij aby włączyć', 'Enabled': 'Włączone',
+    'Disabled': 'Wyłączone', 'Add or remove a custom source': 'Dodaj lub usuń własne źródło',
+    'Add source': 'Dodaj źródło', 'Add a custom source': 'Dodaj własne źródło',
+    'Close': 'Zamknij', 'Name (optional)': 'Nazwa (opcjonalnie)',
+    'Website or RSS feed URL': 'Adres strony lub kanału RSS', 'e.g. Vendor security blog': 'np. Blog producenta',
+    'Public HTTPS URL. If the website advertises RSS or Atom, the preview will try to find it. Preferences are stored in this browser only.': 'Publiczny adres HTTPS. Jeśli strona udostępnia RSS lub Atom, podgląd spróbuje znaleźć kanał. Wybór źródeł zapisuje się tylko w tej przeglądarce.', 'The browser could not save your source preferences.': 'Przeglądarka nie pozwoliła zapisać wyboru źródeł.',
+    'Enter a public HTTPS URL without login credentials.': 'Podaj publiczny adres HTTPS, bez danych logowania.', 'Remove': 'Usuń',
+    'Remove source ': 'Usuń źródło ', 'News is disabled. Enable any source icon.': 'Wiadomości wyłączone. Włącz dowolną ikonę źródła.',
+    'Loading articles from your selected sources…': 'Pobieranie wiadomości z wybranych źródeł…', 'No articles from the selected sources. Check the status below or add a source.': 'Brak wiadomości z wybranych źródeł. Sprawdź komunikat poniżej lub dodaj inne źródło.',
+    'All loaded articles have been removed from your list. Restore them from the menu.': 'Wszystkie wiadomości zostały usunięte z listy. Możesz je przywrócić w menu.', 'News': 'Wiadomości',
+    'Read': 'Przeczytane', 'Unread': 'Nieprzeczytane',
+    'External publisher': 'Źródło zewnętrzne', 'Date not provided': 'Data niepodana',
+    'Source preferences saved in this browser.': 'Wybór źródeł zachowany w tej przeglądarce.', 'Loading: ': 'Pobieranie: ',
+    'Enabled sources: ': 'Włączone źródła: ', ' · Fetched: ': ' · Odczyt: ',
+    ' · Saved locally.': ' · Wybór zapisany lokalnie.', 'Unable to load the feed.': 'Nie udało się pobrać kanału.',
+    'The source did not return a valid feed.': 'Źródło nie zwróciło poprawnego kanału.', 'The source did not respond within 30 seconds.': 'Źródło nie odpowiedziało w ciągu 30 sekund.',
+    'Unable to load this source. Check the URL or try again later.': 'Nie udało się odczytać źródła. Sprawdź adres lub spróbuj później.', 'No RSS feed was found on this website. Enter a direct RSS or Atom URL.': 'Nie znaleziono kanału RSS na tej stronie. Wklej bezpośredni adres RSS lub Atom.',
+    'This source is already on your list.': 'To źródło jest już na liście.', 'You can add up to eight custom sources. Remove one to add another.': 'Możesz dodać do ośmiu własnych źródeł. Usuń jedno, aby dodać kolejne.',
+    'Previous article': 'Poprzednia wiadomość', 'Next article': 'Następna wiadomość',
+    'Choose an article': 'Wybór wiadomości', 'Security around the world': 'Ze świata bezpieczeństwa',
+    'New option': 'Nowa propozycja', 'A short headline, publisher and date. Click to read the original article.': 'Krótki nagłówek + źródło i data. Kliknięcie prowadzi do oryginalnego komunikatu.',
+    'Your network safety': 'Bezpieczeństwo Twojej sieci', 'All good': 'Wszystko w porządku',
+    'No issues detected in the latest check.': 'Nie wykryto problemów w ostatniej kontroli.', 'Mark as read': 'Oznacz jako przeczytane',
+    'Mark as unread': 'Oznacz jako nieprzeczytane', 'Remove article': 'Usuń wiadomość',
+    'Mark all as read': 'Oznacz wszystkie jako przeczytane', 'Remove all from the list': 'Usuń wszystkie z listy',
+    'Restore removed articles': 'Przywróć usunięte', 'Removal affects only your list in this browser.': 'Usuwanie dotyczy wyłącznie Twojej listy w tej przeglądarce.',
+    'Undo': 'Cofnij', 'Article removed from your list.': 'Wiadomość usunięta z listy.',
+    'Articles removed from your list.': 'Wiadomości usunięte z listy.', 'All loaded articles marked as read.': 'Wszystkie wiadomości oznaczono jako przeczytane.',
+    'Removed articles restored.': 'Przywrócono usunięte wiadomości.', 'Last change undone.': 'Cofnięto ostatnią zmianę.',
+    'News is temporarily unavailable.': 'Wiadomości są chwilowo niedostępne.', 'This browser could not save the change.': 'Nie udało się zapisać zmiany w tej przeglądarce.',
+    'Last successful copy — this source could not be refreshed.': 'Ostatni zapis — odświeżenie źródła nie powiodło się.', 'Unable to load this source. Check its RSS URL.': 'Nie można pobrać tego źródła. Sprawdź adres RSS.'
+  };
+  global.GadnetSecurityNewsCopy={create(english){return text=>english?text:(copy[text]||text);}};
+})(window);

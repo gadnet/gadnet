@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{ config.domain | default('GADNET') | e }} - {{ _('Zero Trust Router - Initial Setup') }}">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ (_('%(domain)s Setup') % {'domain': config.domain | default('GADNET')}) | e }}</title>
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    {% if portal_css %}
+    <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>{{ portal_css | safe }}</style>
+    {% else %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+    <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+        body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 16px; background: #0f172a; color: #fafafa; line-height: 1.5; }
+        .portal-container { max-width: 480px; margin: 0 auto; }
+    </style>
+    {% endif %}
+
+    <link rel="preload" href="/static/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/static/fonts/JetBrainsMono-Medium.woff2" as="font" type="font/woff2" crossorigin>
+
+</head>
+<body class="portal-body{% if not is_sandbox %} portal-body--compact{% endif %}">
+    {% if is_sandbox %}
+    {% include 'partials/sandbox_card.html' with context %}
+    {% else %}
+    <a href="#main-content" class="portal-skip-link">{{ _('Skip to main content') }}</a>
+
+    {% set portal_compact = true %}
+    {% set portal_title = _('Router configuration') %}
+    {% set portal_subtitle = _('First initialization') %}
+
+    <input type="hidden" id="setup-id-field" value="{{ setup_id | e }}" />
+    <input type="hidden" id="setup-ip-field" value="{{ setup_ip | e }}" />
+    <input type="hidden" id="setup-domain-field" value="{{ setup_domain | e }}" />
+    <input type="hidden" id="https-port-field" value="{{ https_port | e }}" />
+    <input type="hidden" id="setup-alt-domain-field" value="{{ setup_alt_domain | default('') | e }}" />
+    <input type="hidden" id="csrf-token-field" value="{{ csrf_token | e }}" />
+    <input type="hidden" id="ip-already-validated" value="{{ 'true' if ip_already_validated else 'false' }}" />
+    <input type="hidden" id="ca-already-downloaded" value="{{ 'true' if ca_already_downloaded else 'false' }}" />
+
+    <main id="main-content" class="portal-container" aria-label="{{ _('Router Setup Panel') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+        {% if not is_direct_router_access %}
+        <div id="portal-reentry-hint" class="portal-info-box portal-info-box--info mb-4">
+            <h3>{{ _('If this page closes — or you opened it from a Windows network login popup') }}</h3>
+            <p>{{ _('The Windows network login popup cannot finish setup because it does not trust custom certificates. Open the setup in a regular browser instead:') }}</p>
+            <ol>
+                <li>{{ _('<strong>Close the popup window</strong> if one is open.') | safe }}</li>
+                <li>{{ _('Open <strong>Edge</strong>, <strong>Chrome</strong>, or any browser.') | safe }}</li>
+                <li>{{ _('Navigate to:') }}</li>
+            </ol>
+            <div style="display: flex; flex-direction: column; gap: 8px; align-items: center; width: 100%;">
+                <code id="portal-reentry-url" class="portal-reentry-code" style="word-break: break-all; text-align: center; width: 100%; box-sizing: border-box;">http://{{ setup_ip | e }}/captive-portal/portal</code>
+                <button type="button"
+                        id="copy-reentry-url-btn"
+                        class="portal-btn portal-btn--secondary portal-btn--small portal-copy-btn"
+                        aria-label="{{ _('Copy router URL to clipboard') }}"
+                        data-copy-target="portal-reentry-url"
+                        data-copy-default-label="{{ _('Copy URL') }}">
+                    <img src="/static/images/icons/24/copy.png" alt="" class="icon-png" width="14" height="14">
+                    <span class="portal-copy-btn-label">{{ _('Copy URL') }}</span>
+                </button>
+            </div>
+        </div>
+        {% endif %}
+
+        <div id="http-warning-box" class="portal-info-box portal-info-box--warning portal-info-box--compact mb-4">
+            <strong>{{ _('Unencrypted Connection') }}</strong>
+            <p>{{ _('Install the router certificate to continue with a secure HTTPS connection.') }}</p>
+        </div>
+
+        {% set current_step = 1 if not ip_already_validated else 3 %}
+        {% set steps = [_('Certificate'), _('PIN'), _('Continue')] %}
+        {% set numbered = false %}
+        {% set stepper_label = _('Network access progress') %}
+        {% include 'partials/setup_stepper.html' with context %}
+
+        <section class="portal-step active" id="step-1" aria-labelledby="step-1-title">
+            <div class="portal-step-header">
+                <span class="portal-step-number"><span>1</span></span>
+                <div class="portal-step-title-group">
+                    <h2 id="step-1-title" class="portal-step-title">{{ _('Download CA Certificate') }}</h2>
+                    <p class="portal-step-description">{{ _("Install the router's security certificate (root CA) so your device trusts this router.") }}</p>
+                </div>
+            </div>
+            <div class="portal-step-content">
+                <details id="ca-download-warning" class="portal-browser-help portal-disclosure">
+                    <summary>{{ _('Your browser may warn about the download') }}</summary>
+                    <p>{{ _('This is expected - CA certificates downloaded over HTTP always trigger this warning. Click <strong>Keep</strong> (Chrome/Edge) or <strong>OK</strong> (Firefox) to proceed.') | safe }}</p>
+                </details>
+
+                {% set download_style = 'simple' %}
+                {% set show_secondary_options = false %}
+                {% set show_ios_profile = false %}
+                {% include 'partials/ca_download_section.html' with context %}
+
+                <div id="ios-download-container" class="portal-ios-download mt-2 hidden">
+                    <a href="/ca.mobileconfig" class="portal-btn portal-btn--full" download="gadnet-root-ca.mobileconfig" id="download-ios-btn">
+                        {{ _('Download iOS Profile') }}
+                    </a>
+                    <p class="portal-text-muted portal-file-info">{{ _('Recommended for iPhone/iPad') }}</p>
+                </div>
+
+                <button type="button"
+                        id="continue-to-step-2-btn"
+                        class="portal-btn portal-btn--full mt-3 hidden">
+                    {{ _('I installed the certificate - Continue') }}
+                </button>
+
+                <div class="portal-collapsible mt-4">
+                    <button type="button"
+                            class="portal-collapsible-toggle"
+                            aria-expanded="false"
+                            aria-controls="platform-help-content"
+                            data-toggle="collapse">
+                        <span>{{ _('Need installation help?') }}</span>
+                        <span class="toggle-icon" aria-hidden="true">+</span>
+                    </button>
+                    <div id="platform-help-content" class="portal-collapsible-content">
+                        {% set tab_prefix = 'platform' %}
+                        {% set show_linux = true %}
+                        {% include 'partials/platform_tabs.html' with context %}
+
+                        {% set instruction_style = 'compact' %}
+                        {% set tab_prefix = 'platform' %}
+                        {% set show_linux = true %}
+                        {% include 'partials/platform_instructions.html' with context %}
+                    </div>
+                </div>
+
+                <div class="portal-collapsible">
+                    <button type="button"
+                            class="portal-collapsible-toggle"
+                            aria-expanded="false"
+                            aria-controls="download-formats-content"
+                            data-toggle="collapse">
+                        <span>{{ _('Other download formats (CRT, PEM, DER)') }}</span>
+                        <span class="toggle-icon" aria-hidden="true">+</span>
+                    </button>
+                    <div id="download-formats-content" class="portal-collapsible-content">
+                        <div class="portal-btn-group mt-2">
+                            <a href="/ca.mobileconfig" class="portal-btn portal-btn--secondary portal-btn--small" download="gadnet-root-ca.mobileconfig" title="{{ _('iOS / iPadOS (recommended)') }}">{{ _('iOS Profile') }}</a>
+                            <a href="/ca.crt" class="portal-btn portal-btn--secondary portal-btn--small" download="gadnet-root-ca.crt" title="{{ _('Windows (native)') }}">CRT</a>
+                            <a href="/ca.pem" class="portal-btn portal-btn--secondary portal-btn--small" download="gadnet-root-ca.pem" title="{{ _('macOS / Linux') }}">PEM</a>
+                            <a href="/ca.der" class="portal-btn portal-btn--secondary portal-btn--small" download="gadnet-root-ca.der" title="Android">DER</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="ca-platform-reminder" class="portal-reminder" role="alert" aria-live="polite">
+                </div>
+            </div>
+        </section>
+
+        <section class="portal-step portal-phone-setup hidden" id="phone-setup-section" aria-labelledby="phone-setup-title" data-qr-library="/static/js/qrcode.min.js?v={{ asset_version | e }}">
+            <div class="portal-step-header">
+                <span class="portal-step-number portal-step-number--phone" aria-hidden="true"><img class="icon-png" src="/static/images/icons/24/smartphone.png" alt="" width="24" height="24"></span>
+                <div class="portal-step-title-group">
+                    <h2 id="phone-setup-title" class="portal-step-title">{{ _('Setup on Phone') }}</h2>
+                    <p class="portal-step-description">{{ _('Scan QR codes to configure your phone step by step') }}</p>
+                </div>
+            </div>
+            <div class="portal-step-content">
+                <div class="qr-tabs" role="tablist" aria-label="{{ _('QR code steps') }}">
+                    <button type="button" class="qr-tab active" data-qr-tab="wifi" role="tab" aria-selected="true" aria-controls="qr-wifi">
+                        {{ _('1. WiFi') }}
+                    </button>
+                    <button type="button" class="qr-tab" data-qr-tab="ca" role="tab" aria-selected="false" aria-controls="qr-ca">
+                        {{ _('2. Certificate') }}
+                    </button>
+                    <button type="button" class="qr-tab" data-qr-tab="setup" role="tab" aria-selected="false" aria-controls="qr-setup">
+                        {{ _('3. Setup') }}
+                    </button>
+                </div>
+
+                <div class="qr-content active" id="qr-wifi" role="tabpanel" aria-labelledby="qr-wifi-label">
+                    <p class="qr-instruction" id="qr-wifi-label">{{ _('Scan to connect phone to setup WiFi network') }}</p>
+                    <div class="qr-code-container" id="qr-wifi-code"></div>
+                    <button type="button" class="portal-btn portal-btn--secondary qr-next-btn" data-next="ca">
+                        {{ _('Next: Certificate') }}
+                    </button>
+                </div>
+
+                <div class="qr-content" id="qr-ca" role="tabpanel" aria-labelledby="qr-ca-label">
+                    <p class="qr-instruction" id="qr-ca-label">{{ _('Scan to download CA certificate on phone') }}</p>
+                    <div class="qr-code-container" id="qr-ca-code"></div>
+                    <button type="button" class="portal-btn portal-btn--secondary qr-next-btn" data-next="setup">
+                        {{ _('Next: Setup') }}
+                    </button>
+                </div>
+
+                <div class="qr-content" id="qr-setup" role="tabpanel" aria-labelledby="qr-setup-label">
+                    <p class="qr-instruction" id="qr-setup-label">{{ _('Scan to open setup portal on phone') }}</p>
+                    <div class="qr-code-container" id="qr-setup-code"></div>
+                    <p class="qr-done-msg">{{ _('Continue the setup process on your phone') }}</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="portal-step" id="step-2" aria-labelledby="step-2-title">
+            <div class="portal-step-header">
+                <span class="portal-step-number"><span>2</span></span>
+                <div class="portal-step-title-group">
+                    <h2 id="step-2-title" class="portal-step-title">{{ _('Enter PIN') }}</h2>
+                    <p class="portal-step-description">
+                        {% if ip_already_validated %}
+                        {{ _('PIN already verified - you can proceed.') }}
+                        {% else %}
+                        {{ _("Enter the 6-digit PIN shown on the router's screen or label.") }}
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            <div class="portal-step-content">
+                {% if ip_already_validated %}
+                <div class="portal-message portal-message--success show" role="status">
+                    {{ _('PIN already verified - you can proceed to setup') }}
+                </div>
+                {% endif %}
+
+                <form id="pin-form" method="post" action="/captive-portal/validate-pin-form"{% if ip_already_validated %} class="hidden"{% endif %}>
+                    <input type="hidden" name="setup_id" value="{{ setup_id | e }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token | e }}">
+                    <div class="pin-input-container">
+                        <input type="text"
+                               id="pin-input"
+                               name="pin"
+                               class="pin-hidden-input"
+                               maxlength="6"
+                               inputmode="numeric"
+                               pattern="[0-9]*"
+                               autocomplete="off"
+                               required
+                               aria-label="{{ _('6-digit PIN') }}"
+                               aria-describedby="pin-help">
+
+                        <div class="pin-boxes" id="pin-boxes">
+                            <div class="pin-box" data-index="0"></div>
+                            <div class="pin-box" data-index="1"></div>
+                            <div class="pin-box" data-index="2"></div>
+                            <div class="pin-box" data-index="3"></div>
+                            <div class="pin-box" data-index="4"></div>
+                            <div class="pin-box" data-index="5"></div>
+                        </div>
+                        <span id="pin-help" class="sr-only">{{ _("Enter the 6-digit PIN shown on the router's screen or label.") }}</span>
+                    </div>
+
+                    <div class="portal-timer portal-pin-timer" id="pin-timer" aria-live="polite">
+                        <div class="pin-progress-bar">
+                            <div class="pin-progress-fill" id="progress-bar"></div>
+                        </div>
+                        <span id="countdown">{{ _('Loading...') }}</span>
+                    </div>
+
+                    <button type="submit" class="portal-btn portal-btn--full" id="verify-btn">{{ _('Verify') }}</button>
+                </form>
+
+                <div class="portal-message portal-message--error" id="error-message" role="alert"></div>
+                <div class="portal-message portal-message--success" id="success-message" role="status"></div>
+            </div>
+        </section>
+
+        <section class="portal-step" id="step-3" aria-labelledby="step-3-title">
+            <div class="portal-step-header">
+                <span class="portal-step-number"><span>3</span></span>
+                <div class="portal-step-title-group">
+                    <h2 id="step-3-title" class="portal-step-title">{{ _('Continue to Secure Setup') }}</h2>
+                    <p class="portal-step-description">
+                        {% if ip_already_validated %}
+                        {{ _('Ready! Click below to proceed.') }}
+                        {% else %}
+                        {{ _('Complete steps 1 and 2 first.') }}
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            <div class="portal-step-content portal-step-content--centered">
+                <div class="portal-setup-url-box">
+                    <p class="portal-setup-url-label">{{ _('You will be redirected to:') }}</p>
+                    <code class="portal-setup-url" id="setup-url-display">https://{{ setup_domain | default('setup.gadnet.lan') | e }}:{{ https_port | default('8443') | e }}/</code>
+                    <button type="button"
+                            id="copy-setup-url-btn"
+                            class="portal-btn portal-btn--secondary portal-btn--small"
+                            aria-label="{{ _('Copy setup URL to clipboard') }}">
+                        {{ _('Copy URL') }}
+                    </button>
+                </div>
+
+                <a href="#"
+                   id="continue-btn"
+                   class="portal-btn portal-btn--continue portal-btn--continue-xl {% if not ip_already_validated %}disabled{% endif %}"
+                   {% if not ip_already_validated %}aria-disabled="true" tabindex="-1"{% endif %}
+                   role="link"
+                   {% if ip_already_validated %}data-pin-validated="true"{% endif %}
+                   aria-describedby="continue-help">
+                    {{ _('Continue to Setup') }}
+                </a>
+                <p id="continue-help" class="portal-step-help">
+                    {% if not ip_already_validated %}
+                    {{ _('Complete certificate installation and PIN verification to unlock.') }}
+                    {% endif %}
+                </p>
+
+                <div id="continue-fallback" class="portal-info-box portal-info-box--warning hidden mt-3" role="alert" aria-live="polite">
+                    <strong>{{ _("Browser refused the secure connection") }}</strong>
+                    <p>{{ _("It looks like the CA certificate is not trusted yet. Re-install the certificate in Step 1 above, then come back and click Continue to Setup again.") }}</p>
+                    <ul class="portal-list-tight">
+                        <li>{{ _("Make sure you opened the certificate file and confirmed the trust prompt.") }}</li>
+                        <li>{{ _("On iOS / iPadOS, also enable full trust in Settings > General > About > Certificate Trust Settings.") }}</li>
+                        <li>{{ _("If the problem persists, restart your browser and retry.") }}</li>
+                    </ul>
+                    <a id="continue-fallback-link" href="#" rel="noopener" class="portal-btn portal-btn--primary mt-2">{{ _("Continue to setup anyway") }}</a>
+                </div>
+
+                <div id="continue-fallback-dns" class="portal-info-box portal-info-box--warning hidden mt-3" role="alert" aria-live="polite">
+                    <strong>{{ _("This device cannot look up the router's name") }}</strong>
+                    <p>{{ _("Names ending in .local are looked up over multicast DNS, which some phones never send to the router. The address below avoids that suffix and opens exactly the same page.") }}</p>
+                    <code class="portal-setup-url" id="continue-fallback-dns-url"></code>
+                    <a id="continue-fallback-dns-link" href="#" rel="noopener" class="portal-btn portal-btn--primary mt-2">{{ _("Continue using this address") }}</a>
+                </div>
+            </div>
+        </section>
+
+        <div class="portal-cancel-section">
+            <button type="button"
+                    class="portal-btn portal-btn--secondary portal-btn--cancel"
+                    id="cancel-setup-btn">
+                {{ _('Cancel Setup') }}
+            </button>
+        </div>
+
+        <div class="portal-security-note">
+            <img src="/static/images/icons/16/info.png" alt="" class="icon-png" width="14" height="14">
+            {{ _("This page isn't encrypted yet. Installing the router's security certificate enables secure (HTTPS) pages.") }}
+        </div>
+
+        {% include 'partials/portal_footer.html' with context %}
+    </main>
+
+    {% include 'partials/i18n_inline_catalog.html' %}
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared/i18n-lite.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/security-utils.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/redirect-validator.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/dom-builder.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/portal-utils.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared/icons-and-reminders.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared/ui-busy.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared/portal-copy.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/http-captive-portal.js?v={{ asset_version }}"></script>
+
+    <noscript>
+        <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+            .portal-tabs { display: none !important; }
+            .portal-tab-content { display: block !important; margin-bottom: 15px; }
+            #pin-timer { display: none !important; }
+            .pin-boxes { display: none !important; }
+            .pin-hidden-input { position: static !important; opacity: 1 !important; pointer-events: auto !important; }
+        </style>
+    </noscript>
+    {% endif %}
+</body>
+</html>

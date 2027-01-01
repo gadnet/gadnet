@@ -1,0 +1,15 @@
+{
+  "kind": "feature",
+  "summary": "Fixes found right after 0.1.38: the setup certificate is no longer reported as a problem, virtual devices no longer appear as network ports, and a failed package update says what went wrong.",
+  "summary_pl": "Poprawki znalezione zaraz po 0.1.38: certyfikat konfiguracji nie jest już zgłaszany jako problem, urządzenia wirtualne nie pokazują się jako porty sieciowe, a nieudana aktualizacja pakietów mówi, co poszło nie tak.",
+  "fix": [
+    "The temporary setup certificate (setup.gadnet) is no longer reported as expiring",
+    "Revoked certificates are no longer reported as expiring",
+    "ifb0, ifb1 and ifb-lan (internal traffic-shaping devices) no longer appear on the Network ports page",
+    "A failed system package update names the result and the reason, and its link opens the System packages section",
+    "Making a port the internet port asks in a panel window instead of a plain browser box",
+    "The Set up a new Wi-Fi network button fits on one line on a phone"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

@@ -1,0 +1,13 @@
+add chain inet gadnet ZONE_TRUSTED
+add chain inet gadnet ZONE_IOT
+add rule inet gadnet GADNET_ZONE_DISPATCH iifname "br-trusted" counter packets 120 bytes 98000 jump ZONE_TRUSTED
+add rule inet gadnet GADNET_ZONE_DISPATCH iifname "br-iot" counter packets 7 bytes 840 jump ZONE_IOT
+add rule inet gadnet ZONE_TRUSTED oifname "eth0" counter packets 100 bytes 90000 accept comment "ZONE_ALLOW_trusted:wan"
+add rule inet gadnet ZONE_IOT ip daddr 192.168.10.0/24 counter packets 3 bytes 180 drop comment "ZONE_BLOCK_iot:trusted"
+add rule inet gadnet GADNET_ZONE_MASQ oifname "eth0" counter packets 55 bytes 4400 masquerade comment "ZONE_MASQ"
+add rule inet gadnet GADNET_BASE_FORWARD ct state established,related counter packets 5000 bytes 6000000 accept
+add rule inet gadnet GADNET_BASE_FORWARD counter packets 9 bytes 540 jump LOG_FORWARD_DROP
+add rule inet gadnet LOG_FORWARD_DROP limit rate 5/minute log prefix "FORWARD_DROP: "
+add rule inet gadnet LOG_FORWARD_DROP counter packets 9 bytes 540 drop
+add rule inet gadnet GADNET_BASE_INPUT iifname "lo" counter packets 800 bytes 64000 accept
+add rule inet gadnet GADNET_DNS_DNAT iifname "br-lan" udp dport 53 counter packets 40 bytes 2800 dnat ip to 192.168.8.1:5335

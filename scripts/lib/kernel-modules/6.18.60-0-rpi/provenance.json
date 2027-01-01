@@ -1,0 +1,19 @@
+{
+  "module": "act_vlan.ko",
+  "license": "GPL-2.0-only",
+  "kernel_abi": "6.18.60-0-rpi",
+  "module_sha256": "50674faccab9987d07e61973df993f90e1b6173213bb208ce06ea26f3b0033d8",
+  "headers": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/linux-rpi-dev-6.18.60-r0.apk",
+    "sha256": "cdc58f7ceea9d82863b78f8e869534a61d69a85e0a2a4ea3f83550e9e5d7dfbb",
+    "signature_verified_by": "apk verify using router Alpine trust store"
+  },
+  "source_recipe": "https://raw.githubusercontent.com/alpinelinux/aports/7d53491901c7367bcf7d73caf77f72825ef4c70c/main/linux-rpi/APKBUILD",
+  "compiler": "Debian GCC 14.2.0-19, aarch64",
+  "verification": {
+    "kernel_modversions": true,
+    "isolated_packet_cases": 12,
+    "idempotent": true,
+    "legacy_qos_migration": true
+  }
+}

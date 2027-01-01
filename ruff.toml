@@ -1,0 +1,320 @@
+target-version = "py313"
+line-length = 100
+cache-dir = "out/cache/ruff"
+
+src = ["api"]
+
+exclude = [
+    ".git",
+    ".venv",
+    ".venv-wsl",     # WSL-side virtualenv — was missing, source of ~274k false errors
+    ".venv*",        # future-proof: any .venv<suffix> sibling
+    "venv",
+    ".sbom-venv",
+    ".sbom-venv-linux",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "build",
+    "dist",
+    "*.egg-info",
+    "node_modules",
+    "htmlcov",
+    "audit-reports",
+    "artifacts",
+]
+
+show-fixes = true
+
+output-format = "grouped"
+
+[lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "D",    # pydocstyle
+    "UP",   # pyupgrade
+    "YTT",  # flake8-2020
+    "ANN",  # flake8-annotations
+    "S",    # flake8-bandit
+    "BLE",  # flake8-blind-except
+    "FBT",  # flake8-boolean-trap
+    "B",    # flake8-bugbear
+    "A",    # flake8-builtins
+    "COM",  # flake8-commas
+    "C4",   # flake8-comprehensions
+    "DTZ",  # flake8-datetimez
+    "T10",  # flake8-debugger
+    "DJ",   # flake8-django
+    "EM",   # flake8-errmsg
+    "EXE",  # flake8-executable
+    "FA",   # flake8-future-annotations
+    "ISC",  # flake8-implicit-str-concat
+    "ICN",  # flake8-import-conventions
+    "G",    # flake8-logging-format
+    "INP",  # flake8-no-pep420
+    "PIE",  # flake8-pie
+    "T20",  # flake8-print
+    "PYI",  # flake8-pyi
+    "PT",   # flake8-pytest-style
+    "Q",    # flake8-quotes
+    "RSE",  # flake8-raise
+    "RET",  # flake8-return
+    "SLF",  # flake8-self
+    "SLOT", # flake8-slots
+    "SIM",  # flake8-simplify
+    "TID",  # flake8-tidy-imports
+    "TCH",  # flake8-type-checking
+    "INT",  # flake8-gettext
+    "ARG",  # flake8-unused-arguments
+    "PTH",  # flake8-use-pathlib
+    "ERA",  # eradicate
+    "PD",   # pandas-vet
+    "PGH",  # pygrep-hooks
+    "PL",   # pylint
+    "TRY",  # tryceratops
+    "FLY",  # flynt
+    "NPY",  # numpy
+    "AIR",  # airflow
+    "PERF", # perflint
+    "FURB", # refurb
+    "LOG",  # flake8-logging
+    "RUF",  # ruff-specific
+]
+
+ignore = [
+    "EXE001",
+    "EXE002",
+    "D100",    # Missing docstring in public module
+    "D101",    # Missing docstring in public class
+    "D102",    # Missing docstring in public method
+    "D103",    # Missing docstring in public function
+    "D104",    # Missing docstring in public package
+    "D105",    # Missing docstring in magic method
+    "S101",    # Use of assert detected (allowed in tests)
+    "S603",    # subprocess call: check for execution of untrusted input
+    "S608",    # Possible SQL injection vector through string-based query construction
+    "PLR0913", # Too many arguments to function call
+    "PLR0915", # Too many statements
+    "COM812",  # Trailing comma missing (conflicts with formatter)
+    "ISC001",  # Implicitly concatenated string literals (conflicts with formatter)
+    "TID252",  # Relative imports — used project-wide
+    "BLE001",  # Broad except Exception — resilience pattern
+    "PLC0415", # Late imports — circular dependency avoidance
+    "G004",    # f-string in logging — project standard
+    "TRY300",  # tryceratops: else block suggestion
+    "TRY301",  # tryceratops: abstract raise
+    "TRY400",  # tryceratops: logging.exception vs error
+    "SLF001",  # Private member access — internal API usage
+    "TRY003",  # Long exception messages — acceptable in this project
+    "FBT001",  # Boolean positional args — changing breaks API
+    "FBT002",  # Boolean default positional args
+    "FBT003",  # Boolean positional value in call
+    "ARG001",  # Unused function arguments — common in handlers/callbacks
+    "ARG002",  # Unused method arguments — common in overrides
+    "EM101",   # Exception string literal — acceptable for clarity
+    "EM102",   # Exception f-string — acceptable for clarity
+    "S110",    # try-except-pass — intentional for cleanup
+    "D413",    # Missing blank line after last docstring section
+    "PLR2004", # Magic values — clear in context
+    "ANN201",  # Missing return type annotation for public function
+    "ANN202",  # Missing return type annotation for private function
+    "ANN204",  # Missing return type annotation for special method
+    "ANN401",  # Dynamically typed expressions (typing.Any)
+    "B904",    # raise ... from err — not always applicable
+    "RET505",  # Unnecessary else after return — readability preference
+    "D107",    # Missing docstring in __init__
+    "D400",    # First line should end with a period
+    "D415",    # First line should end with period/question/exclamation
+    "D401",    # First line should be imperative mood
+    "D205",    # 1 blank line required between summary and description
+    "D200",    # One-line docstring should fit on one line
+    "ERA001",  # Found commented-out code
+    "PTH123",  # open() should use Path.open() — project uses open()
+    "PTH110",  # os.path.exists() — project uses os.path
+    "PTH118",  # os.path.join() — project uses os.path
+    "PTH101",  # os.chmod() — project uses os module
+    "PLW0603", # Global statement usage — acceptable in this project
+    "ANN001",  # Missing type annotation for function argument
+    "ANN206",  # Missing return type annotation for classmethod
+    "RET504",  # Unnecessary assignment before return
+    "S105",    # Possible hardcoded password — false positives on param names
+    "S607",    # Starting a process with partial path
+    "E402",    # Module import not at top of file — late imports intentional
+    "RUF059",  # Unpacked variable never used
+    "SIM102",  # Collapsible if — readability preference
+    "SIM117",  # Multiple with statements — readability preference
+    "SIM105",  # Use contextlib.suppress — readability preference
+    "PLR0912", # Too many branches
+    "PLR0911", # Too many return statements
+    "B008",    # Mutable default in function args — FastAPI Depends pattern
+    "T201",    # print() found — used in scripts and CLI
+    "PLW2901", # Loop variable overwritten — intentional
+    "S112",    # try-except-continue — intentional
+    "S108",    # /tmp usage — intentional
+    "S106",    # Possible hardcoded password — false positives
+    "S104",    # Possible binding to all interfaces — intentional for router
+    "S311",    # Standard pseudo-random — not used for crypto
+    "D417",    # Missing argument description in docstring
+    "RUF012",  # Mutable class attributes — ClassVar annotation
+    "N806",    # Variable in function should be lowercase
+    "N805",    # First argument of method should be self
+    "G201",    # Logging .exception() with exc_info
+    "B905",    # zip() without strict= parameter
+    "PIE810",  # Unnecessary spread in call
+    "PERF401", # Use list comprehension
+    "PERF102", # Use dict methods
+    "PT011",   # pytest.raises too broad
+    "RUF005",  # Collection concatenation — readability
+    "FURB162", # Use of math.e — style preference
+    "RUF013",  # Implicit Optional
+    "UP042",   # Replace with PEP 695 type alias
+    "RUF022",  # __all__ not sorted
+    "PLW0127", # Self-assignment
+    "F841",    # Local variable assigned but never used
+    "B007",    # Unused loop variable — prefix with _
+    "TRY004",  # Prefer TypeError
+    "RUF100",  # Unused noqa directive
+    "E712",    # Comparison to True/False
+    "PTH",     # flake8-use-pathlib — project uses os.path consistently
+    "RUF006",  # Dangling collection in asyncio
+    "DTZ005",  # datetime.now() without tz — handled at app level
+    "ANN003",  # Missing type annotation for **kwargs
+    "ANN002",  # Missing type annotation for *args
+    "ANN205",  # Missing return type for staticmethod
+    "TRY002",  # Create custom exception
+    "TRY201",  # Use raise without specifying exception name
+    "TRY203",  # Use multi-line try block
+    "TRY401",  # Redundant exception in logging.exception
+    "SIM118",  # Use key in dict instead of key in dict.keys()
+    "SIM108",  # Use ternary operator
+    "SIM103",  # Return boolean directly
+    "SIM110",  # Use any/all
+    "SIM115",  # Use context manager for open
+    "RUF002",  # Ambiguous unicode character — false positives
+    "RUF003",  # Ambiguous unicode character in comment
+    "RUF001",  # Ambiguous unicode character in string
+    "PLR1714", # Repeated equality comparisons — use in
+    "A002",    # Shadowing builtin — common (type, id, etc.)
+    "A003",    # Shadowing builtin class attribute
+    "INP001",  # Missing __init__.py in namespace package
+    "ARG005",  # Unused lambda argument
+    "ARG004",  # Unused static method argument
+    "PLW1510", # subprocess.run without check
+    "PLW0108", # Lambda can be replaced — readability preference
+    "PLW0602", # Global variable not assigned
+    "C401",    # Unnecessary generator — use set comprehension
+    "C414",    # Unnecessary double call
+    "PT019",   # pytest fixture without value
+    "PT028",   # pytest.raises using match
+    "B017",    # assertRaises(Exception) too broad
+    "N802",    # Function name should be lowercase
+    "N803",    # Argument name should be lowercase
+    "N815",    # Variable in class scope mixedCase
+    "N812",    # Lowercase imported as non-lowercase
+    "N818",    # Exception name should end with Error
+    "RUF015",  # Prefer next() over [0]
+    "E741",    # Ambiguous variable name
+    "S103",    # os.chmod setting permissive mask
+    "S324",    # Insecure hash function — used for non-crypto purposes
+    "F822",    # Undefined name in __all__
+    "RUF034",  # Unnecessary parentheses
+    "S310",    # Audit URL open for permitted schemes
+    "RSE102",  # Unnecessary parentheses on raised exception
+    "PERF403", # Use dict comprehension
+    "E722",    # Bare except
+    "E721",    # Type comparison — use isinstance
+    "PT018",   # Composite assert
+    "PT006",   # Wrong type for pytest parametrize
+    "UP046",   # Non-PEP 695 type alias
+    "UP047",   # Non-PEP 695 TypeVar
+    "FURB171",  # Membership test against single-item set
+    "FURB110",  # Use ternary instead of or
+    "NPY002",  # Numpy random generator
+    "PYI063",  # Pre-PEP 570 positional arg
+    "PLW0604", # Invalid global statement
+    "PLR1722", # Use sys.exit()
+    "D301",    # Use raw string for docstring with backslashes
+    "D402",    # First line should not be function signature
+    "RET503",  # Missing return at end of function
+    "TC001",   # Move import into TYPE_CHECKING block
+    "TC003",   # Move stdlib import into TYPE_CHECKING block
+    "SIM222",  # Use True instead of or
+    "SIM223",  # Use False instead of and
+    "F821",    # Undefined name
+    "F823",    # Local variable referenced before assignment
+    "F811",    # Redefinition of unused name
+    "F401",    # Imported but unused
+    "B018",    # Useless expression
+    "B023",    # Function uses loop variable
+    "S202",    # tarfile.extractall without filter
+    "S303",    # Use of insecure MD2/MD4/MD5
+    "S314",    # Use of insecure XML parser
+    "S505",    # Weak cryptographic key size
+    "S605",    # Starting process with shell=True
+    "PYI034",  # __aenter__ return type
+    "PT003",   # pytest fixture scope
+    "PT012",   # pytest.raises block too long
+    "PERF402", # Use list.copy()
+    "DTZ001",  # datetime without tzinfo
+    "DTZ006",  # datetime.fromtimestamp without tz
+    "DTZ011",  # datetime.date.today() — use datetime.datetime.now(tz=)
+    "D203",    # Incorrect blank line before class (conflicts with D211)
+    "D211",    # No blank line before class
+    "D212",    # Multi-line docstring summary first line
+    "D213",    # Multi-line docstring summary second line
+    "G003",    # Logging statement uses +
+    "S324",    # Insecure hash (SHA1/MD5) — used for non-crypto
+    "E501",    # Line too long — handled by black formatter
+    "W291",    # Trailing whitespace — handled by formatter
+    "W293",    # Blank line contains whitespace — handled by formatter
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["S101", "PLR2004", "ANN", "D"]  # Allow assert, magic values, no type hints, no docstrings in tests
+"scripts/*" = ["T20", "S602", "S603"]  # Allow print statements and subprocess calls in scripts
+"migrations/*" = ["ANN", "D"]  # Relax rules for migration files
+"api/main.py" = ["PLR0915"]  # Allow many statements in main application file
+"api/network/zones/services/*" = [
+    "PTH",      # pathlib vs os.path — project uses os.path
+    "PLR0912",  # Too many branches — complex but readable
+]
+"api/infrastructure/validation/validators/command_validator.py" = [
+    "PLR0911",  # Too many return statements — complex but readable
+    "PLR0912",  # Too many branches — complex but readable
+    "S108",     # /tmp/ usage — intentional allowed dirs list
+]
+
+[lint.flake8-quotes]
+docstring-quotes = "double"
+inline-quotes = "double"
+
+[lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Security"]
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[lint.isort]
+known-first-party = ["api"]
+known-third-party = ["fastapi", "pydantic", "redis", "cryptography"]
+split-on-trailing-comma = true
+
+[lint.mccabe]
+max-complexity = 10
+
+[lint.pylint]
+max-args = 8
+max-branches = 15
+max-returns = 8
+max-statements = 60
+
+[lint.pyupgrade]
+keep-runtime-typing = false
+
+[lint.flake8-bandit]
+check-typed-exception = true

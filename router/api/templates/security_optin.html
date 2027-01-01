@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{ _('Prepare your device for secure communication in the GADNET network') }}">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ _('Secure Your Device - GADNET Zero Trust') }}</title>
+
+    <link rel="manifest" href="/static/manifest.json">
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+
+    <link rel="preload" href="/static/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+
+    <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+        .step-badge {
+            width: 28px;
+            height: 28px;
+            flex: 0 0 28px;
+            border-radius: var(--portal-radius-sm, 8px);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--portal-btn-bg, #119DA4);
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .setup-step--accent {
+            border: 1px solid var(--portal-primary, #14B8C3);
+        }
+        .step-hint {
+            font-size: 0.8rem;
+            color: var(--portal-text-muted);
+            margin-top: 12px;
+            line-height: 1.5;
+        }
+        .ca-download-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .ca-dl-btn {
+            display: flex;
+            flex-direction: column;
+            height: auto;
+            padding: 12px;
+            gap: 2px;
+        }
+        .ca-dl-btn small {
+            font-size: 0.7rem;
+            opacity: 0.8;
+        }
+        .cert-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .cert-download-area {
+            margin-top: 16px;
+            padding: 12px;
+            background: var(--portal-info-bg, rgba(17, 157, 164, 0.1));
+            border-radius: 8px;
+            border: 1px dashed var(--portal-primary);
+        }
+        .device-empty {
+            padding: 20px;
+            text-align: center;
+            color: var(--portal-text-muted);
+            margin: 0;
+        }
+        .portal-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+            margin-top: 12px;
+        }
+        .portal-table th,
+        .portal-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--portal-border);
+        }
+        .portal-table th {
+            font-weight: 600;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--portal-text-muted);
+        }
+        .portal-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        @media (max-width: 480px) {
+            .ca-download-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="portal-body portal-body--compact">
+    <a href="#main-content" class="portal-skip-link">{{ _('Skip to main content') }}</a>
+
+    {% set portal_title = _('Device security') %}
+    {% set portal_subtitle = _('Secure your device') %}
+
+    <main id="main-content" class="portal-container" data-user-authenticated="{{ 'true' if user else 'false' }}" aria-label="{{ _('Secure Your Device') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+        <p class="portal-subtitle" style="text-align: center; margin-top: -4px;">
+            {{ _('Complete these steps to ensure secure and seamless access to the network.') }}
+        </p>
+
+        <section class="setup-step">
+            <div class="step-title">
+                <span class="step-badge" aria-hidden="true">1</span>
+                {{ _('Install Security Certificate') }}
+            </div>
+            <div class="step-content">
+                {{ _('Installing the GADNET Root CA certificate prevents "Connection not private" warnings and enables encrypted communication.') }}
+            </div>
+
+            <div class="ca-download-grid">
+                <a href="/ca.crt" class="portal-btn portal-btn--secondary ca-dl-btn">
+                    <span style="font-weight: 600;">{{ _('Standard (CRT)') }}</span>
+                    <small>{{ _('Windows, Android, Linux') }}</small>
+                </a>
+                <a href="/ca.mobileconfig" class="portal-btn portal-btn--secondary ca-dl-btn">
+                    <span style="font-weight: 600;">{{ _('Apple (iOS/macOS)') }}</span>
+                    <small>{{ _('iPhone, iPad, Mac') }}</small>
+                </a>
+            </div>
+            <p class="step-hint">
+                {{ _('After downloading, open the file and follow your system instructions to "Install" or "Trust" the certificate.') }}
+            </p>
+        </section>
+
+        <section class="setup-step">
+            <div class="step-title">
+                <span class="step-badge" aria-hidden="true">2</span>
+                {{ _('Enable System Notifications') }}
+            </div>
+            <div class="step-content">
+                {{ _('Receive immediate alerts when the system detects network threats or suspicious events requiring your attention.') }}
+            </div>
+        </section>
+
+        {% if user %}
+        <section class="setup-step setup-step--accent">
+            <div class="step-title">
+                <span class="step-badge" aria-hidden="true">3</span>
+                {{ _('Personal Device Certificate') }}
+            </div>
+            <div class="step-content">
+                {{ _('As a verified user, you can generate a personal identity certificate for this device to enable enhanced Zero Trust access (mTLS).') }}
+            </div>
+
+            <div id="personal-cert-container" class="cert-actions">
+                <button id="btn-generate-cert" class="portal-btn portal-btn--secondary">
+                    {{ _('Software Key (Windows/Android/Linux)') }}
+                </button>
+            </div>
+
+            <div id="cert-download-area" class="hidden cert-download-area">
+                <p style="font-size: 0.85rem; margin-bottom: 12px; font-weight: 500;">{{ _('Certificate generated successfully!') }}</p>
+                <a id="link-download-personal" href="#" class="portal-btn portal-btn--primary portal-btn--small" style="width: 100%;">
+                    {{ _('Download Now') }}
+                </a>
+            </div>
+        </section>
+        {% endif %}
+
+        {% if user %}
+        <section class="setup-step">
+            <div class="step-title">
+                {{ _('Assigned devices') }}
+            </div>
+            <div class="step-content" style="font-size: 0.85rem;">
+                {{ _('The devices below have active notifications for this account.') }}
+            </div>
+            {% if active_devices %}
+            <div style="overflow-x: auto;">
+                <table class="portal-table">
+                    <thead>
+                        <tr>
+                            <th>{{ _('Device') }}</th>
+                            <th>{{ _('Client IP') }}</th>
+                            <th>{{ _('Added') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for device in active_devices %}
+                        <tr>
+                            <td title="{{ device.user_agent }}">{{ device.browser_label or _('Unknown') }}</td>
+                            <td>{{ device.client_ip }}</td>
+                            <td>{{ device.created_at[:10] if device.created_at else '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="device-empty">{{ _('No assigned devices yet.') }}</p>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <div id="status-container" class="portal-status-container hidden" role="status" aria-live="polite">
+        </div>
+
+        <input type="hidden" id="csrf-token-field" value="{{ csrf_token | e }}">
+
+        <div id="permission-help" class="portal-info-box portal-info-box--warning hidden" role="alert" aria-live="polite">
+            <strong>{{ _('Your browser hid the permission prompt') }}</strong>
+            <p>{{ _('It did not open a dialog box - it put the request in the address bar instead.') }}</p>
+            <ol>
+                <li>{{ _('Click the notification icon at the right-hand end of the address bar.') }}</li>
+                <li>{{ _('Choose "Allow".') }}</li>
+            </ol>
+            <p>{{ _('Waiting for your answer - this page finishes on its own, you do not need to click Enable again.') }}</p>
+        </div>
+
+        <button id="btn-activate" class="portal-btn portal-btn--primary portal-btn--lg" style="width: 100%; margin-top: 8px;">
+            {{ _('Enable System Notifications') }}
+        </button>
+
+        {% include 'partials/portal_footer.html' with context %}
+    </main>
+
+    {% include 'partials/i18n_catalog.html' %}
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/i18n.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    {% if user %}
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/libs/forge.min.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/core/p12-export.js?v={{ asset_version }}"></script>
+    {% endif %}
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/security-optin.js?v={{ asset_version }}"></script>
+
+    <noscript>
+        <div class="portal-message portal-message--warning show">
+            <strong>{{ _('JavaScript Required') }}</strong><br>
+            {{ _('This application requires JavaScript to function properly. Enable JavaScript in your browser settings.') }}
+        </div>
+    </noscript>
+</body>
+</html>

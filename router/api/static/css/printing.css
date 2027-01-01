@@ -1,0 +1,131 @@
+
+.printing-page .mode-radio-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: var(--space-3, 12px);
+    margin-bottom: var(--space-4, 16px);
+}
+
+.printing-page .mode-radio-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 8px);
+    padding: var(--space-4, 16px);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--border-radius-lg, 8px);
+    background: var(--bg-primary);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.printing-page .mode-radio-card:hover {
+    background: var(--admin-hover-surface, var(--bg-secondary));
+}
+
+.printing-page .mode-radio-card.selected {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--color-action) 10%, var(--bg-primary));
+}
+
+.printing-page .mode-radio-card input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.printing-page .mode-radio-card:has(input:focus-visible) {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+}
+
+.printing-page .mode-radio-card strong {
+    display: block;
+    font-weight: 600;
+    color: var(--text-primary, #f9fafb);
+}
+
+.printing-page .mode-radio-card p {
+    margin: 0;
+    font-size: var(--font-size-sm, 0.875rem);
+    color: var(--text-secondary, #cbd5e1);
+    line-height: 1.5;
+}
+
+.printing-page .form-grid > label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 8px);
+    font-size: var(--font-size-sm, 0.875rem);
+    color: var(--text-secondary, #cbd5e1);
+}
+
+.printing-page .form-grid > label > input {
+    width: 100%;
+    padding: var(--space-3, 12px);
+    border-radius: var(--border-radius-md, 4px);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
+    background-color: var(--bg-primary, #111827);
+    color: var(--text-primary, #f9fafb);
+    border-color: var(--border-primary, #64748b);
+    min-width: 0;
+    box-sizing: border-box;
+    font-size: var(--font-size-base, 1rem);
+    font-family: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.printing-page .form-grid > label > input::placeholder {
+    color: var(--color-neutral-400, #9ca3af);
+}
+
+.printing-page .form-grid > label > input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--color-gadnet-focus, rgba(17, 157, 164, 0.4));
+}
+
+.printing-page .form-grid .full-width {
+    grid-column: 1 / -1;
+}
+
+.printing-page .stat-label,
+.printing-page .description {
+    color: var(--text-secondary, #cbd5e1);
+}
+
+.printing-page .stat-value { color: var(--accent); }
+[data-theme="light"] .printing-page .stat-value { color: var(--accent); }
+.printing-page .pqc-verdict-headline { color: var(--text-primary, #f9fafb); }
+.printing-page .page-header { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.printing-page .page-header h1 { margin: 0 0 var(--space-1, 4px); }
+.printing-page .page-header .page-freshness {
+    font-size: var(--font-size-xs, 0.75rem);
+    margin: var(--space-1, 4px) 0 0;
+}
+.printing-page #printing-refresh { margin-left: auto; }
+.printing-page .card-glass { min-width: 0; }
+.printing-page .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.printing-page .mode-radio-card { border-color: var(--border-primary, #64748b); }
+.printing-page .admin-table input[type="checkbox"] { width: 24px; height: 24px; }
+.printing-page [hidden] { display: none !important; }
+
+[data-theme="dark"] .printing-page .card-glass {
+    background: var(--admin-card-surface);
+}
+
+@media (max-width: 640px) {
+    .printing-page .form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .printing-page .mode-radio-card,
+    .printing-page .form-grid > label > input {
+        transition: none;
+    }
+}

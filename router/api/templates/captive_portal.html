@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    <meta name="description" content="{{ (_('Wi-Fi Authorization - %(domain)s Zero Trust Network') % {'domain': config.domain | default('GADNET')}) | e }}">
+    {% include 'partials/security_meta.html' %}
+    <meta name="redirect-url" content="{{ redirect_url | default('http://setup.gadnet.lan/admin/') | e }}">
+    <title>{{ (_('Wi-Fi Authorization - %(domain)s') % {'domain': config.domain | default('GADNET')}) | e }}</title>
+
+    <link rel="manifest" href="/static/manifest.json">
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+
+    <link rel="preload" href="/static/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+
+</head>
+<body class="portal-body{% if not is_sandbox %} portal-body--compact{% endif %}">
+    {% if is_sandbox %}
+    {% include 'partials/sandbox_card.html' with context %}
+    {% else %}
+    <a href="#main-content" class="portal-skip-link">{{ _('Skip to main content') }}</a>
+
+    {% set portal_compact = true %}
+    {% set portal_title = _('Connect to the network') %}
+
+    <main id="main-content" class="portal-container" aria-label="{{ _('WiFi Authorization Panel') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+        <input type="hidden" id="csrf-token-field" value="{{ csrf_token | default('') | e }}">
+
+        <div class="portal-info-box">
+            <strong>{{ _("Welcome to") }} {{ config.domain | default('GADNET') | e }}</strong>
+            <p>{{ _("Sign in with biometrics. Certificate authentication also available.") }}</p>
+        </div>
+
+        {% include 'partials/privacy_notice.html' with context %}
+
+        <div id="passkey-section" class="setup-hidden portal-mb-lg">
+            <button type="button" class="portal-btn portal-btn--fullwidth" id="passkey-signin-btn">
+                <img src="/static/images/icons/24/key.png" alt="" class="icon-png portal-btn-icon-leading" width="20" height="20">
+                {{ _('Sign in with Biometrics') }}
+            </button>
+            <p class="portal-text-muted-xs portal-text-center">
+                {{ _('Use Windows Hello, Touch ID, or fingerprint') }}
+            </p>
+        </div>
+
+        <div id="cert-section">
+            <details id="cert-details" class="portal-disclosure">
+                <summary>
+                    {{ _('Or use certificate authentication') }}
+                </summary>
+                <form id="authForm">
+                    <div class="portal-form-group">
+                        <label for="certificateFile" class="portal-label">{{ _('Select your security certificate (.pem / .crt / .cer):') }}</label>
+                        <div class="portal-file-wrapper">
+                            <label for="certificateFile" class="portal-file-button">
+                                <img src="/static/images/icons/24/file.png" alt="" class="icon-png" width="20" height="20">
+                                {{ _('Select certificate file') }}
+                            </label>
+                            <input type="file" id="certificateFile" class="portal-file-input" accept=".pem,.crt,.cer" aria-describedby="fileName" />
+                        </div>
+                        <div class="portal-file-name" id="fileName">{{ _('No file selected') }}</div>
+                    </div>
+
+                    <div class="portal-form-group">
+                        <label for="certPin" class="portal-label">{{ _('Certificate PIN (4-8 digits):') }}</label>
+                        <input type="password"
+                               id="certPin"
+                               class="portal-input"
+                               inputmode="numeric"
+                               pattern="[0-9]{4,8}"
+                               minlength="4"
+                               maxlength="8"
+                               autocomplete="off"
+                               required
+                               aria-describedby="pin-help">
+                        <span id="pin-help" class="portal-input-help">{{ _('Enter the PIN you set during certificate setup') }}</span>
+                    </div>
+
+                    <button type="submit" class="portal-btn" id="submitButton" disabled aria-describedby="submit-help">
+                        {{ _('Sign In') }}
+                    </button>
+                    <span id="submit-help" class="sr-only">{{ _('Submit your security certificate with PIN for network authentication') }}</span>
+                </form>
+            </details>
+        </div>
+
+        <div class="portal-message" id="statusMessage" aria-live="polite" role="status"></div>
+
+        <div class="portal-technical-info">
+            <strong>{{ _('Technical Information:') }}</strong>
+            <div class="portal-skeleton-container" id="tech-info-skeleton">
+                <div class="portal-skeleton portal-skeleton-text" aria-hidden="true"></div>
+                <div class="portal-skeleton portal-skeleton-text" aria-hidden="true"></div>
+                <div class="portal-skeleton portal-skeleton-text" aria-hidden="true"></div>
+            </div>
+            <div id="tech-info-content" class="hidden">
+                {{ _('MAC:') }} <span id="macAddress">{{ _('Detecting…') }}</span><br>
+                {{ _('IP:') }} <span id="ipAddress">{{ _('Detecting…') }}</span><br>
+                {{ _('Status:') }} <span id="deviceStatus">{{ _('Waiting…') }}</span>
+            </div>
+        </div>
+
+        {% include 'partials/portal_footer.html' with context %}
+    </main>
+
+    {% include 'partials/i18n_inline_catalog.html' %}
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared/i18n-lite.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/security-utils.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/redirect-validator.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/portal-utils.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared/ui-busy.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/captive-portal.js?v={{ asset_version }}"></script>
+
+    <noscript>
+        <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+            .portal-container { display: block !important; }
+            #tech-info-skeleton { display: none !important; }
+            #tech-info-content { display: block !important; }
+        </style>
+        <div class="portal-message portal-message--warning show portal-my-lg">
+            <strong>{{ _("JavaScript Required") }}</strong><br>
+            {{ _("This page requires JavaScript to function. Please enable JavaScript in your browser settings.") }}
+        </div>
+    </noscript>
+    {% endif %}
+</body>
+</html>

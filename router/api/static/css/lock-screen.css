@@ -1,0 +1,298 @@
+.lock-screen-overlay {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    border: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    box-sizing: border-box;
+    background: var(--page-bg);
+    color: var(--text-primary);
+    --admin-focus-ring: var(--border-focus);
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-4, 16px);
+}
+
+.lock-screen-overlay[open] {
+    display: flex;
+}
+
+
+.lock-screen-modal {
+    background: var(--surface);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--border-radius-2xl, 16px);
+    box-shadow: var(--shadow-card);
+    width: 100%;
+    max-width: 440px;
+    max-height: 100%;
+    overflow: auto;
+}
+
+.lock-screen-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2, 8px);
+    text-align: center;
+    padding: var(--space-4, 16px) clamp(16px, 5vw, 24px);
+    border-block-end: 1px solid var(--border-primary);
+}
+
+.lock-screen-header svg {
+    width: 20px;
+    height: 20px;
+    color: var(--accent);
+}
+
+.lock-screen-content { padding: clamp(16px, 5vw, 24px); }
+
+.lock-screen-title {
+    font-size: var(--font-size-xl, 1.25rem);
+    font-weight: var(--font-weight-semibold, 600);
+    color: inherit;
+    margin: 0;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.lock-screen-message {
+    font-size: var(--font-size-base, 1rem);
+    color: var(--text-secondary);
+    margin: 0 0 var(--space-4, 16px);
+    line-height: 1.5;
+}
+
+
+.pin-boxes {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-3, 12px);
+    margin-bottom: var(--space-6, 24px);
+}
+
+.pin-box {
+    width: 48px;
+    height: 56px;
+    border: none;
+    border-bottom: 3px solid var(--track);
+    background: transparent;
+    font-size: 2rem;
+    font-family: var(--font-family-mono, ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace);
+    font-weight: bold;
+    text-align: center;
+    line-height: 56px;
+    color: var(--text-primary);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+    position: relative;
+}
+
+.pin-box.active {
+    border-bottom-color: var(--accent);
+}
+
+.pin-box.filled {
+    border-bottom-color: var(--accent);
+    transform: scale(1.05);
+}
+
+.pin-box.active:not(.filled)::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 2px;
+    height: 32px;
+    background: var(--accent);
+    animation: pinCursorBlink 1s infinite;
+}
+
+@keyframes pinCursorBlink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0; }
+}
+
+.pin-boxes.shake {
+    animation: pinShake 0.3s ease-in-out;
+}
+
+@keyframes pinShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+}
+
+.pin-hidden-input {
+    position: absolute;
+    left: -9999px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+
+.lock-screen-btn {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2, 8px);
+    padding: var(--space-3, 12px) var(--space-6, 24px);
+    font-size: var(--font-size-base, 1rem);
+    font-weight: var(--font-weight-medium, 500);
+    border-radius: var(--border-radius-lg, 8px);
+    min-height: 48px;
+    border: 1px solid var(--color-action);
+    background: var(--color-action);
+    color: var(--color-on-action);
+    cursor: pointer;
+}
+
+.lock-screen-btn:hover:not(:disabled) {
+    border-color: var(--color-action-hover);
+    background: var(--color-action-hover);
+    color: var(--color-on-action);
+}
+
+.lock-screen-btn.btn-secondary {
+    border-color: var(--border-strong);
+    background: transparent;
+    color: var(--text-primary);
+}
+
+.lock-screen-btn.btn-secondary:hover:not(:disabled) {
+    background: var(--surface-soft);
+    color: var(--text-primary);
+}
+
+.lock-screen-action {
+    display: grid;
+}
+
+.lock-screen-action > * {
+    grid-area: 1 / 1;
+}
+
+.lock-screen-action.is-busy .lock-screen-btn {
+    visibility: hidden;
+}
+
+.lock-screen-loading {
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+}
+
+.lock-screen-action.is-busy .lock-screen-loading::after {
+    content: '';
+    width: 24px;
+    height: 24px;
+    border: 3px solid var(--track);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: lockScreenSpin 0.7s linear infinite;
+}
+
+@keyframes lockScreenSpin {
+    to { transform: rotate(360deg); }
+}
+
+
+.lock-screen-attempts {
+    font-size: var(--font-size-sm, 0.875rem);
+    color: var(--danger);
+    margin: 0;
+    text-align: center;
+    white-space: pre-line;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.lock-screen-attempts.visible {
+    margin-block-start: var(--space-3, 12px);
+    opacity: 1;
+    transform: translateY(0);
+}
+
+
+@media (max-width: 480px) {
+    .lock-screen-title {
+        font-size: var(--font-size-lg, 1.125rem);
+    }
+
+    .lock-screen-message {
+        font-size: var(--font-size-sm, 0.875rem);
+    }
+
+    .pin-boxes {
+        gap: var(--space-2, 8px);
+    }
+
+    .pin-box {
+        min-width: 0;
+        width: 40px;
+        height: 48px;
+        font-size: 1.5rem;
+        line-height: 48px;
+    }
+
+    .pin-box.active:not(.filled)::after {
+        height: 24px;
+    }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+    .lock-screen-title {
+        font-size: var(--font-size-base, 1rem);
+        margin-bottom: var(--space-1, 4px);
+    }
+
+    .lock-screen-message {
+        font-size: var(--font-size-sm, 0.875rem);
+        margin-bottom: var(--space-3, 12px);
+    }
+
+    .pin-boxes {
+        margin-bottom: var(--space-3, 12px);
+    }
+
+    .pin-box {
+        width: 36px;
+        height: 40px;
+        font-size: 1.25rem;
+        line-height: 40px;
+    }
+}
+
+
+.lock-screen-btn:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lock-screen-overlay,
+    .lock-screen-modal,
+    .pin-box,
+    .lock-screen-btn,
+    .lock-screen-attempts {
+        transition: none;
+    }
+
+    .pin-boxes.shake,
+    .lock-screen-action.is-busy .lock-screen-loading::after {
+        animation: none;
+    }
+
+    .pin-box.active:not(.filled)::after {
+        animation: none;
+        opacity: 1;
+    }
+
+}

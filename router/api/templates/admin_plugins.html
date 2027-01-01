@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+{% set current_page = 'plugins' %}
+
+{% block title %}{{ _('Plugins') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Enable, disable, and configure router plugins and external security integrations.') }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/security-pages.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/css/plugins.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient plugins-page" id="plugins-page-root" data-initial-tab="{{ initial_plugin_tab | default('') | e }}">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header page-header--with-refresh">
+        <div>
+            <h1>{{ _('Plugins') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+            <p class="description">
+                {{ _('Enable or disable optional router plugins. When a plugin is active, its tile lights up and its settings and data tab appears below.') }}
+            </p>
+        </div>
+        <div class="plugins-header-actions">
+            <button type="button" class="btn btn-secondary page-refresh" id="plugins-refresh-btn">
+                {{ _('Refresh') }}
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-grid" id="plugins-stats">
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="plugins-stat-total">-</div>
+            <div class="stat-label">{{ _('Available plugins') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="plugins-stat-active">-</div>
+            <div class="stat-label">{{ _('Active plugins') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="plugins-stat-wp-hosts">-</div>
+            <div class="stat-label">{{ _('WordPress hosts') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="plugins-stat-wp-alerts">-</div>
+            <div class="stat-label">{{ _('Open alerts') }}</div>
+        </div>
+    </div>
+
+    <div class="card card-glass tabs-container">
+        <nav class="tab-nav" role="tablist" aria-label="{{ _('Plugins sections') }}" id="plugins-tablist">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" tabindex="0" aria-controls="plugins-tab-catalog" id="plugins-tab-btn-catalog" data-tab="catalog">
+                {{ _('Plugins') }}
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" aria-controls="plugins-tab-wp-agent" id="plugins-tab-btn-wp-agent" data-tab="wp-agent" hidden>
+                {{ _('WordPress Agent') }}
+                <span class="badge badge-sm badge-danger plugins-tab-badge" id="plugins-wp-tab-badge" hidden></span>
+            </button>
+        </nav>
+
+        <div class="tab-content active" role="tabpanel" id="plugins-tab-catalog" aria-labelledby="plugins-tab-btn-catalog" tabindex="-1">
+            <div class="plugins-section-head">
+                <div>
+                    <h2>{{ _('Available and enabled plugins') }}</h2>
+                    <p class="description">
+                        {{ _('Use the switch on each tile to turn a plugin on or off. Enabled plugins unlock their dedicated settings and telemetry tab.') }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="plugins-status-banner" id="plugins-status-banner" role="status" aria-live="polite" hidden></div>
+
+            <div class="plugins-grid" id="plugins-grid" aria-live="polite">
+                <article class="plugin-tile plugin-tile--skeleton" aria-hidden="true">
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                </article>
+            </div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="plugins-tab-wp-agent" aria-labelledby="plugins-tab-btn-wp-agent" tabindex="-1" hidden>
+            <div class="plugins-status-banner" id="wpa-status-banner" role="status" aria-live="polite" hidden>
+                <p class="description" id="wpa-status-text"></p>
+            </div>
+
+            <section class="card card-glass plugins-inner-card" aria-labelledby="wpa-hosts-heading">
+                <div class="plugins-card-header">
+                    <div>
+                        <h2 id="wpa-hosts-heading">{{ _('Registered WordPress hosts') }}</h2>
+                        <p class="description">
+                            {{ _('Monitor external VPS and local WordPress hosts for file tampering, release signature failures, and unexpected administrator accounts.') }}
+                        </p>
+                        <span class="badge badge-sm" id="wpa-listener-badge" hidden></span>
+                    </div>
+                    <div class="federation-header-actions">
+                        <button type="button" class="btn btn-primary" id="wpa-add-btn">
+                            {{ _('Add WordPress host') }}
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="wpa-connection-btn">
+                            {{ _('Router connection') }}
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="wpa-refresh-btn">
+                            {{ _('Refresh') }}
+                        </button>
+                    </div>
+                </div>
+
+                <p class="wpa-vuln-summary" id="wpa-vuln-summary" role="status" hidden></p>
+                <div class="table-responsive">
+                    <table class="data-table" id="wpa-agents-table">
+                        <thead>
+                            <tr>
+                                <th>{{ _('Label') }}</th>
+                                <th>{{ _('Status') }}</th>
+                                <th>{{ _('Transport') }}</th>
+                                <th>{{ _('WordPress') }}</th>
+                                <th>{{ _('Release') }}</th>
+                                <th>{{ _('Cert expires') }}</th>
+                                <th>{{ _('Open alerts') }}</th>
+                                <th>{{ _('Last seen') }}</th>
+                                <th>{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wpa-agents-body">
+                            <tr><td colspan="9">{{ _('Loading...') }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card card-glass plugins-inner-card" id="wpa-alerts-card" hidden>
+                <div class="plugins-card-header">
+                    <h2 id="wpa-alerts-title">{{ _('Alerts') }}</h2>
+                    <div class="wpa-alerts-controls">
+                        <label for="wpa-severity-filter" class="sr-only">{{ _('Filter by severity') }}</label>
+                        <select id="wpa-severity-filter" aria-label="{{ _('Filter by severity') }}">
+                            <option value="">{{ _('All severities') }}</option>
+                            <option value="critical">{{ _('Critical') }}</option>
+                            <option value="high">{{ _('High') }}</option>
+                            <option value="medium">{{ _('Medium') }}</option>
+                            <option value="low">{{ _('Low') }}</option>
+                        </select>
+                        <button type="button" class="btn btn-secondary btn-sm" id="wpa-alerts-review-all" hidden></button>
+                    </div>
+                </div>
+                <div class="wpa-alerts-list" id="wpa-alerts-body"></div>
+            </section>
+        </div>
+    </div>
+    <dialog id="wpa-host-dialog" class="wpa-report-dialog" data-config-sheet="wide" aria-labelledby="wpa-host-title">
+        <div class="dialog-header wpa-report-header">
+            <h3 id="wpa-host-title"></h3>
+            <button type="button" class="btn btn-secondary btn-sm" data-wpa-close>{{ _('Close') }}</button>
+        </div>
+        <div class="dialog-body wpa-report-body">
+        <p class="plugins-status-banner is-error" id="wpa-host-error" role="alert" hidden></p>
+        <form id="wpa-host-form" class="wpa-settings-form">
+            <div class="wpa-settings-grid">
+                <div class="form-group">
+                    <label for="wpa-label">{{ _('Host label') }}</label>
+                    <input type="text" id="wpa-label" required maxlength="120" placeholder="srv-waw-01">
+                </div>
+                <div class="form-group">
+                    <label for="wpa-site-url">{{ _('Site URL (optional)') }}</label>
+                    <input type="url" id="wpa-site-url" maxlength="256" placeholder="https://example.com">
+                </div>
+                <div class="form-group" id="wpa-install-group">
+                    <label for="wpa-install">{{ _('Installation') }}</label>
+                    <select id="wpa-install">
+                        <option value="server">{{ _('Server with SSH') }}</option>
+                        <option value="hosting">{{ _('Hosting without SSH') }}</option>
+                    </select>
+                </div>
+                <div class="form-group" id="wpa-cron-group" hidden>
+                    <label for="wpa-cron">{{ _('How often cron starts the agent') }}</label>
+                    <select id="wpa-cron">
+                        <option value="5">{{ _('Every 5 minutes') }}</option>
+                        <option value="15" selected>{{ _('Every 15 minutes') }}</option>
+                        <option value="30">{{ _('Every 30 minutes') }}</option>
+                        <option value="60">{{ _('Every hour') }}</option>
+                    </select>
+                </div>
+                <div class="form-group" id="wpa-mode-group">
+                    <label for="wpa-mode">{{ _('Transport mode') }}</label>
+                    <select id="wpa-mode">
+                        <option value="relay">{{ _('Outbound relay (external VPS / behind CGNAT)') }}</option>
+                        <option value="direct">{{ _('Direct LAN mTLS (local network)') }}</option>
+                    </select>
+                </div>
+                <div class="form-group" id="wpa-timeout-group">
+                    <label for="wpa-timeout">{{ _('Offline timeout (seconds)') }}</label>
+                    <input type="number" id="wpa-timeout" required min="60" max="86400" aria-describedby="wpa-timeout-hint">
+                    <small class="form-hint" id="wpa-timeout-hint">{{ _('You get an alert when the agent is silent for longer. An agent started by cron needs at least three times the cron interval.') }}</small>
+                </div>
+                <p class="description wpa-settings-full" id="wpa-hosting-note" hidden>{{ _('For hosting that has cron and a file manager or SFTP. The agent checks files and the database at every run. It works on the same account as the site, so an intruder may switch it off; you then get an offline alert.') }}</p>
+                <div class="form-group wpa-settings-full" id="wpa-zones-group" hidden>
+                    <span class="form-label" id="wpa-zones-label">{{ _('Allowed zones') }}</span>
+                    <div class="wpa-zone-chips" id="wpa-zones" role="group" aria-labelledby="wpa-zones-label"></div>
+                    <small class="form-hint">{{ _('This host may connect only from these zones.') }}</small>
+                </div>
+                <div class="form-group wpa-settings-full">
+                    <label class="checkbox-row wpa-switch-row" for="wpa-vuln">
+                        <input type="checkbox" id="wpa-vuln">
+                        <span>
+                            <strong>{{ _('Check plugins and themes for known security holes') }}</strong>
+                            <span class="form-hint d-block">{{ _('Every few hours the router asks the public WPVulnerability database about every plugin and theme name. The database sees the IP address of the router and these names, but not your site address or the installed versions.') }}</span>
+                        </span>
+                    </label>
+                </div>
+                <div class="form-group wpa-settings-full">
+                    <label class="checkbox-row wpa-switch-row" for="wpa-site-check">
+                        <input type="checkbox" id="wpa-site-check">
+                        <span>
+                            <strong>{{ _('Check from outside that the site works') }}</strong>
+                            <span class="form-hint d-block">{{ _('Every few minutes the router opens the site address. You get an alert when the site stops working or its certificate ends soon.') }}</span>
+                        </span>
+                    </label>
+                </div>
+                <div class="form-group wpa-settings-full">
+                    <label class="checkbox-row wpa-switch-row" for="wpa-tunnel">
+                        <input type="checkbox" id="wpa-tunnel">
+                        <span>
+                            <strong>{{ _('Open wp-admin of this site through GADNET') }}</strong>
+                            <span class="form-hint d-block">{{ _('You sign in to WordPress through the router, so its login page does not have to be public. The agent on the server must allow it too.') }}</span>
+                        </span>
+                    </label>
+                </div>
+                <div class="form-group wpa-settings-full" id="wpa-tunnel-mtls-group" hidden>
+                    <label class="checkbox-row wpa-switch-row" for="wpa-tunnel-mtls">
+                        <input type="checkbox" id="wpa-tunnel-mtls">
+                        <span>
+                            <strong>{{ _('Open wp-admin only with an administrator certificate') }}</strong>
+                            <span class="form-hint d-block">{{ _('An administrator signed in with a passkey alone is refused.') }}</span>
+                        </span>
+                    </label>
+                </div>
+                <details class="admin-disclosure wpa-settings-full" id="wpa-advanced">
+                    <summary>{{ _('Advanced') }}</summary>
+                    <div class="wpa-settings-grid wpa-advanced-body">
+                        <div class="form-group">
+                            <label for="wpa-cert-days">{{ _('Client certificate validity (days)') }}</label>
+                            <input type="number" id="wpa-cert-days" required min="1" max="100" aria-describedby="wpa-cert-days-hint">
+                            <small class="form-hint" id="wpa-cert-days-hint">{{ _('The agent renews it by itself. A change counts from the next renewal.') }}</small>
+                        </div>
+                        <div class="form-group" id="wpa-token-group">
+                            <label for="wpa-token-ttl">{{ _('Enrollment token TTL (seconds)') }}</label>
+                            <input type="number" id="wpa-token-ttl" required min="60" max="86400">
+                        </div>
+                    </div>
+                </details>
+            </div>
+            <div class="wpa-form-actions">
+                <button type="submit" class="btn btn-primary" id="wpa-host-submit"></button>
+                <button type="button" class="btn btn-secondary" data-wpa-close>{{ _('Cancel') }}</button>
+            </div>
+        </form>
+        <div class="wpa-bundle-output" id="wpa-bundle-output" hidden>
+            <p class="description">{{ _('Shown once. Save to a mode-0600 file on the VPS (outside public_html) and pipe into gadnet-wp-agent enroll --bundle-file.') }}</p>
+            <textarea id="wpa-bundle-json" rows="10" readonly></textarea>
+            <div class="wpa-form-actions">
+                <button type="button" class="btn btn-secondary" id="wpa-bundle-copy">
+                    {{ _('Copy JSON bundle') }}
+                </button>
+                <button type="button" class="btn btn-secondary" id="wpa-bundle-download">
+                    {{ _('Download JSON') }}
+                </button>
+            </div>
+        </div>
+        <div class="wpa-bundle-output" id="wpa-hosting-output" hidden>
+            <h3>{{ _('Install on the hosting') }}</h3>
+            <ol class="wpa-hosting-steps">
+                <li>{{ _('Unpack gadnet-agent-hosting-amd64.zip in the home directory of the account, next to public_html and never inside it.') }}</li>
+                <li>{{ _('Download enroll.json and put it into the gadnet-agent folder. It works once and for 24 hours at most. Do not send it by e-mail.') }}</li>
+                <li>{{ _('Add this command to cron in the hosting panel, with the frequency you chose.') }}</li>
+                <li>{{ _('After the first run open status.txt in the gadnet-agent folder, then choose Approve baseline here.') }}</li>
+            </ol>
+            <label for="wpa-cron-command">{{ _('Cron command') }}</label>
+            <textarea id="wpa-cron-command" rows="3" readonly>cd "$HOME/gadnet-agent" &amp;&amp; chmod 700 gadnet-wp-agent &amp;&amp; ./gadnet-wp-agent hosting &gt;/dev/null 2&gt;&amp;1</textarea>
+            <p class="description">{{ _('No status.txt after two runs? This hosting blocks programs or commands in cron, so the agent cannot work there.') }}</p>
+            <div class="wpa-form-actions">
+                <button type="button" class="btn btn-primary" id="wpa-hosting-download">
+                    {{ _('Download enroll.json') }}
+                </button>
+                <button type="button" class="btn btn-secondary" id="wpa-cron-copy">
+                    {{ _('Copy cron command') }}
+                </button>
+            </div>
+        </div>
+        </div>
+    </dialog>
+
+    <dialog id="wpa-connection-dialog" class="wpa-report-dialog" data-config-sheet="" aria-labelledby="wpa-connection-title">
+        <div class="dialog-header wpa-report-header">
+            <h3 id="wpa-connection-title">{{ _('Router connection') }}</h3>
+            <button type="button" class="btn btn-secondary btn-sm" data-wpa-close>{{ _('Close') }}</button>
+        </div>
+        <div class="dialog-body wpa-report-body">
+        <p class="description">{{ _('How the hosts reach this router. This part is shared by all hosts; everything else is in the settings of each host.') }}</p>
+        <p class="plugins-status-banner is-error" id="wpa-connection-error" role="alert" hidden></p>
+        <form id="wpa-config-form" class="wpa-settings-form">
+            <div class="wpa-settings-grid">
+                <div class="form-group wpa-settings-full">
+                    <label for="wpa-cfg-relay-url">{{ _('Relay URL (optional override)') }}</label>
+                    <input type="text" id="wpa-cfg-relay-url" maxlength="256" placeholder="wss://updates.gadnet.pl/remote/v1" aria-describedby="wpa-cfg-relay-hint">
+                    <small class="form-hint" id="wpa-cfg-relay-hint">{{ _('Leave empty to inherit BROWSER_REMOTE_RELAY_URL.') }}</small>
+                </div>
+                <div class="form-group wpa-settings-full">
+                    <label class="checkbox-row wpa-switch-row" for="wpa-cfg-direct-enabled">
+                        <input type="checkbox" id="wpa-cfg-direct-enabled">
+                        <span>
+                            <strong>{{ _('Enable direct LAN mTLS listener') }}</strong>
+                            <span class="form-hint d-block">{{ _('Allow WordPress hosts inside allowed local zones to connect directly over mTLS.') }}</span>
+                        </span>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label for="wpa-cfg-direct-port">{{ _('Direct listener port') }}</label>
+                    <input type="number" id="wpa-cfg-direct-port" required min="1024" max="65535">
+                </div>
+            </div>
+            <div class="wpa-form-actions">
+                <button type="submit" class="btn btn-primary" id="wpa-cfg-save-btn">{{ _('Save settings') }}</button>
+                <button type="button" class="btn btn-secondary" data-wpa-close>{{ _('Cancel') }}</button>
+            </div>
+        </form>
+        </div>
+    </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer nonce="{{ csp_nonce }}" src="/static/js/core/step-up.js?v={{ asset_version }}"></script>
+<script defer nonce="{{ csp_nonce }}" src="/static/js/admin-table-utils.js?v={{ asset_version }}"></script>
+<script defer nonce="{{ csp_nonce }}" src="/static/js/wp-agent-alerts.js?v={{ asset_version }}"></script>
+<script defer nonce="{{ csp_nonce }}" src="/static/js/wp-agent-owasp.js?v={{ asset_version }}"></script>
+<script defer nonce="{{ csp_nonce }}" src="/static/js/wp-agent-report.js?v={{ asset_version }}"></script>
+<script defer nonce="{{ csp_nonce }}" src="/static/js/plugins.js?v={{ asset_version }}"></script>
+{% endblock %}

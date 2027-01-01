@@ -1,0 +1,17 @@
+{
+  "kind": "security",
+  "summary": "Ad, tracker and cookie blocking as household policies, a working GADNET Browser gateway path, fixed post-quantum admin listener, and an urllib3 security update.",
+  "summary_pl": "Blokowanie reklam, trackerów i ciasteczek jako polityki domowników, działająca ścieżka bramy Przeglądarki GADNET, naprawiony postkwantowy nasłuch panelu i aktualizacja bezpieczeństwa urllib3.",
+  "fix": [
+    "urllib3 2.8.0",
+    "Ad, tracker and cookie blocking as policy settings in the admin panel",
+    "Browser gateway: refused requests are counted and logged",
+    "Post-quantum admin listener loads its key",
+    "Zone isolation stays in force while the service restarts",
+    "No false Wi-Fi brute-force alert for the router's own disconnects",
+    "Fewer resolver reloads and faster startup",
+    "Update panel names an unpublished version instead of a missing file"
+  ],
+  "min_from": "0.1.21",
+  "reboot_required": true
+}

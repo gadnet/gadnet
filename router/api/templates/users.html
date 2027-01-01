@@ -1,0 +1,467 @@
+{% extends "base.html" %}
+{% set current_page = 'users' %}
+
+{% block title %}{{ _('User Management') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Manage user accounts and permissions') }}{% endblock %}
+
+{% block styles %}
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient people-page people-users">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header page-header--with-refresh">
+        <div>
+            <h1>{{ _('User Management') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+            <p class="description">{{ _('Manage user accounts and permissions.') }}</p>
+        </div>
+        <button type="button" class="btn btn-secondary page-refresh" id="btn-refresh" aria-label="{{ _('Refresh user list') }}">
+            <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm"> {{ _('Refresh') }}
+        </button>
+    </div>
+
+    <div class="card card-glass tabs-container">
+    <div class="tab-nav pp-tab-nav" role="tablist" aria-label="{{ _('Users and access') }}">
+        <button type="button" class="tab-btn active" role="tab" id="users-tab-accounts" aria-controls="users-accounts-panel" aria-selected="true" tabindex="0">{{ _('Users') }}</button>
+        <button type="button" class="tab-btn" role="tab" id="users-tab-access" aria-controls="users-access-panel" aria-selected="false" tabindex="-1">{{ _('Sites and content access') }}</button>
+        <button type="button" class="tab-btn" role="tab" id="users-tab-messages" aria-controls="users-messages-panel" aria-selected="false" tabindex="-1">{{ _('Messages and approvals') }} <span class="badge badge-teal" id="users-pending-count" hidden></span></button>
+    </div>
+
+    <section id="users-accounts-panel" class="tab-content" role="tabpanel" aria-labelledby="users-tab-accounts">
+    <div class="page-actions">
+        <div class="btn-group">
+            <button class="btn btn-primary" id="btn-add-user" aria-label="{{ _('Add new user') }}">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/user-plus.png" alt="" class="icon-png icon-md"></span> {{ _('Add User') }}
+            </button>
+            <button class="btn btn-secondary" id="btn-install-browser" aria-label="{{ _('Install the GADNET Browser') }}">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/download.png" alt="" class="icon-png icon-md"></span> {{ _('GADNET Browser') }}
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-grid" id="stats">
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="total-users">-</div>
+            <div class="stat-label">{{ _('Total Users') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="active-users">-</div>
+            <div class="stat-label">{{ _('Active Users') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="admin-users">-</div>
+            <div class="stat-label">{{ _('Administrators') }}</div>
+        </div>
+    </div>
+
+    <div class="card card-glass">
+        <div class="filter-bar">
+            <div class="filters">
+                <input type="text" id="filter-search" class="filter-input" placeholder="{{ _('Search users...') }}" aria-label="{{ _('Search users') }}">
+                <select id="filter-role" class="filter-input" aria-label="{{ _('Filter by role') }}">
+                    <option value="">{{ _('All Roles') }}</option>
+                    <option value="admin">{{ _('Admin') }}</option>
+                    <option value="user">{{ _('User') }}</option>
+                    <option value="operator">{{ _('Operator') }}</option>
+                    <option value="viewer">{{ _('Viewer') }}</option>
+                </select>
+                <select id="filter-status" class="filter-input" aria-label="{{ _('Filter by status') }}">
+                    <option value="">{{ _('All Status') }}</option>
+                    <option value="active">{{ _('Active') }}</option>
+                    <option value="inactive">{{ _('Inactive') }}</option>
+                </select>
+            </div>
+            <div class="filter-row-bottom">
+                <div class="filter-chips" id="active-filters"></div>
+                <div class="filter-presets" role="group" aria-label="{{ _('Quick filters') }}">
+                    <button class="preset-btn active" data-preset="all" aria-pressed="true">{{ _('All') }}</button>
+                    <button class="preset-btn" data-preset="admins" aria-pressed="false">{{ _('Admins') }}</button>
+                    <button class="preset-btn" data-preset="active" aria-pressed="false">{{ _('Active') }}</button>
+                </div>
+                <button class="btn-link" id="clear-filters">{{ _('Clear all') }}</button>
+            </div>
+        </div>
+
+        <div class="bulk-actions hidden" id="bulk-action-bar">
+            <span id="selection-count">{{ _('0 selected') }}</span>
+            <button class="btn btn-sm btn-warning" id="bulk-disable">
+                <img src="/static/images/icons/18/user-x.png" alt="" class="icon-png icon-sm"> {{ _('Disable Selected') }}
+            </button>
+        </div>
+
+        <div class="sr-only" aria-live="polite" id="users-live-region"></div>
+
+        <div id="users-cards" class="session-cards" role="list"></div>
+
+        <div id="users-content" role="region" aria-live="polite">
+            <div class="skeleton-card-content">
+                <div class="skeleton skeleton-text"></div>
+                <div class="skeleton skeleton-text"></div>
+                <div class="skeleton skeleton-text"></div>
+            </div>
+        </div>
+        <div id="users-error" class="info-box info-box-danger hidden" role="alert" style="margin-top: 1rem;">
+            <strong>{{ _('Error loading data') }}</strong>
+            <p class="description" id="users-error-detail"></p>
+        </div>
+    </div>
+    </section>
+    {% include 'partials/users_access.html' %}
+    <section id="users-messages-panel" class="tab-content" role="tabpanel" aria-labelledby="users-tab-messages" hidden>
+        {% set guardian_pl = current_locale is defined and current_locale().startswith('pl') %}
+        <div class="card card-glass guardian-card" id="guardian">
+            <h2 class="card-title">{{ _('Unlock requests') }}</h2>
+            <p class="description">{{ _("Household members ask to open a blocked site. Approving opens it for that person only, for the time you choose, and never on a device they share with someone else.") }}</p>
+            <p class="form-hint" id="guardian-load-status" role="status" data-error="{{ 'Nie udało się wczytać próśb.' if guardian_pl else 'Could not load requests.' }}">{{ _('Loading…') }}</p>
+            <ul id="guardian-requests" class="guardian-list"
+                data-msg-approve="{{ _('Approve') }}"
+                data-msg-deny="{{ _('Deny') }}"
+                data-msg-requester="{{ 'Kto prosi' if guardian_pl else 'Requested by' }}"
+                data-msg-submitted="{{ 'Wysłano' if guardian_pl else 'Submitted' }}"
+                data-msg-reason="{{ _('Reason') }}"
+                data-msg-no-reason="{{ 'Bez podanego powodu' if guardian_pl else 'No reason provided' }}"
+                data-msg-duration="{{ _('Open for') }}"></ul>
+            <p class="form-hint" id="users-no-requests" hidden>{{ _('No requests are waiting for an answer.') }}</p>
+            <div class="sr-only" role="status" aria-live="polite" id="guardian-status"></div>
+        </div>
+        <div class="card card-glass"><h2 class="card-title">{{ _('Active approvals') }}</h2><div id="users-active-grants"></div></div>
+        <div class="card card-glass"><h2 class="card-title">{{ _('Decision history') }}</h2><div id="users-grant-history"></div></div>
+        <p class="form-hint" id="users-grants-status" role="status" aria-live="polite"></p>
+    </section>
+    </div>
+</div>
+
+<dialog data-config-sheet="wide" id="user-policy-modal" class="modal people-users-dialog" aria-labelledby="user-policy-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="user-policy-title">{{ _('GADNET Browser policy') }} · <span id="user-policy-name"></span></h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-user-policy">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <h3 class="form-section-title">{{ _('Channels and profiles') }}</h3>
+            <div id="user-policy-creators"></div>
+            <h3 class="form-section-title">{{ _('Blocked words') }}</h3>
+            <div id="user-policy-words"></div>
+            <h3 class="form-section-title">{{ _('Developer tools') }}</h3>
+            <div class="devtools-toggle-row">
+                <label class="toggle-switch" for="user-devtools-toggle">
+                    <input type="checkbox" id="user-devtools-toggle" aria-describedby="user-devtools-hint">
+                    <span class="toggle-slider"></span>
+                </label>
+                <div class="devtools-toggle-meta">
+                    <strong>{{ _('Allow developer tools in the GADNET Browser') }}</strong>
+                    <span class="form-hint" id="user-devtools-hint">{{ _('Off by default. On Windows: F12, Ctrl+Shift+I and "Inspect" in tabs opened after the change. On Android: debugging from a computer through chrome://inspect. Whoever has them can switch off the browser\'s own blocking on the page in front of them - give them only to someone you trust with that, such as yourself for testing. DNS filtering is not affected.') }}</span>
+                    <span class="form-hint" role="status" aria-live="polite" id="user-devtools-status"></span>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-user-policy-close">{{ _('Close') }}</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="add-user-modal" class="modal people-users-dialog" aria-labelledby="add-user-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="add-user-title">{{ _('Add New User') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-modal">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="add-user-form">
+            <div class="modal-body">
+                <p class="form-info">{{ _("For a household member, a sign-up code appears after you save. The person scans it with their own phone to create their passkey. The code works once and shows when it expires.") }}</p>
+                <div class="form-group">
+                    <label for="new-username">{{ _("Username") }}</label>
+                    <input type="text" id="new-username" name="username" required
+                           pattern="[a-z][a-z0-9_\-]{2,49}" minlength="3" maxlength="50"
+                           autocapitalize="none" autocomplete="off" spellcheck="false" inputmode="latin"
+                           aria-describedby="new-username-hint new-username-note"
+                           placeholder="{{ _('Enter username') }}">
+                    <small class="form-hint" id="new-username-hint">{{ _("Lowercase Latin letters, digits, _ or -, starting with a letter. No spaces or Polish letters. The display name below can be written any way you like.") }}</small>
+                    <small class="form-hint" id="new-username-note" role="status" aria-live="polite"></small>
+                </div>
+                <div class="form-group">
+                    <label for="new-display-name">{{ _("Display Name") }} <span class="form-optional">{{ _("(optional)") }}</span></label>
+                    <input type="text" id="new-display-name" name="display_name"
+                           maxlength="100" placeholder="{{ _('Enter display name') }}">
+                    <small class="form-hint">{{ _("Any characters, including Polish letters and spaces. Defaults to the username if left blank.") }}</small>
+                </div>
+                <div class="form-group">
+                    <label for="new-role">{{ _('Access level') }}</label>
+                    <select id="new-role" name="role" required>
+                        <option value="user">{{ _('User') }}</option>
+                        <option value="admin">{{ _('Administrator') }}</option>
+                        <option value="operator">{{ _('Operator') }}</option>
+                        <option value="viewer">{{ _('Viewer') }}</option>
+                    </select>
+                    <small class="form-hint">{{ _("Who may open this panel. Household policy comes from the roles below.") }}</small>
+                </div>
+                <div class="form-group">
+                    <label for="new-policy-roles">{{ _('Roles') }} <span class="form-optional">{{ _("(optional)") }}</span></label>
+                    <select id="new-policy-roles" name="policy_roles" multiple size="4" aria-describedby="new-policy-roles-hint"></select>
+                    <small class="form-hint" id="new-policy-roles-hint">{{ _("Each role brings its DNS, browser and schedule policies; they follow the person onto every device they sign in on.") }} <a href="/admin/roles">{{ _('Manage roles') }}</a></small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-add">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary">{{ _('Add User') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="enrol-link-modal" class="modal people-users-dialog" aria-labelledby="enrol-link-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="enrol-link-title">{{ _('Passkey setup link') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-enrol-link">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <p class="form-info" id="enrol-link-intro">{{ _("Scan this code with the phone of the person this account is for. It opens a page where they create their own passkey.") }}</p>
+            <p class="form-info" id="enrol-link-cert"></p>
+            <div id="enrol-link-qr" class="enrol-link-qr" aria-hidden="true"></div>
+            <div class="form-group">
+                <label for="enrol-link-url">{{ _('Link') }}</label>
+                <input type="text" id="enrol-link-url" readonly>
+            </div>
+            <div class="form-group" id="enrol-link-secure-field" hidden>
+                <label for="enrol-link-secure-url">{{ _('Secure address:') }}</label>
+                <input type="text" id="enrol-link-secure-url" readonly>
+                <button type="button" class="btn btn-secondary" id="btn-copy-enrol-link-secure">{{ _('Copy') }}</button>
+            </div>
+            <p class="form-hint" id="enrol-link-expiry"></p>
+            <p class="form-hint">{{ _("The link works once. Showing a new link voids this one.") }}</p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-copy-enrol-link">{{ _('Copy link') }}</button>
+            <button type="button" class="btn btn-primary" id="btn-enrol-link-done">{{ _('Done') }}</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog id="browser-install-modal" data-config-sheet="wide" class="modal people-users-dialog" aria-labelledby="browser-install-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="browser-install-title">{{ _('GADNET Browser') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-browser-install">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <p class="form-info">{{ _("Scan this code with the phone or open the address on the PC the person will use. The page offers the installer for that device.") }}</p>
+            <div id="browser-install-qr" class="enrol-link-qr" aria-hidden="true"></div>
+            <div class="form-group">
+                <label for="browser-install-url">{{ _('Address') }}</label>
+                <input type="text" id="browser-install-url" readonly>
+            </div>
+            <p class="form-hint">{{ _("The code opens the plain-HTTP start page, which a new device can load before it trusts the router. From there it installs the router certificate and continues on the secure address:") }}
+                <a id="browser-install-open" href="#" target="_blank" rel="noopener" data-router-skip hidden></a>
+            </p>
+            <p class="form-hint" id="browser-install-status"></p>
+            <div id="browser-anchor-section" hidden>
+                <h3>{{ _('Router setup code') }}</h3>
+                <p class="form-info">{{ _("After installing, scan this code in the GADNET Browser: it fills in this router and the certificate fingerprint the browser will trust.") }}</p>
+                <div id="browser-setup-qr" class="enrol-link-qr" aria-hidden="true"></div>
+                <div class="form-group">
+                    <label for="browser-ca-fingerprint">{{ _('Router certificate fingerprint (SHA-256)') }}</label>
+                    <input type="text" id="browser-ca-fingerprint" readonly>
+                </div>
+                <p class="form-hint">{{ _("The fingerprint shown on the download page must match this one exactly. This page reached you over the router's HTTPS connection; the download page did not. If they differ, do not install.") }}</p>
+            </div>
+            <div id="browser-code-section" hidden>
+                <h3>{{ _('Pairing code') }}</h3>
+                <p class="form-info" id="browser-code-intro"></p>
+                <p class="form-hint" id="browser-code-vault-note" hidden></p>
+                <div class="form-group">
+                    <label for="browser-code-value">{{ _('Code') }}</label>
+                    <input type="text" id="browser-code-value" readonly>
+                </div>
+                <p class="form-hint" id="browser-code-expiry"></p>
+                <p class="form-hint">{{ _("The code works once, in the GADNET Browser only. Showing a new code voids this one.") }}</p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" id="btn-browser-install-done">{{ _('Done') }}</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="browser-profile-code-modal" class="modal people-users-dialog" aria-labelledby="browser-profile-code-title">
+    <div class="modal-content">
+        <div class="modal-header"><h3 id="browser-profile-code-title">{{ _('Private GADNET profile code') }}</h3></div>
+        <div class="modal-body">
+            <p id="browser-profile-code-user"></p>
+            <p>{{ _('Set a temporary code for this person. They must enter it and replace it with their own code after confirming their passkey at next sign-in.') }}</p>
+            <div class="form-group"><label for="browser-profile-code-value">{{ _('Private code (8 to 12 digits)') }}</label><input id="browser-profile-code-value" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></div>
+            <div class="form-group"><label for="browser-profile-code-repeat">{{ _('Repeat the private code') }}</label><input id="browser-profile-code-repeat" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></div>
+            <p class="form-hint">{{ _('Resetting this code invalidates pending sign-ins. It does not end sessions that are already open.') }}</p>
+            <p class="form-hint">{{ _("Only a passkey or certificate sign-in can replace a temporary code, and while a code is set a guardian code does not open this person's browser. For someone without a passkey or certificate, remove the code instead.") }}</p>
+        </div>
+        <div class="modal-footer"><button type="button" id="browser-profile-code-close" class="btn btn-secondary">{{ _('Cancel') }}</button><button type="button" id="browser-profile-code-clear" class="btn btn-danger">{{ _('Remove code') }}</button><button type="button" id="browser-profile-code-save" class="btn btn-primary">{{ _('Save') }}</button></div>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="member-cert-modal" class="modal people-users-dialog" aria-labelledby="member-cert-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="member-cert-title">{{ _('Certificate + PIN (GADNET Browser)') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-member-cert">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <p class="form-info" id="member-cert-intro"></p>
+            <form id="member-cert-form" autocomplete="off" novalidate>
+                <div class="form-group">
+                    <label for="member-cert-pin">{{ _('PIN') }}</label>
+                    <input type="password" id="member-cert-pin" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="new-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="member-cert-pin-confirm">{{ _('Confirm PIN') }}</label>
+                    <input type="password" id="member-cert-pin-confirm" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="new-password" required>
+                </div>
+                <p class="form-hint">{{ _("Digits only, at least 6. The person types this PIN on the GADNET Browser sign-in page.") }}</p>
+                <p class="form-hint">{{ _("A new certificate replaces the previous one: the certificate issued earlier stops working.") }}</p>
+            </form>
+            <div id="member-cert-result" hidden>
+                <h3>{{ _('Certificate file passphrase') }}</h3>
+                <p class="form-info">{{ _("The certificate file has been downloaded. Give it to the person together with this passphrase; it is shown only once.") }}</p>
+                <div class="form-group">
+                    <label for="member-cert-passphrase">{{ _('Passphrase') }}</label>
+                    <input type="text" id="member-cert-passphrase" readonly>
+                </div>
+                <button type="button" class="btn btn-secondary" id="btn-copy-member-cert-passphrase">{{ _('Copy passphrase') }}</button>
+                <p class="form-hint" id="member-cert-expiry"></p>
+                <h3>{{ _('Installing the certificate') }}</h3>
+                <ul class="form-hint">
+                    <li>{{ _('Android: Settings > Security > Encryption & credentials > Install a certificate > VPN & app user certificate, then pick the file and enter the passphrase.') }}</li>
+                    <li>{{ _('Windows: double-click the file and follow the wizard with the passphrase.') }}</li>
+                </ul>
+                <p class="form-hint">{{ _("Afterwards close the browser completely and open the GADNET Browser sign-in page again; choose Sign in with certificate and PIN.") }}</p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-member-cert-cancel">{{ _('Close') }}</button>
+            <button type="button" class="btn btn-primary" id="btn-member-cert-generate">{{ _('Generate certificate') }}</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="edit-user-modal" class="modal people-users-dialog" aria-labelledby="edit-user-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="edit-user-title">{{ _('Edit User') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-edit-user">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="edit-user-form">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="edit-display-name">{{ _("Display Name") }}</label>
+                    <input type="text" id="edit-display-name" name="display_name" maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label for="edit-policy-roles">{{ _('Roles') }}</label>
+                    <select id="edit-policy-roles" name="policy_roles" multiple size="5" aria-describedby="edit-policy-roles-hint"></select>
+                    <small class="form-hint" id="edit-policy-roles-hint">{{ _("Restrictions from every selected role add up. Saving re-applies the DNS policy to this person's devices and sign-ins.") }}</small>
+                </div>
+                <section class="user-browsers" aria-labelledby="edit-user-browsers-title">
+                    <h3 class="form-section-title" id="edit-user-browsers-title">{{ _('Paired GADNET Browsers') }}</h3>
+                    <p class="form-hint">{{ _("Each paired browser enforces this person's rules. Disconnecting one signs it out at once; the person pairs it again with a passkey or a new pairing code.") }}</p>
+                    <ul id="edit-user-browsers" class="guardian-list user-browser-list" aria-labelledby="edit-user-browsers-title"></ul>
+                    <p class="form-hint" id="edit-user-browsers-status" role="status" aria-live="polite"></p>
+                    <div class="user-browsers__actions">
+                        <button type="button" class="btn btn-sm btn-secondary" id="btn-user-browser-policy">
+                            <img src="/static/images/icons/18/eye.png" alt="" class="icon-png icon-sm"> {{ _('Preview browser policy') }}
+                        </button>
+                        <button type="button" class="btn btn-sm btn-danger" id="btn-user-browsers-revoke-all" hidden>{{ _('Disconnect all') }}</button>
+                        <button type="button" class="btn btn-sm btn-secondary" id="btn-user-posture" data-i18n="posture.title">{{ _('Device security requirements') }}</button>
+                    </div>
+                </section>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-edit-user">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary">{{ _('Save') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+
+
+<dialog data-config-sheet="" id="user-devices-modal" class="modal people-users-dialog" aria-labelledby="user-devices-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="user-devices-title">{{ _('Devices') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-user-devices">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <p class="form-info">{{ _('The devices that belong to this person. Their DNS rules and household role apply to these devices.') }}</p>
+            <ul id="user-devices-list" class="user-devices-list" aria-live="polite"></ul>
+            <div class="form-group user-devices-add">
+                <label for="user-devices-select" class="form-label">{{ _('Assign a device') }}</label>
+                <div class="user-devices-add-row">
+                    <select id="user-devices-select" class="form-select"></select>
+                    <button type="button" class="btn btn-primary" id="btn-user-devices-assign">{{ _('Assign') }}</button>
+                </div>
+                <p class="form-hint">{{ _('A device that already belongs to someone else moves to this person.') }}</p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-user-devices-close">{{ _('Close') }}</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="wide" id="browser-policy-modal" class="modal people-users-dialog" aria-labelledby="browser-policy-title browser-policy-person">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <div class="browser-policy__heading">
+                <h2 id="browser-policy-title">{{ _('GADNET Browser policy') }}</h2>
+                <p id="browser-policy-person" class="browser-policy__person"></p>
+            </div>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-browser-policy">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <p class="form-info browser-policy__intro">{{ _("What this person's GADNET Browser receives from the router right now. At home the router also applies its own DNS rules to every page the browser opens.") }}</p>
+            <div id="browser-policy-body" class="browser-policy"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-browser-policy-close">{{ _('Close') }}</button>
+        </div>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block footer %}
+{% include "partials/admin_footer.html" with context %}
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/qrcode.min.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/admin-table-utils.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/blocked-words.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/creator-lists.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/entity-timeline.js?v={{ asset_version }}-sheets-2"></script>
+<script defer src="/static/js/users-access.js?v={{ asset_version }}-users-guardian"></script>
+<script defer src="/static/js/users.js?v={{ asset_version }}-users-guardian"></script>
+<script defer src="/static/js/device-posture-settings.js?v={{ asset_version }}"></script>
+{% endblock %}

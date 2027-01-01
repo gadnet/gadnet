@@ -1,0 +1,167 @@
+#!/sbin/openrc-run
+
+description="GADNET First-Boot Stage 2 - Post-Restart Setup"
+
+rc_start_timeout=600
+
+depend() {
+    need overlay-loaded
+    need localmount
+    after sysctl networking
+    before gadnet local
+    keyword -timeout
+}
+
+start_pre() {
+    if [ -f /run/gadnet-overlay-degraded ]; then
+        eerror "overlay degraded ($(cat /run/gadnet-overlay-degraded 2>/dev/null)) - refusing to start"
+        eerror "evidence: SD .gadnet-logs/ and /var/lib/gadnet/boot-stages.log"
+        return 1
+    fi
+    return 0
+}
+
+start() {
+    ebegin "Starting GADNET First-Boot Stage 2"
+
+    if pgrep -f '(^|[/[:space:]])first-boot-stage1\.sh($|[[:space:]])' > /dev/null 2>&1; then
+        ewarn "═══════════════════════════════════════════════════════════════"
+        ewarn "Stage 1 is still running - deferring Stage 2"
+        ewarn "═══════════════════════════════════════════════════════════════"
+        ewarn "This service was likely auto-started by OpenRC when added to runlevel"
+        ewarn "Stage 2 will run automatically after system restart"
+        ewarn "No action required - this is expected behavior"
+        eend 0
+        return 0
+    fi
+
+    local pidfile="/run/first-boot-stage2.pid"
+    if [ -f "$pidfile" ]; then
+        local existing_pid
+        existing_pid="$(cat "$pidfile" 2>/dev/null || echo)"
+        if [ -n "$existing_pid" ] && kill -0 "$existing_pid" 2>/dev/null; then
+            einfo "first-boot-stage2 already running (pid=$existing_pid) - ignoring duplicate start"
+            eend 0
+            return 0
+        fi
+        rm -f "$pidfile" 2>/dev/null || true
+    fi
+    echo $$ > "$pidfile" 2>/dev/null || true
+
+    if [ -f "/etc/gadnet/.first-boot-completed" ]; then
+        ewarn "First-boot already completed - skipping"
+        rc-update del first-boot-stage2 default 2>/dev/null || true
+        eend 0
+        return 0
+    fi
+
+    if [ ! -f "/etc/gadnet/.stage1-completed" ]; then
+        eerror "═══════════════════════════════════════════════════════════════"
+        eerror "Stage 1 completion flag NOT FOUND - Stage 2 cannot run"
+        eerror "Expected flag: /etc/gadnet/.stage1-completed"
+        eerror "Diagnostic information:"
+        eerror "  /etc/gadnet exists: $([ -d /etc/gadnet ] && echo 'YES' || echo 'NO')"
+        eerror "  /etc/gadnet contents: $(find /etc/gadnet -maxdepth 1 -mindepth 1 2>/dev/null | wc -l) files"
+        eerror "  Overlay loaded: $(grep -qE '(tmpfs|overlay).*/etc' /proc/mounts && echo 'MAYBE' || echo 'UNKNOWN')"
+        eerror "Possible causes:"
+        eerror "  1. Stage 1 never completed successfully"
+        eerror "  2. LBU commit failed during Stage 1"
+        eerror "  3. Overlay not loading on boot (check overlay-check service)"
+        eerror "  4. Boot media corruption or space issues"
+        eerror "═══════════════════════════════════════════════════════════════"
+        eend 1
+        return 1
+    fi
+    einfo "Stage 1 completion flag found - proceeding with Stage 2"
+
+    local current_boot_id stage1_boot_id
+    current_boot_id=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo "unknown")
+    stage1_boot_id=$(cat /etc/gadnet/.stage1-boot-id 2>/dev/null || echo "")
+
+    if [ -n "$stage1_boot_id" ] && [ "$current_boot_id" = "$stage1_boot_id" ]; then
+        eerror "═══════════════════════════════════════════════════════════════"
+        eerror "CRITICAL: System has NOT restarted since Stage 1!"
+        eerror "═══════════════════════════════════════════════════════════════"
+        eerror "Boot ID is IDENTICAL - no restart has occurred"
+        eerror "  Stage 1 boot_id: $stage1_boot_id"
+        eerror "  Current boot_id: $current_boot_id"
+        eerror ""
+        eerror "Stage 2 REQUIRES a system restart after Stage 1 to:"
+        eerror "  - Load kernel modules configured in Stage 1"
+        eerror "  - Apply sysctl settings"
+        eerror "  - Initialize network bridges properly"
+        eerror ""
+        eerror "ACTION REQUIRED: Restart the system"
+        eerror "  Option 1: reboot"
+        eerror "  Option 2: Power cycle the device"
+        eerror "═══════════════════════════════════════════════════════════════"
+        eend 1
+        return 1
+    elif [ -n "$stage1_boot_id" ]; then
+        einfo "Boot ID changed - restart confirmed"
+        einfo "  Stage 1 boot_id: $stage1_boot_id"
+        einfo "  Current boot_id: $current_boot_id"
+    else
+        ewarn "No boot_id saved by Stage 1 - using fallback verification methods"
+    fi
+
+    local uptime_seconds
+    uptime_seconds=$(awk '{print int($1)}' /proc/uptime 2>/dev/null || echo "999999")
+
+    local tmpfs_flag_exists=0
+    [ -f "/tmp/.stage1-needs-restart" ] && tmpfs_flag_exists=1
+
+    if [ -z "$stage1_boot_id" ]; then
+        if [ "$uptime_seconds" -lt 600 ]; then
+            einfo "System uptime is ${uptime_seconds}s - recent reboot detected"
+            [ -f "/tmp/.stage1-needs-restart" ] && rm -f "/tmp/.stage1-needs-restart"
+        elif [ "$tmpfs_flag_exists" -eq 0 ]; then
+            einfo "Tmpfs flag cleared - restart confirmed"
+        elif [ "$tmpfs_flag_exists" -eq 1 ] && [ "$uptime_seconds" -gt 600 ]; then
+            eerror "═══════════════════════════════════════════════════════════════"
+            eerror "System has NOT restarted since Stage 1 completion!"
+            eerror "Stage 2 REQUIRES a clean boot after Stage 1"
+            eerror "Please restart the system to continue with Stage 2"
+            eerror "═══════════════════════════════════════════════════════════════"
+            eerror "Debug: Uptime=${uptime_seconds}s, tmpfs_flag=${tmpfs_flag_exists}"
+            eend 1
+            return 1
+        fi
+    fi
+
+    [ -f "/tmp/.stage1-needs-restart" ] && rm -f "/tmp/.stage1-needs-restart"
+
+    if [ ! -f "/etc/gadnet/.stage2-active" ]; then
+        touch /etc/gadnet/.stage2-active 2>/dev/null || true
+        chmod 644 /etc/gadnet/.stage2-active 2>/dev/null || true
+        chown root:gadnet /etc/gadnet/.stage2-active 2>/dev/null || true
+        einfo "Stage 2 marker created at /etc/gadnet/.stage2-active"
+    fi
+
+
+    if [ -x "/opt/gadnet/scripts/deployment/first-boot/first-boot-stage2.sh" ]; then
+        /opt/gadnet/scripts/deployment/first-boot/first-boot-stage2.sh
+        local result=$?
+
+        rm -f "$pidfile" 2>/dev/null || true
+
+        if [ $result -eq 0 ]; then
+            rc-update del first-boot-stage2 default 2>/dev/null || true
+            eend 0
+        else
+            eerror "Stage 2 script failed"
+            eend 1
+        fi
+
+        return $result
+    else
+        rm -f "$pidfile" 2>/dev/null || true
+        eerror "Stage 2 script not found or not executable"
+        eend 1
+        return 1
+    fi
+}
+
+stop() {
+    return 0
+}

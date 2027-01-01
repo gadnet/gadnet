@@ -1,0 +1,12 @@
+import base64
+
+TEST_FILE_ENCRYPTION_KEY = "test_encryption_key_for_testing_32chars_minimum_length"
+TEST_FILE_STORAGE_SALT = base64.b64encode(
+    b"test_salt_for_file_storage_32chars_minimum"
+).decode("utf-8")
+TEST_JWT_SECRET_KEY = "test_jwt_secret_key_for_testing_minimum_32_characters"
+TEST_ENCRYPTION_KEY = "test_encryption_key_for_testing_minimum_32_characters"
+TEST_BACKUP_ENCRYPTION_KEY = "test_backup_key_for_testing_minimum_32_characters"
+TEST_API_SECRET_KEY = "test_api_secret_key_for_testing_minimum_32_characters"
+TEST_PIN_HMAC_SECRET = "test_pin_hmac_secret_for_testing_minimum_32_characters"
+TEST_PIN_PEPPER = "test_pin_pepper_for_testing_minimum_32_characters"

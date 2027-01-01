@@ -1,0 +1,1246 @@
+{
+  "version": "2026-10-21.1",
+  "reviewed_at": "2026-10-21",
+  "coverage": "source-reviewed; DNS probes are not playback tests",
+  "source_revisions": {
+    "v2fly/domain-list-community": "e8f6d1e5c4a01cda943c0784ffa834340eeab5ae",
+    "nextdns/services": "4b73ad9798dc4f75842c9e21c1c45b04be524412"
+  },
+  "services": [
+    {
+      "id": "playstation",
+      "name": "PlayStation Network",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "playstation.com",
+        "playstation.net",
+        "playstationnetwork.com",
+        "sonyentertainmentnetwork.com"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/playstation"
+      ]
+    },
+    {
+      "id": "xbox",
+      "name": "Xbox / Game Pass",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "dl.delivery.mp.microsoft.com",
+        "gamepass.com",
+        "xbox.com",
+        "xboxgamepass.com",
+        "xboxlive.com",
+        "xboxservices.com"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time",
+        "system-microsoft-login"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/xbox",
+        "https://learn.microsoft.com/en-us/gaming/gdk/docs/gdk-dev/console-dev/dev-kits/settings/configure-dev-network"
+      ]
+    },
+    {
+      "id": "steam",
+      "name": "Steam / Steam Deck",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "steambroadcast.akamaized.net",
+        "steamcdn-a.akamaihd.net",
+        "steamcommunity-a.akamaihd.net",
+        "steamcommunity.com",
+        "steamconnecttest.com",
+        "steamcontent.com",
+        "steamgames.com",
+        "steampipe.akamaized.net",
+        "steampowered.com",
+        "steamserver.net",
+        "steamstatic.com",
+        "steamstore-a.akamaihd.net",
+        "steamusercontent-a.akamaihd.net",
+        "steamusercontent.com",
+        "steamuserimages-a.akamaihd.net",
+        "steamvideo-a.akamaihd.net"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/steam",
+        "https://help.steampowered.com/en/faqs/view/2EA8-4D75-DA21-31EB"
+      ]
+    },
+    {
+      "id": "epicgames",
+      "name": "Epic Games / Fortnite",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "cdn.arkoselabs.com",
+        "cdn1.unrealengine.com",
+        "cdn2.unrealengine.com",
+        "eac-cdn.com",
+        "easy.ac",
+        "easyanticheat.net",
+        "egdownload.fastly-edge.com",
+        "epic-games-api.arkoselabs.com",
+        "epicgames-download1.akamaized.net",
+        "epicgames.com",
+        "epicgames.dev",
+        "epicgamescdn.com",
+        "fortnite.com",
+        "js.hcaptcha.com",
+        "newassets.hcaptcha.com"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/epicgames",
+        "https://www.epicgames.com/help/c-36624475/c-35761596/a15422130"
+      ]
+    },
+    {
+      "id": "nintendo",
+      "name": "Nintendo Switch / Nintendo Account",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "nintendo-europe.com",
+        "nintendo.co.jp",
+        "nintendo.com",
+        "nintendo.net",
+        "nintendonetwork.net",
+        "nintendoswitch.com",
+        "nintendoswitch.net",
+        "nintendowifi.net"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/nintendo"
+      ]
+    },
+    {
+      "id": "gog",
+      "name": "GOG / GOG GALAXY",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "gog-cdn.akamaized.net",
+        "gog-services.com",
+        "gog-statics.com",
+        "gog.com",
+        "gogalaxy.com"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/gog"
+      ]
+    },
+    {
+      "id": "ea",
+      "name": "EA app / EA Play",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "cloudsync-prod.s3.amazonaws.com",
+        "ea.com",
+        "eaplay.com",
+        "easports.com",
+        "origin-a.akamaihd.net",
+        "origin.com",
+        "rtm.tnt-ea.com"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/ea",
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/origin"
+      ]
+    },
+    {
+      "id": "battlenet",
+      "name": "Battle.net / Blizzard",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "battle.net",
+        "blizzard.com",
+        "blz-contentstack.com",
+        "blzddist1-a.akamaihd.net",
+        "blzddistkr1-a.akamaihd.net",
+        "bnetcmsus-a.akamaihd.net",
+        "bnetproduct-a.akamaihd.net",
+        "bnetshopus.akamaized.net"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/blizzard"
+      ]
+    },
+    {
+      "id": "ubisoft",
+      "name": "Ubisoft Connect",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "ubi.com",
+        "ubisoft-orbit-savegames.s3.amazonaws.com",
+        "ubisoft-uplay-savegames.s3.amazonaws.com",
+        "ubisoft.com",
+        "ubisoftconnect.com",
+        "ubistatic1-a.akamaihd.net",
+        "ubistatic10-a.akamaihd.net",
+        "ubistatic11-a.akamaihd.net",
+        "ubistatic14-a.akamaihd.net",
+        "ubistatic16-a.akamaihd.net",
+        "ubistatic17-a.akamaihd.net",
+        "ubistatic18-a.akamaihd.net",
+        "ubistatic19-a.akamaihd.net",
+        "ubistatic2-a.akamaihd.net",
+        "ubistatic20-a.akamaihd.net",
+        "ubistatic21-a.akamaihd.net",
+        "ubistatic22-a.akamaihd.net",
+        "ubistatic23-a.akamaihd.net",
+        "ubistatic24-a.akamaihd.net",
+        "ubistatic3-a.akamaihd.net",
+        "ubistatic4-a.akamaihd.net",
+        "ubistatic5-a.akamaihd.net",
+        "ubistatic6-a.akamaihd.net",
+        "ubistatic7-a.akamaihd.net",
+        "ubistatic8-a.akamaihd.net",
+        "ubistatic9-a.akamaihd.net",
+        "uplay.com"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/ubisoft"
+      ]
+    },
+    {
+      "id": "riot",
+      "name": "Riot Games / LoL / VALORANT",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "leagueoflegends.com",
+        "lolstatic-a.akamaihd.net",
+        "lolstatic.com",
+        "lolusercontent.com",
+        "playvalorant.com",
+        "pvp.net",
+        "rgpub.io",
+        "riotcdn.net",
+        "riotgames.com",
+        "riotgames.net",
+        "rstatic.net"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/riot"
+      ]
+    },
+    {
+      "id": "roblox",
+      "name": "Roblox",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "rbxcdn.com",
+        "rbxinfra.net",
+        "roblox-api.arkoselabs.com",
+        "roblox.com",
+        "robloxcorp.s.llnwi.net"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/roblox"
+      ]
+    },
+    {
+      "id": "minecraft",
+      "name": "Minecraft / Mojang",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "minecraft-services.net",
+        "minecraft.net",
+        "minecraftservices.com",
+        "mojang.com"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time",
+        "system-microsoft-login"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/mojang"
+      ]
+    },
+    {
+      "id": "rockstar",
+      "name": "Rockstar Games Launcher",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "gamedownloads-rockstargames-com.akamaized.net",
+        "media-rockstargames-com.akamaized.net",
+        "rockstargames.com",
+        "rsg.ms",
+        "rsg.sc"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/rockstar"
+      ]
+    },
+    {
+      "id": "geforce-now",
+      "name": "NVIDIA GeForce NOW",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "geforcenow.com",
+        "gx.nvidia.com",
+        "images.nvidia.com",
+        "login.nvgs.nvidia.com",
+        "login.nvidia.com",
+        "nvidiagrid.net",
+        "public.games.geforce.com"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://play.geforcenow.com"
+      ]
+    },
+    {
+      "id": "boosteroid",
+      "name": "Boosteroid",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "boosteroid.com"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://boosteroid.com"
+      ]
+    },
+    {
+      "id": "amazon-luna",
+      "name": "Amazon Luna",
+      "category": "gaming",
+      "description": "Logowanie, platforma i pobieranie. Serwery konkretnych gier i połączenia między graczami mogą wymagać dodatkowych reguł.",
+      "domains": [
+        "luna.amazon.ca",
+        "luna.amazon.co.uk",
+        "luna.amazon.com",
+        "luna.amazon.com.be",
+        "luna.amazon.de",
+        "luna.amazon.es",
+        "luna.amazon.fr",
+        "luna.amazon.it",
+        "luna.amazon.nl",
+        "luna.amazon.pl",
+        "luna.amazon.se",
+        "m.media-amazon.com",
+        "tempo.digital.a2z.com"
+      ],
+      "ports": [],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://luna.amazon.com"
+      ]
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "netflix.com",
+        "netflix.net",
+        "nflxext.com",
+        "nflximg.com",
+        "nflximg.net",
+        "nflxsearch.net",
+        "nflxso.net",
+        "nflxvideo.net"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/netflix",
+        "https://openconnect.netflix.com/mobiledeliverydomains.txt"
+      ]
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube / YouTube Kids",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "accounts.google.com",
+        "ggpht.com",
+        "googlevideo.com",
+        "oauth2.googleapis.com",
+        "youtu.be",
+        "youtube-nocookie.com",
+        "youtube.com",
+        "youtube.googleapis.com",
+        "youtubei.googleapis.com",
+        "ytimg.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/youtube"
+      ]
+    },
+    {
+      "id": "disneyplus",
+      "name": "Disney+",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "bamgrid.com",
+        "bamtech.net",
+        "disneyaccount.com",
+        "disneyplus.com",
+        "disneystreaming.com",
+        "dmed.technology",
+        "dssott.com",
+        "streamingdisney.net"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/disney",
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/bamtech"
+      ]
+    },
+    {
+      "id": "primevideo",
+      "name": "Amazon Prime Video",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "aiv-cdn.net",
+        "amazonvideo.com",
+        "d1v5ir2lpwr8os.cloudfront.net",
+        "d22qjgkvxw22r6.cloudfront.net",
+        "d25xi40x97liuc.cloudfront.net",
+        "d27xxe7juh1us6.cloudfront.net",
+        "dmqdd6hw24ucf.cloudfront.net",
+        "images-eu.ssl-images-amazon.com",
+        "images-fe.ssl-images-amazon.com",
+        "images-na.ssl-images-amazon.com",
+        "m.media-amazon.com",
+        "primevideo.com",
+        "prod.service.minerva.devices.a2z.com",
+        "pv-cdn.net",
+        "static.siege-amazon.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/primevideo"
+      ]
+    },
+    {
+      "id": "hbomax",
+      "name": "HBO Max / Max",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "discomax.com",
+        "h264.io",
+        "hbo.com",
+        "hbomax-images.warnermediacdn.com",
+        "hbomax.com",
+        "hbomaxcdn.com",
+        "max.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/hbo"
+      ]
+    },
+    {
+      "id": "appletv",
+      "name": "Apple TV",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "appleid.apple.com",
+        "hls-amt.itunes.apple.com",
+        "hls.itunes.apple.com",
+        "idmsa.apple.com",
+        "np-edge.itunes.apple.com",
+        "play-edge.itunes.apple.com",
+        "tv.apple.com",
+        "tv.applemusic.com",
+        "uts-api.itunes.apple.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/apple-tvplus"
+      ]
+    },
+    {
+      "id": "skyshowtime",
+      "name": "SkyShowtime",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "api.atom.eu.summerott.com",
+        "cssott.com",
+        "skyshowtime.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://www.skyshowtime.com/pl"
+      ]
+    },
+    {
+      "id": "canalplus",
+      "name": "CANAL+",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "canalplus.com",
+        "canalplus.pl",
+        "canalplus.pro",
+        "service.canal-plus.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://www.canalplus.com/pl/"
+      ]
+    },
+    {
+      "id": "player",
+      "name": "Player",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "at-app.cdntvn.pl",
+        "mackerel.nvtvt.com",
+        "nuvi2.cdntvn.pl",
+        "oauth.account.tvn.pl",
+        "pix2.services.tvn.pl",
+        "player.pl",
+        "rcontent.services.tvn.pl",
+        "tools.services.tvn.pl"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://player.pl"
+      ]
+    },
+    {
+      "id": "polsatboxgo",
+      "name": "Polsat Box Go",
+      "category": "vod",
+      "description": "Serwis, API i Plus CDN. Sieć dostarczania wideo jest współdzielona z innymi usługami operatora.",
+      "domains": [
+        "b2c.redefine.pl",
+        "getmedia.redefine.pl",
+        "ipla.tv",
+        "polsatboxgo.pl",
+        "redirector.redefine.pl",
+        "pluscdn.pl"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://polsatboxgo.pl/start"
+      ]
+    },
+    {
+      "id": "tvp-vod",
+      "name": "TVP VOD / TVP Sport",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "api.tvp.pl",
+        "s.tvp.pl",
+        "sport.tvp.pl",
+        "vod.tvp.pl"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://vod.tvp.pl"
+      ]
+    },
+    {
+      "id": "megogo",
+      "name": "MEGOGO",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "megogo.net",
+        "vcdn.biz"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://megogo.net/pl"
+      ]
+    },
+    {
+      "id": "rakutentv",
+      "name": "Rakuten TV",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "payvault.global.rakuten.com",
+        "rakuten.tv",
+        "static-content.payment.global.rakuten.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://www.rakuten.tv/pl"
+      ]
+    },
+    {
+      "id": "crunchyroll",
+      "name": "Crunchyroll",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "crunchyroll.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://www.crunchyroll.com"
+      ]
+    },
+    {
+      "id": "viki",
+      "name": "Rakuten Viki",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "login.account.rakuten.com",
+        "viki.com",
+        "viki.io",
+        "vikiplatform.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://www.viki.com"
+      ]
+    },
+    {
+      "id": "mubi",
+      "name": "MUBI",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "mubi.com",
+        "mubicdn.net"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/mubi"
+      ]
+    },
+    {
+      "id": "plex",
+      "name": "Plex",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "plex.services",
+        "plex.tv",
+        "plexapp.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/plex"
+      ]
+    },
+    {
+      "id": "twitch",
+      "name": "Twitch",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "ext-twitch.tv",
+        "jtvnw.net",
+        "live-video.net",
+        "ttvnw.net",
+        "twitch.tv",
+        "twitchcdn.net",
+        "twitchsvc.net"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/twitch"
+      ]
+    },
+    {
+      "id": "dazn",
+      "name": "DAZN",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "dazn-api.com",
+        "dazn.com",
+        "dazndn.com",
+        "daznfeeds.com",
+        "daznplayer.com",
+        "daznservices.com",
+        "indazn.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/dazn"
+      ]
+    },
+    {
+      "id": "discoveryplus",
+      "name": "discovery+",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "disco-api.com",
+        "discoveryplus.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/discoveryplus"
+      ]
+    },
+    {
+      "id": "paramountplus",
+      "name": "Paramount+",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "cbsaavideo.com",
+        "cbsivideo.com",
+        "paramountplus.com",
+        "pplusstatic.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://www.paramountplus.com"
+      ]
+    },
+    {
+      "id": "peacock",
+      "name": "Peacock",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "api.atom.nbcuott.com",
+        "peacocktv.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://www.peacocktv.com"
+      ]
+    },
+    {
+      "id": "hulu",
+      "name": "Hulu",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "hulu.com",
+        "hulu.playback.edge.bamgrid.com",
+        "huluim.com",
+        "hulustream.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/hulu"
+      ]
+    },
+    {
+      "id": "plutotv",
+      "name": "Pluto TV",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "pluto.tv",
+        "plutotv.net"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/plutotv"
+      ]
+    },
+    {
+      "id": "tubi",
+      "name": "Tubi",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "tubi.io",
+        "tubi.tv",
+        "tubi.video",
+        "tubitv.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/tubi"
+      ]
+    },
+    {
+      "id": "bbc-iplayer",
+      "name": "BBC iPlayer",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "bbc.co.uk",
+        "bbc.com",
+        "bbc.mp-pxcdn.com",
+        "bbc.net.uk",
+        "bbci.co.uk",
+        "bbcmedia.co.uk",
+        "vod-dash-uk-live.akamaized.net",
+        "vod-hls-uk-live.akamaized.net",
+        "vod-sub-uk-live.akamaized.net",
+        "vs-cmaf-push-uk-live.akamaized.net"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/bbc"
+      ]
+    },
+    {
+      "id": "itvx",
+      "name": "ITVX",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "itv.com",
+        "itvpnp.live.ott.irdeto.com",
+        "itvstatic.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://www.itv.com"
+      ]
+    },
+    {
+      "id": "channel4",
+      "name": "Channel 4",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "c4assets.com",
+        "channel4.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://www.channel4.com"
+      ]
+    },
+    {
+      "id": "arte",
+      "name": "ARTE",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "arte.tv",
+        "arteptweb-a.akamaihd.net"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://www.arte.tv/pl/"
+      ]
+    },
+    {
+      "id": "vimeo",
+      "name": "Vimeo",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "vimeo-video.map.fastly.net",
+        "vimeo.com",
+        "vimeo.map.fastly.net",
+        "vimeocdn.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/nextdns/services/blob/4b73ad9798dc4f75842c9e21c1c45b04be524412/services/vimeo"
+      ]
+    },
+    {
+      "id": "dailymotion",
+      "name": "Dailymotion",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "dailymotion.com",
+        "dm-event.net",
+        "dmcdn.net"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://github.com/v2fly/domain-list-community/blob/e8f6d1e5c4a01cda943c0784ffa834340eeab5ae/data/dailymotion"
+      ]
+    },
+    {
+      "id": "f1tv",
+      "name": "F1 TV",
+      "category": "vod",
+      "description": "Serwis, logowanie i wskazane adresy dostarczania wideo. Odtwarzanie zależy od aplikacji, regionu i pakietu.",
+      "domains": [
+        "f1prodlive.akamaized.net",
+        "f1prodvod.akamaized.net",
+        "formula1.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [
+        "system-connectivity",
+        "system-time"
+      ],
+      "sources": [
+        "https://f1tv.formula1.com"
+      ]
+    },
+    {
+      "id": "system-connectivity",
+      "name": "Sprawdzanie łączności",
+      "category": "system",
+      "description": "Wyłącznie adresy sprawdzania dostępu do internetu.",
+      "domains": [
+        "captive.apple.com",
+        "clients3.google.com",
+        "connectivitycheck.android.com",
+        "connectivitycheck.gstatic.com",
+        "detectportal.firefox.com",
+        "msftconnecttest.com"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [],
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows-server/networking/ncsi/ncsi-overview"
+      ]
+    },
+    {
+      "id": "system-time",
+      "name": "Synchronizacja czasu",
+      "category": "system",
+      "description": "Czas potrzebny do poprawnego działania certyfikatów i DRM.",
+      "domains": [
+        "pool.ntp.org",
+        "time.apple.com",
+        "time.cloudflare.com",
+        "time.google.com",
+        "time.windows.com"
+      ],
+      "ports": [
+        123
+      ],
+      "requires": [],
+      "sources": [
+        "https://www.ntppool.org/"
+      ]
+    },
+    {
+      "id": "system-microsoft-login",
+      "name": "Logowanie Microsoft",
+      "category": "system",
+      "description": "Logowanie kontem Microsoft wymagane przez Xbox i Minecraft; współdzielone z innymi usługami Microsoft.",
+      "domains": [
+        "aadcdn.msauth.net",
+        "aadcdn.msftauth.net",
+        "account.live.com",
+        "login.live.com",
+        "login.microsoftonline.com",
+        "logincdn.msauth.net",
+        "logincdn.msftauth.net"
+      ],
+      "ports": [
+        80,
+        443
+      ],
+      "requires": [],
+      "sources": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/authentication-national-cloud"
+      ]
+    }
+  ]
+}

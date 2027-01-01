@@ -1,0 +1,17 @@
+GADNET — Zero Trust Network Router
+Copyright 2026 Michal Maciak
+
+The GADNET router core, AURA and on-device clients use AGPL-3.0-only
+(LICENSE). Michal Maciak also offers commercial license agreements for
+the core. Contact admin@gadnet.pl for terms.
+
+The GADNET server implementations browser-relay, code-portal,
+distribution-registry (key.gadnet) and update-server are separate from
+the router core and use FSL-1.1-ALv2. Each includes its own LICENSE.
+
+Download the corresponding router core source from the router at
+/static/licenses/gadnet/core-source.tar.gz. See SOURCE.md for build inputs.
+
+Snapshots and release payloads retain the licenses accompanying them.
+Third-party software and datasets are governed by their own notices.
+See TRADEMARK.md for use of the GADNET name and logo.

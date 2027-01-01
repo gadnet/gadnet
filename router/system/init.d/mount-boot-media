@@ -1,0 +1,277 @@
+#!/sbin/openrc-run
+
+name="Mount Boot Media Service"
+description="Mount boot media partition for overlay and persistent storage access"
+
+rc_start_timeout=300
+
+depend() {
+    need localmount
+
+    before overlay-check
+    before load-bridge-modules
+
+    keyword -shutdown
+}
+
+if [ -r /opt/gadnet/scripts/lib/openrc-logging.sh ]; then
+    . /opt/gadnet/scripts/lib/openrc-logging.sh
+else
+    log_info()  { logger -t mount-boot-media -p daemon.info    -- "$*"; einfo "$*"; }
+    log_warn()  { logger -t mount-boot-media -p daemon.warning -- "$*"; ewarn "$*"; }
+    log_error() { logger -t mount-boot-media -p daemon.err     -- "$*"; eerror "$*"; }
+fi
+
+_mbm_load_boot_media_lib() {
+    BOOT_MEDIA_VFAT_PERM_OPTS="uid=0,gid=0,fmask=0177,dmask=0077"
+    if [ -f /opt/gadnet/scripts/lib/boot-media.sh ] \
+        && [ "$(stat -c %u /opt/gadnet/scripts/lib/boot-media.sh 2>/dev/null)" = 0 ]; then
+        . /opt/gadnet/scripts/lib/boot-media.sh
+        return 0
+    fi
+    return 1
+}
+
+_mbm_make_private() {
+    _mbm_load_boot_media_lib || return 0
+    [ -n "$(boot_media_mounts_open)" ] || return 0
+    if boot_media_remount_private; then
+        log_info "boot media remounted root-only (fmask=0177)"
+    else
+        log_warn "boot media still readable by every uid - busy, retried at the next boot"
+    fi
+}
+
+mount_boot_media() {
+    local device="$1"
+    local mount_point="$2"
+    local fstype="$3"
+
+    if command -v mountpoint >/dev/null 2>&1; then
+        if mountpoint -q "$mount_point" 2>/dev/null; then
+            log_info "$mount_point is already mounted (left as-is, ro)"
+            [ "$fstype" = "vfat" ] && _mbm_make_private
+            return 0
+        fi
+    elif findmnt "$mount_point" >/dev/null 2>&1; then
+        log_info "$mount_point is already mounted (findmnt)"
+        [ "$fstype" = "vfat" ] && _mbm_make_private
+        return 0
+    fi
+
+    if [ ! -b "$device" ]; then
+        return 1
+    fi
+
+    mkdir -p "$mount_point" 2>/dev/null || true
+
+    if [ -n "$fstype" ]; then
+        # — WS5 2026-07-01: flush,dirsync are vfat mount-time options that cannot be
+        _mbm_opts="rw,noatime"
+        if [ "$fstype" = "vfat" ]; then
+            _mbm_load_boot_media_lib || :
+            _mbm_opts="ro,noatime,${BOOT_MEDIA_VFAT_PERM_OPTS}"
+        fi
+        if mount -t "$fstype" -o "$_mbm_opts" "$device" "$mount_point" 2>/dev/null; then
+            log_info "Successfully mounted $device ($fstype) on $mount_point ($_mbm_opts)"
+            return 0
+        fi
+    else
+        for fs in vfat ext4 ext3 ext2; do
+            if mount -t "$fs" -o rw,noatime "$device" "$mount_point" 2>/dev/null; then
+                log_info "Successfully mounted $device ($fs) on $mount_point (rw)"
+                return 0
+            fi
+        done
+    fi
+
+    return 1
+}
+
+_FSCK_VFAT_TIMEOUT="${FSCK_VFAT_TIMEOUT_SEC:-180}"
+_run_fsck_vfat() {
+    _rfv_dev="$1"
+    mkdir -p /var/log 2>/dev/null || true
+    if command -v timeout >/dev/null 2>&1; then
+        timeout "$_FSCK_VFAT_TIMEOUT" fsck.vfat -a "$_rfv_dev" \
+            </dev/null >>/var/log/mount-boot-media-fsck.log 2>&1
+        _rfv_rc=$?
+        if [ "$_rfv_rc" -eq 124 ] || [ "$_rfv_rc" -eq 143 ]; then
+            log_warn "mount-boot-media: fsck.vfat TIMED OUT after ${_FSCK_VFAT_TIMEOUT}s on $_rfv_dev — continuing to mount"
+        fi
+        return "$_rfv_rc"
+    fi
+    fsck.vfat -a "$_rfv_dev" </dev/null >>/var/log/mount-boot-media-fsck.log 2>&1
+}
+
+_try_mount_mmcblk0p1_with_retries() {
+    local _device="/dev/mmcblk0p1"
+    local _mp="/media/mmcblk0p1"
+    local _max_attempts=10
+    local _delays="0.5 1 1 2 2 3 3 5 5 10"
+    local _delay _attempt=1 _fsck_done=0
+
+    if [ -b "$_device" ] && ! mountpoint -q "$_mp" 2>/dev/null; then
+        if command -v fsck.vfat >/dev/null 2>&1; then
+            log_info "mount-boot-media: preventive fsck.vfat -a on $_device (bounded ${_FSCK_VFAT_TIMEOUT}s)"
+            _run_fsck_vfat "$_device" || \
+                log_warn "mount-boot-media: preventive fsck.vfat reported issues (see /var/log/mount-boot-media-fsck.log)"
+            _fsck_done=1
+        else
+            log_warn "mount-boot-media: fsck.vfat not installed (dosfstools missing) — cannot preventively repair FAT"
+        fi
+    fi
+
+    set -- $_delays
+    while [ "$_attempt" -le "$_max_attempts" ]; do
+        if mount_boot_media "$_device" "$_mp" "vfat"; then
+            log_info "mount-boot-media: $_mp mounted on attempt $_attempt"
+            return 0
+        fi
+        _delay="$1"; shift || _delay=10
+        if [ ! -b "$_device" ]; then
+            log_info "mount-boot-media: $_device not yet a block device — sleep ${_delay}s, retry $((_attempt + 1))/$_max_attempts"
+        else
+            if [ "$_attempt" -ge 3 ] && [ "$_fsck_done" -eq 0 ]; then
+                _fsck_done=1
+                if command -v fsck.vfat >/dev/null 2>&1; then
+                    log_warn "mount-boot-media: vfat mount failed ${_attempt}× — running fsck.vfat -a $_device (bounded)"
+                    _run_fsck_vfat "$_device" || true
+                else
+                    log_warn "mount-boot-media: vfat mount failed ${_attempt}× and fsck.vfat not installed (dosfstools missing) — cannot auto-repair dirty FAT"
+                fi
+                command -v partx >/dev/null 2>&1 && partx -u /dev/mmcblk0 2>/dev/null || true
+            else
+                log_info "mount-boot-media: $_device present but vfat mount failed — sleep ${_delay}s, retry $((_attempt + 1))/$_max_attempts"
+            fi
+        fi
+        sleep "$_delay" 2>/dev/null || true
+        _attempt=$((_attempt + 1))
+    done
+    log_error "mount-boot-media: exhausted $_max_attempts attempts to mount $_device"
+    return 1
+}
+
+start() {
+    ebegin "Mounting boot media"
+
+    local mounted=false
+    local boot_devices=""
+
+    if _try_mount_mmcblk0p1_with_retries; then
+        mounted=true
+        boot_devices="$boot_devices /media/mmcblk0p1"
+    fi
+
+    if mount_boot_media "/dev/sda1" "/media/sda1" ""; then
+        mounted=true
+        boot_devices="$boot_devices /media/sda1"
+    fi
+
+    if mount_boot_media "/dev/sdb1" "/media/sdb1" ""; then
+        mounted=true
+        boot_devices="$boot_devices /media/sdb1"
+    fi
+
+    if mount_boot_media "/dev/sdc1" "/media/usb" ""; then
+        mounted=true
+        boot_devices="$boot_devices /media/usb"
+    fi
+
+    if $mounted; then
+        log_info "Boot media mounted:$boot_devices"
+
+        [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+            /opt/gadnet/scripts/lib/boot-breadcrumb.sh mount-boot-media 2>/dev/null || true
+
+        local overlay_found=false
+        for media in $boot_devices; do
+            if ls "$media"/*.apkovl.tar.gz >/dev/null 2>&1; then
+                overlay_found=true
+                log_info "Found overlay files in $media"
+            fi
+        done
+
+        if ! $overlay_found; then
+            log_warn "No overlay files found on mounted boot media"
+            log_warn "This may indicate wrong boot media or missing overlay"
+        fi
+
+        eend 0
+    else
+        log_error "No boot media devices found or mountable"
+        log_error "Checked: /dev/mmcblk0p1, /dev/sda1, /dev/sdb1, /dev/sdc1"
+        log_error "System may not be able to access overlay or persistent storage"
+
+        mkdir -p /run 2>/dev/null || true
+        touch /run/gadnet-boot-media-missing 2>/dev/null || true
+        logger -t mount-boot-media -p daemon.err -- "boot media missing — Stage 1 sync_logs_immediate will be a no-op this boot" 2>/dev/null || true
+        echo "[mount-boot-media] boot media MISSING — SD logs will not be preserved this boot" > /dev/kmsg 2>/dev/null || true
+        for _cons in /dev/console /dev/ttyAMA0; do
+            [ -w "$_cons" ] 2>/dev/null && echo "[mount-boot-media] boot media MISSING — SD logs will not be preserved this boot" > "$_cons" 2>/dev/null
+        done
+
+        if [ -b /dev/mmcblk0p1 ]; then
+            eend 1 "mmcblk0p1 present but unmountable after retries + fsck"
+            return 1
+        fi
+
+        eend 0
+        return 0
+    fi
+}
+
+stop() {
+    ebegin "Unmounting boot media"
+
+    sync 2>/dev/null || true
+
+    local mount_points="/media/mmcblk0p1 /media/sda1 /media/sdb1 /media/usb"
+    local unmounted=0
+
+    for mount_point in $mount_points; do
+        if mountpoint -q "$mount_point" 2>/dev/null; then
+            if umount "$mount_point" 2>/dev/null; then
+                log_info "Unmounted $mount_point"
+                unmounted=$((unmounted + 1))
+            else
+                log_warn "Failed to unmount $mount_point (may be in use)"
+            fi
+        fi
+    done
+
+    if [ $unmounted -gt 0 ]; then
+        log_info "Unmounted $unmounted boot media partition(s)"
+    else
+        log_info "No boot media partitions were mounted"
+    fi
+
+    eend 0
+}
+
+status() {
+    local mounted_count=0
+    local mount_points="/media/mmcblk0p1 /media/sda1 /media/sdb1 /media/usb"
+
+    einfo "Boot media mount status:"
+
+    for mount_point in $mount_points; do
+        if mountpoint -q "$mount_point" 2>/dev/null; then
+            local device fstype
+            device=$(findmnt -n -o SOURCE "$mount_point" 2>/dev/null)
+            fstype=$(findmnt -n -o FSTYPE "$mount_point" 2>/dev/null)
+            einfo "  $mount_point: mounted from $device ($fstype)"
+            mounted_count=$((mounted_count + 1))
+
+            if ls "$mount_point"/*.apkovl.tar.gz >/dev/null 2>&1; then
+                local overlay_count
+                overlay_count=$(ls "$mount_point"/*.apkovl.tar.gz 2>/dev/null | wc -l)
+                einfo "    Overlay files: $overlay_count found"
+            fi
+        fi
+    done
+
+    if [ $mounted_count -eq 0 ]; then
+        ewarn "  No boot media currently mounted"
+    fi
+}

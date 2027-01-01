@@ -1,0 +1,23 @@
+{
+  "kind": "feature",
+  "summary": "Open an AI assistant your policy allows next to the page in the GADNET Browser, block channels and profiles by their author, and fix several administration actions that did nothing.",
+  "summary_pl": "Asystent AI dozwolony przez politykę otwierany obok strony w Przeglądarce GADNET, blokowanie kanałów i profili po autorze oraz naprawa kilku czynności administracyjnych, które nic nie robiły.",
+  "fix": [
+    "The GADNET Browser offers the AI assistants a person may use at their address and opens the chosen one beside the page, where they sign in to their own account",
+    "Each AI service in the catalogue may name its web chat; the router judges it with the person's own DNS policy and offers nothing when it cannot",
+    "BROWSER_AI_AGENTS_ENABLED switches the AI assistant panel off for everyone",
+    "A blocked channel or profile is followed onto its videos, posts, feed cards and comments, not only its own address",
+    "Channel, video and profile lists can be set to allow only the listed authors on a site",
+    "Admins paste links instead of typing identifiers; a guardian can unlock one channel or video for one person",
+    "An administrator can allow developer tools in one person's GADNET Browser",
+    "The remote LAN relay address is a setting, and paired browsers follow the relay their router names",
+    "Unlocking the screen with the certificate PIN, unlocking an account and the passkey check in the setup wizard work again",
+    "Certificate provisioning detects the device address from the caller instead of failing",
+    "A Wi-Fi move from the Setup AP keeps the firewall rule created for the new address",
+    "The captive-portal address and CSRF origins follow the configured router port",
+    "Network map rule history is recorded and shown newest first",
+    "The anonymous diagnostic endpoint that described authentication state is removed, and every public route is reviewed by a test"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

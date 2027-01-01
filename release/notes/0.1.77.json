@@ -1,0 +1,16 @@
+{
+  "kind": "security",
+  "summary": "Renew local HTTPS certificates automatically, adjust voice prompt caching and include the audit-mode printer listener.",
+  "summary_pl": "Automatyczne odnawianie lokalnych certyfikatów HTTPS, dłuższe przechowywanie podpowiedzi asystenta głosowego i dołączenie usługi drukowania w trybie audytu.",
+  "fix": [
+    "Allow an enrolled HTTPS service to fetch its current certificate after proving possession of its registered key. Renewal remains with the router scheduler",
+    "Increase voice prompt cache capacity and panel idle timeout",
+    "Check for the standalone IPP listener during image assembly",
+    "Present factory copy credentials to the official update service when available",
+    "Update rclone to 1.76.0-r1 with patched Go dependencies and require the patched Alpine OpenSSL, BusyBox and libxml2 packages",
+    "Deliver signed ARM64 updates for Wi-Fi authentication, CUPS, ALSA, GLib, SQLite, filelock and pip through OTA and the factory image",
+    "Update the browser certificate export library to node-forge 1.4.4 and the Alpine package manager to 3.0.11"
+  ],
+  "min_from": "0.1.75",
+  "reboot_required": true
+}

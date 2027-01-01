@@ -1,0 +1,15 @@
+{
+  "kind": "feature",
+  "summary": "Improve voice device lookups, add destination context to anomaly alerts, and strengthen access controls and network recovery.",
+  "summary_pl": "Sprawniejsze wyszukiwanie urządzeń głosem, więcej informacji o celach połączeń w alertach i niezawodniejsze reguły dostępu oraz odzyskiwanie łączności.",
+  "fix": [
+    "Make voice searches faster and base answers on current device information",
+    "Use destination history and current collection settings in anomaly detection",
+    "Confirm passkey, session and remote LAN access changes before reporting success",
+    "Add optional partner IKEv2 integration and improve WAN, zone and DNS recovery",
+    "Complete documented API response contracts and strengthen account data export and erasure",
+    "Update the browser cryptography dependency to node-forge 1.4.3"
+  ],
+  "min_from": "0.1.74",
+  "reboot_required": true
+}

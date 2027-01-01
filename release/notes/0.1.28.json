@@ -1,0 +1,20 @@
+{
+  "kind": "feature",
+  "summary": "A device that sets its own address or DNS server is blocked and reported, encrypted DNS to public resolvers no longer bypasses the router's filters, the administrator chooses which alerts reach the phone, and the network map opens a device's details with one tap.",
+  "summary_pl": "Urządzenie, które samo ustawi adres lub serwer DNS, jest blokowane i zgłaszane, szyfrowany DNS do publicznych serwerów nie omija już filtrów routera, administrator wybiera, które alerty trafiają na telefon, a mapa sieci otwiera szczegóły urządzenia jednym dotknięciem.",
+  "fix": [
+    "A device that typed in its own IP address (no address from the router) no longer reaches the router's DNS either, so it cannot pick up another zone's DNS rules",
+    "The administrator is told when a device keeps using an address it was not given, or another device's address; the device is blocked, not isolated",
+    "Firefox no longer switches to its own encrypted DNS on this network, and the names of public DNS-over-HTTPS resolvers do not resolve here",
+    "iCloud Private Relay is turned off on this network by default (iPhones show \"Private Relay is turned off for this network\"); DNS_BLOCK_ICLOUD_PRIVATE_RELAY switches it back",
+    "The block of public DoH/DoT/DoQ resolvers now takes effect (it sat behind the zone rules and never matched), also over HTTP/3 and IPv6, and also when forced router DNS is switched off",
+    "IPv6 (flat mode): a zone's address range can be used only by devices of that zone; router advertisements from clients are dropped even when they imitate the router's address",
+    "VLAN mode: a new address lease is admitted at once instead of at the next periodic pass",
+    "Push > Admin alerts and Settings > Admin alerts: choose off, information or alert for each of 33 events; new alerts for admin sign-in, wrong admin PIN, emergency recovery, ARP spoofing, C2 beacons, update results, low disk and DNS fail-open",
+    "A device released from threat isolation is announced like its isolation",
+    "Network map: a tap on a device opens its details; who it can reach opens from there; on phones the page no longer scrolls under the toolbar",
+    "Network map opened directly by its address no longer fails with \"Authentication failed\""
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

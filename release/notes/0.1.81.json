@@ -1,0 +1,18 @@
+{
+  "kind": "feature",
+  "summary": "New Home Hub dashboard, one light and dark palette across the panel, an EST certificate enrolment server and a smoother return to the admin phone after a Wi-Fi change.",
+  "summary_pl": "Nowy pulpit Home Hub, jedna jasna i ciemna paleta w całym panelu, serwer zapisów certyfikatów EST oraz płynniejszy powrót telefonu administratora po zmianie Wi-Fi.",
+  "fix": [
+    "Home Hub becomes the main dashboard: a guided start, decisions, household and zones, rules and statistics in one page, with Home and Expert modes",
+    "One colour palette and contrast contract for every admin page and dialog, in light and dark mode",
+    "RFC 7030 EST certificate enrolment server with post-quantum TLS 1.3 and an admin page",
+    "The administrator's iPhone is recognised by a device certificate after a Wi-Fi change",
+    "New devices awaiting approval are shown as decisions, not as blocked devices",
+    "The dashboard opens with data immediately and returns to the sign-in page when the session ends",
+    "EST firewall rules are ordered before the zone chains, with IPv6 parity in flat mode",
+    "Polish translations that showed the wrong text (for example on the Wi-Fi page) are corrected",
+    "The Wi-Fi page script no longer stops on a syntax error"
+  ],
+  "min_from": "0.1.80",
+  "reboot_required": true
+}

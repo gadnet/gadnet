@@ -1,0 +1,11 @@
+{
+    "mode": "monitor",
+    "observations_count_recent": 5,
+    "verify_probe_hostname": "admin.gadnet",
+    "verify_interval_hours": 6,
+    "last_verification": {
+        "ts": "2025-01-15T10:00:00Z",
+        "intact": "true",
+        "ech_prefix": "fe0d3a"
+    }
+}

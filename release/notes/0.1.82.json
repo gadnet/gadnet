@@ -1,0 +1,20 @@
+{
+  "kind": "feature",
+  "summary": "Later releases can bring new system libraries over the network, without taking the SD card out. The Home Hub guides the household with a friendlier chameleon, rules for one person or device and an internet test.",
+  "summary_pl": "Kolejne wydania mogą dostarczać nowe biblioteki systemowe przez sieć, bez wyjmowania karty SD. Home Hub prowadzi domowników z pomocą nowego kameleona, ma reguły dla jednej osoby lub urządzenia i test internetu.",
+  "fix": [
+    "Updates can carry Python libraries and system packages; a failed update or a power cut returns the code, the libraries and the packages together",
+    "Home Hub: rules and anti-scam shields for one person or device, safe search and AI limits without leaving the page",
+    "Home Hub: an internet test, a one-device check and member sign-in with a code",
+    "Home Hub: router settings open in a side panel, and a restart, an update, Wi-Fi and provider changes ask for a second confirmation",
+    "Home Hub: unusual network events are explained in a side panel with advice",
+    "Lock screen: an expired session is renewed before unlocking, only a refused passkey or PIN counts as an attempt, and the reason is shown",
+    "Home Hub: the chameleon answers without AI, says what state the router is in and follows it with its colour",
+    "Home Hub keeps the session alive when moving to Settings",
+    "The time zone is chosen before the first setup stage, and the setup PIN stays valid when the clock is corrected",
+    "A TP-Link Easy Smart switch with its factory address gets a lease and is shown in the Home Hub",
+    "An expired administrator certificate binding no longer blocks the next sign-in"
+  ],
+  "min_from": "0.1.81",
+  "reboot_required": true
+}

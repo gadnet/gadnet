@@ -1,0 +1,17 @@
+{
+  "kind": "security",
+  "summary": "Router federation is hardened and its key is kept by a separate root signer. The panel service runs with fewer root permissions, and the Home Hub explains every control on its Start screen.",
+  "summary_pl": "Federacja routerów jest lepiej zabezpieczona, a jej klucz trzyma osobny podpisywacz roota. Usługa panelu ma mniej uprawnień roota, a Home Hub objaśnia każdy element ekranu Start.",
+  "fix": [
+    "Router federation: a partner can no longer claim names outside its own prefix; stricter checks of partner messages and connection limits",
+    "Router federation: the router key is held by a root signer, not by the web service; fixed key by default, optional automatic rotation agreed with partners",
+    "Router federation: connection map, guided steps, trusted fleets and a help panel",
+    "Fewer root permissions for the panel service: firewall tools run through a guard, unused permissions are removed on new installations",
+    "Alert when a LAN port is connected and receives traffic but stops sending",
+    "Alert when the weekly restore test of the off-device backup is missing or overdue",
+    "Home Hub: hints for every control on Start, installation progress window for updates",
+    "More Polish translations"
+  ],
+  "min_from": "0.1.83",
+  "reboot_required": true
+}

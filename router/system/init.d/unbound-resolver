@@ -1,0 +1,8 @@
+#!/sbin/openrc-run
+
+UNBOUND_CONF="${UNBOUND_RESOLVER_CONF:-/etc/unbound/unbound-resolver.conf}"
+UNBOUND_PIDFILE="${UNBOUND_RESOLVER_PIDFILE:-/run/unbound/unbound-resolver.pid}"
+
+. /etc/init.d/unbound
+
+description="Unbound recursive resolver (DoT upstream, DNSSEC) behind dnsmasq"

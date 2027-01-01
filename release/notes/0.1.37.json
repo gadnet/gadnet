@@ -1,0 +1,20 @@
+{
+  "kind": "feature",
+  "summary": "The router restarts its own stopped services and tells the administrator about board health, backups and memory; an update asks before it restarts the router, and the GADNET Browser's AI assistants can hear the microphone.",
+  "summary_pl": "Router sam uruchamia ponownie zatrzymane usługi i informuje administratora o stanie płytki, kopiach zapasowych i pamięci; aktualizacja pyta przed restartem routera, a asystenci AI w Przeglądarce GADNET słyszą mikrofon.",
+  "fix": [
+    "A service guard restarts router services that stopped or stopped answering, and restarts the router at most once when the core services stay down",
+    "DNS for clients stays available when the filtering resolver stops answering, and returns to filtering when it answers again",
+    "The administrator is alerted about temperature, under-voltage, failed backups, Redis memory and every restart the guard made",
+    "Settings has a Maintenance and health card",
+    "An update that needs a restart asks when to restart: now, in the maintenance window or at a chosen hour",
+    "An update checks free space on the SD card before downloading and cleans up after a failed attempt",
+    "The GADNET Browser's voice and video in the AI panel get a path through the router",
+    "The GADNET Browser sees its own updates sooner",
+    "The household certificate is renewed while the router runs",
+    "The administrator is no longer told an account was locked when an expired session is refreshed",
+    "The nightly backup no longer fills the boot partition with GADNET Browser installers"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": true
+}

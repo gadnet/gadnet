@@ -1,0 +1,162 @@
+{
+  "rules_version": 1,
+  "platforms": [
+    {
+      "platform": "youtube",
+      "hosts": ["youtube.com", "youtube-nocookie.com"],
+      "profile_paths": [
+        {"path": "/channel/{h}"},
+        {"path": "/@{h}", "key": "@{h}"},
+        {"path": "/c/{h}", "key": "c:{h}"},
+        {"path": "/user/{h}", "key": "user:{h}"}
+      ],
+      "page_owner": [
+        {
+          "paths": ["/watch", "/shorts/", "/live/", "/embed/"],
+          "selector": "ytd-watch-metadata #owner a[href], yt-reel-channel-bar-view-model a[href], ytm-reel-player-overlay-renderer a[href^=\"/@\"], a.slim-video-owner-icon[href], a.ytmVideoInfoChannelTitle[href], a.ytp-title-channel-logo[href], .ytp-title-expanded-heading a[href]",
+          "attr": "href"
+        }
+      ],
+      "items": [
+        {
+          "container": "ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, ytd-grid-video-renderer, ytd-playlist-video-renderer, ytd-reel-item-renderer, ytd-channel-renderer, yt-lockup-view-model, ytm-shorts-lockup-view-model, ytm-video-with-context-renderer, ytm-compact-video-renderer, ytm-rich-item-renderer, ytm-compact-channel-renderer",
+          "author": "a[href^=\"/@\"], a[href^=\"/channel/\"], a[href^=\"/c/\"], a[href^=\"/user/\"]",
+          "attr": "href"
+        },
+        {
+          "container": "ytd-comment-thread-renderer, ytm-comment-thread-renderer",
+          "author": "#author-text, #header-author a[href], a[href^=\"/@\"], a[href^=\"/channel/\"]",
+          "attr": "href"
+        },
+        {
+          "container": "ytd-comment-view-model, ytd-comment-renderer, ytm-comment-renderer",
+          "author": "#author-text, #header-author a[href], a[href^=\"/@\"], a[href^=\"/channel/\"]",
+          "attr": "href"
+        }
+      ]
+    },
+    {
+      "platform": "x",
+      "hosts": ["x.com", "twitter.com"],
+      "profile_paths": [{"path": "/{h}"}],
+      "site_paths": ["home", "explore", "i", "search", "settings", "notifications", "messages", "compose", "intent", "share", "hashtag", "login", "logout", "signup", "tos", "privacy", "jobs"],
+      "items": [
+        {
+          "container": "article[data-testid=\"tweet\"]",
+          "author": "[data-testid=\"User-Name\"] a[href^=\"/\"]",
+          "attr": "href"
+        },
+        {
+          "container": "[data-testid=\"UserCell\"]",
+          "author": "a[href^=\"/\"]",
+          "attr": "href"
+        }
+      ]
+    },
+    {
+      "platform": "instagram",
+      "hosts": ["instagram.com"],
+      "profile_paths": [{"path": "/{h}"}, {"path": "/stories/{h}"}],
+      "site_paths": ["p", "reel", "reels", "explore", "accounts", "direct", "stories", "tv", "about", "legal", "developer", "web"],
+      "page_owner": [
+        {
+          "paths": ["/p/", "/reel/", "/tv/"],
+          "selector": "meta[property=\"og:url\"]",
+          "attr": "content"
+        }
+      ],
+      "items": [
+        {
+          "container": "article",
+          "author": "header a[href^=\"/\"], a[href^=\"/\"][role=\"link\"]",
+          "attr": "href"
+        }
+      ]
+    },
+    {
+      "platform": "tiktok",
+      "hosts": ["tiktok.com"],
+      "profile_paths": [{"path": "/@{h}"}],
+      "items": [
+        {
+          "container": "div[class*=\"DivItemContainerV2\"], [data-e2e=\"recommend-list-item-container\"], ul[data-e2e=\"recommend-list\"] li",
+          "author": "a[href*=\"/@\"]",
+          "attr": "href"
+        },
+        {
+          "container": "div[class*=\"DivCommentItemWrapper\"], div[class*=\"DivCommentObjectWrapper\"]",
+          "author": "a[href*=\"/@\"]",
+          "attr": "href"
+        }
+      ]
+    },
+    {
+      "platform": "facebook",
+      "hosts": ["facebook.com", "fb.com"],
+      "profile_paths": [{"path": "/{h}"}, {"path": "/profile.php", "param": "id"}],
+      "site_paths": ["watch", "groups", "events", "marketplace", "gaming", "login", "share", "sharer", "sharer.php", "story.php", "photo", "photo.php", "reel", "reels", "pages", "help", "policies", "privacy", "settings", "people", "permalink.php", "hashtag", "search", "friends", "messages", "home.php", "profile.php"],
+      "page_owner": [
+        {
+          "paths": ["/reel/"],
+          "selector": "meta[property=\"og:url\"]",
+          "attr": "content"
+        }
+      ],
+      "items": [
+        {
+          "container": "div[role=\"article\"]",
+          "author": "h2 a[href], h3 a[href], h4 a[href], strong a[href], a[role=\"link\"][href*=\"facebook.com/\"]",
+          "attr": "href"
+        }
+      ]
+    },
+    {
+      "platform": "reddit",
+      "hosts": ["reddit.com"],
+      "profile_paths": [{"path": "/user/{h}"}, {"path": "/u/{h}"}],
+      "page_owner": [
+        {"paths": ["/r/*/comments/"], "selector": "shreddit-post[author]", "attr": "author"}
+      ],
+      "items": [
+        {"container": "shreddit-post", "attr": "author"},
+        {"container": "shreddit-comment", "attr": "author"},
+        {"container": "div.thing[data-author]", "attr": "data-author"}
+      ]
+    },
+    {
+      "platform": "threads",
+      "hosts": ["threads.net", "threads.com"],
+      "profile_paths": [{"path": "/@{h}"}],
+      "items": [
+        {
+          "container": "div[data-pressable-container=\"true\"]",
+          "author": "a[href^=\"/@\"]",
+          "attr": "href"
+        }
+      ]
+    },
+    {
+      "platform": "twitch",
+      "hosts": ["twitch.tv"],
+      "profile_paths": [{"path": "/{h}"}],
+      "site_paths": ["directory", "videos", "settings", "p", "search", "downloads", "jobs", "turbo", "subscriptions", "inventory", "wallet", "drops", "prime"],
+      "items": [
+        {
+          "container": "article",
+          "author": "a[data-a-target=\"preview-card-channel-link\"]",
+          "attr": "href"
+        },
+        {
+          "container": ".chat-line__message",
+          "author": "[data-a-user]",
+          "attr": "data-a-user"
+        }
+      ]
+    },
+    {
+      "platform": "snapchat",
+      "hosts": ["snapchat.com"],
+      "profile_paths": [{"path": "/add/{h}"}, {"path": "/@{h}"}]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "security",
+  "summary": "Network port and internet connection fixes: a new USB adapter can be given a role again, the router keeps its wired network after a restart, moving or replacing the internet port works with PPPoE and with a spare connection, and the router's privileged network helpers no longer trust settings they should not.",
+  "summary_pl": "Poprawki portów sieciowych i połączenia z internetem: nowemu adapterowi USB znów można nadać rolę, router zachowuje sieć przewodową po restarcie, przeniesienie lub zamiana portu internetu działa z PPPoE i z zapasowym łączem, a uprzywilejowane narzędzia sieciowe routera nie ufają już ustawieniom, którym nie powinny.",
+  "fix": [
+    "Saving a role for a new network port now asks for your passkey right on the Ports page instead of silently doing nothing",
+    "Wired network ports keep working after a restart when the router picked its internet port by itself during setup",
+    "The router keeps an internet connection when the USB adapter used for the internet is missing, and you can choose another internet port",
+    "A renamed USB adapter no longer receives the internet settings of another port",
+    "Moving a PPPoE internet connection to another port dials on the new port, and the old connection is closed",
+    "A cloned MAC address is removed from a port that is no longer the internet port",
+    "The spare internet connection no longer drops every connection when a switch did not happen",
+    "Unused network ports no longer get an IPv6 address the router answers on",
+    "Port settings and zone ports are repaired after a restart even when one adapter refuses a setting",
+    "The Ports page refuses changes that would cut off the device you are using",
+    "Large downloads over PPPoE no longer stall",
+    "DNS on the spare internet connection is no longer answered from the internet",
+    "The router's privileged network helpers no longer run programs or write files named in the settings file"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": true
+}

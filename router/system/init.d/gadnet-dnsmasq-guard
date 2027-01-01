@@ -1,0 +1,125 @@
+#!/sbin/openrc-run
+
+name="GADNET dnsmasq boot guard"
+description="Validate + fail-safe the main dnsmasq config and wait for live br-lan before start"
+
+rc_start_timeout=60
+
+depend() {
+    use bridge-interfaces
+    after bridge-interfaces net
+    before dnsmasq
+    keyword -shutdown
+}
+
+_setup_complete=/etc/gadnet/.setup-complete
+_zones_dir=/etc/dhcp/zones
+_fallback=/etc/dhcp/zones/00-gadnet-fallback.conf
+_BR_LAN_WAIT_SEC=30
+_dnsmasq_config=/opt/gadnet/scripts/security/dnsmasq-config.sh
+
+_breadcrumb() {
+    [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+        /opt/gadnet/scripts/lib/boot-breadcrumb.sh "$1" 2>/dev/null || true
+}
+
+_wait_br_lan() {
+    local i=0
+    while [ "$i" -lt "$_BR_LAN_WAIT_SEC" ]; do
+        if ip link show br-lan 2>/dev/null | head -1 | grep -qE "<[^>]*UP[^>]*>" \
+           && ip addr show br-lan 2>/dev/null | grep -q "inet "; then
+            return 0
+        fi
+        i=$((i + 1))
+        sleep 1
+    done
+    return 1
+}
+
+_config_ok() {
+    if [ -r "$_dnsmasq_config" ]; then
+        /bin/sh "$_dnsmasq_config" check >/dev/null 2>&1
+    else
+        /usr/sbin/dnsmasq --test >/dev/null 2>&1
+    fi
+}
+
+_install_config_hook() {
+    [ -r "$_dnsmasq_config" ] || return 0
+    /bin/sh "$_dnsmasq_config" install-hook \
+        || ewarn "  could not point dnsmasq at the filtered config"
+}
+
+start() {
+    ebegin "Pre-flighting main dnsmasq (config + br-lan)"
+
+    if [ ! -f "$_setup_complete" ]; then
+        einfo "  Pre-admin (.setup-complete absent) - no-op"
+        eend 0
+        return 0
+    fi
+
+    if _wait_br_lan; then
+        einfo "  br-lan is UP with an IPv4 address"
+    else
+        ewarn "  br-lan not ready after ${_BR_LAN_WAIT_SEC}s - letting dnsmasq attempt bind anyway"
+    fi
+
+    rm -f "$_fallback" 2>/dev/null || true
+
+    if _config_ok; then
+        einfo "  dnsmasq config valid"
+        _install_config_hook
+        _breadcrumb dnsmasq-serving
+        eend 0
+        return 0
+    fi
+
+    ewarn "  dnsmasq --test FAILED - entering fail-safe (quarantine bad zone config)"
+
+    if [ -r /opt/gadnet/scripts/lib/load-system-conf.sh ]; then
+        # shellcheck source=/dev/null
+        . /opt/gadnet/scripts/lib/load-system-conf.sh
+        load_system_conf 2>/dev/null || true
+    fi
+    local router_ip iso_start iso_end
+    router_ip="${ROUTER_IP:-192.168.1.1}"
+    iso_start="${FLAT_ISOLATION_IP_START:-192.168.1.200}"
+    iso_end="${FLAT_ISOLATION_IP_END:-192.168.1.250}"
+
+    if [ -d "$_zones_dir" ]; then
+        local qsuffix
+        qsuffix=$(cut -c1-8 /proc/sys/kernel/random/boot_id 2>/dev/null)
+        [ -n "$qsuffix" ] || qsuffix=bad
+        local qdir="$_zones_dir.quarantine.$qsuffix"
+        mkdir -p "$qdir" 2>/dev/null || true
+        for f in "$_zones_dir"/*.conf; do
+            [ -e "$f" ] || continue
+            [ "$f" = "$_fallback" ] && continue
+            mv -f "$f" "$qdir/" 2>/dev/null || true
+        done
+        ewarn "  Zone fragments moved aside to $qdir"
+    fi
+
+    cat > "$_fallback" <<EOF
+# GADNET fail-safe DHCP range - written by gadnet-dnsmasq-guard when the
+# committed zone config failed 'dnsmasq --test'. The LAN still gets addresses;
+# the API regenerates the real zone config on the next healthy start.
+dhcp-range=${iso_start},${iso_end},255.255.255.0,10m
+dhcp-option=option:router,${router_ip}
+dhcp-option=option:dns-server,${router_ip}
+EOF
+
+    if _config_ok; then
+        einfo "  Fail-safe config valid - br-lan will serve DHCP (DEGRADED)"
+        _install_config_hook
+        _breadcrumb dnsmasq-degraded
+        eend 0
+        return 0
+    fi
+
+    ewarn "  Base dnsmasq config still invalid after quarantine - see /var/log/dnsmasq.log"
+    _breadcrumb dnsmasq-degraded
+    eend 0
+    return 0
+}

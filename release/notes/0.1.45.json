@@ -1,0 +1,12 @@
+{
+  "kind": "security",
+  "summary": "Updates finish again: 0.1.44 installed and started correctly but was rolled back because saving it to the SD card had to wait behind other saves.",
+  "summary_pl": "Aktualizacje znów się kończą: 0.1.44 instalowała się i działała, ale była wycofywana, bo zapis na kartę SD musiał czekać za innymi zapisami.",
+  "fix": [
+    "An update is saved to the SD card even while other saves are queued: a save that started after it was requested now counts for it, and the update keeps trying for as long as the installer waits instead of giving up after 90 seconds",
+    "Turning SSH access on or off at start-up no longer saves to the SD card on its own; the change is saved together with the next save, so it can no longer delay an update",
+    "Includes everything from 0.1.44, which most routers rolled back: SSH access for the admin from Settings, with keys or temporary session files"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

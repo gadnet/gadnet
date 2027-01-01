@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b1626">
+    <meta name="color-scheme" content="dark">
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>
+        (() => {
+            let theme = 'dark';
+            try {
+                const saved = localStorage.getItem('gadnet-theme-preference');
+                if (saved === 'light' ||
+                    (saved === 'auto' && !window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    theme = 'light';
+                }
+            } catch (_) { }
+            document.documentElement.setAttribute('data-theme', theme);
+            document.querySelector('meta[name="color-scheme"]').content = theme;
+            document.querySelector('meta[name="theme-color"]').content = '#0b1626';
+        })();
+    </script>
+    <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+        html {
+            background-color: #222222;
+            color-scheme: dark;
+        }
+        html[data-theme="light"] {
+            background-color: #ffffff;
+            color-scheme: light;
+        }
+    </style>
+    <meta name="app-version" content="{{ backend_version | default('') | e }}">
+    <meta name="frontend-version" content="{{ frontend_version | default('') | e }}">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-XSS-Protection" content="1; mode=block">
+    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+    <meta name="description" content="{% block description %}{{ _('GADNET - Zero Trust Router - Secure network administration') }}{% endblock %}">
+
+    <title>{% block title %}{{ _('GADNET - Zero Trust Router') }}{% endblock %}</title>
+
+    <link rel="manifest" href="/static/manifest.json">
+
+    <link rel="icon" type="image/webp" href="/static/images/gadnet-logo.webp">
+    <link rel="icon" type="image/webp" sizes="192x192" href="/static/images/gadnet-logo-192x192.webp">
+    <link rel="icon" type="image/webp" sizes="512x512" href="/static/images/gadnet-logo-512x512.webp">
+    <link rel="icon" type="image/png" href="/static/images/gadnet-logo.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/static/images/gadnet-logo-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/static/images/gadnet-logo-512x512.png">
+    <link rel="apple-touch-icon" href="/static/images/gadnet-logo-192x192.png">
+
+    {% block meta %}{% endblock %}
+
+    {% set asset_version = asset_version | default(version | default(frontend_version | default(''))) %}
+
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>
+        (function () {
+            try {
+                var d = localStorage.getItem('gadnet-density');
+                if (d === 'comfortable' || d === 'compact' || d === 'dense') {
+                    document.documentElement.setAttribute('data-density', d);
+                }
+            } catch (e) { }
+        })();
+    </script>
+
+    <script type="importmap" {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>
+    {
+        "imports": {
+            "@gadnet/config": "/static/js/config.js?v={{ asset_version }}",
+            "@gadnet/i18n": "/static/js/i18n.js?v={{ asset_version }}",
+            "@gadnet/security": "/static/js/security-utils.js?v={{ asset_version }}",
+            "@gadnet/dom": "/static/js/dom-builder.js?v={{ asset_version }}",
+            "@gadnet/events": "/static/js/core/event-emitter.js?v={{ asset_version }}",
+            "@gadnet/toast": "/static/js/toast-notifications.js?v={{ asset_version }}",
+            "@gadnet/theme": "/static/js/theme-manager.js?v={{ asset_version }}",
+            "@gadnet/icons": "/static/js/lucide-icons.js?v={{ asset_version }}",
+            "@gadnet/auth": "/static/js/shared-auth.js?v={{ asset_version }}"{% if debug_mode | default(false) %},
+            "@gadnet/mock": "/static/js/mock-data-service.js?v={{ asset_version }}"{% endif %}
+        }
+    }
+    </script>
+
+    <link rel="preload" href="/static/js/lucide-icons.js?v={{ asset_version }}" as="script" fetchpriority="high">
+    <link rel="preload" href="/static/js/security-utils.js?v={{ asset_version }}" as="script" fetchpriority="high">
+    <link rel="preload" href="/static/js/theme-manager.js?v={{ asset_version }}" as="script" fetchpriority="high">
+
+    {% block preload %}{% endblock %}
+
+    {% include "partials/admin_shell_styles.html" %}
+    <link rel="stylesheet" href="/static/css/lock-screen.css?v={{ asset_version }}">
+
+    <meta id="admin-page-styles-start" name="gadnet-page-styles" content="start">
+    {% block styles %}{% endblock %}
+    <meta id="admin-page-styles-end" name="gadnet-page-styles" content="end">
+    <link rel="stylesheet" href="/static/css/network-pages.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/monitoring-pages.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/people-pages.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/admin-interactions.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/admin-config-sheets.css?v={{ asset_version }}-sheets-7">
+</head>
+<body>
+    <a href="#main-content" class="skip-link">{{ _("Skip to main content") }}</a>
+
+    {% block header %}{% endblock %}
+
+    <div class="content-wrapper" id="contentWrapper">
+        <main id="main-content">
+            {% block content %}{% endblock %}
+        </main>
+
+        {% block footer %}{% endblock %}
+    </div>
+
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>
+        window.DEBUG_MODE = {{ debug_mode | default(false) | tojson }};
+        window.GADNET_DEV_MOCK_ENABLED = {{ (dev_mock_data_enabled() if dev_mock_data_enabled is defined else false) | tojson }};
+        window.GADNET_APP_NAME = {{ (app_name() if app_name is defined else 'GADNET') | tojson }};
+        window.GADNET_HOSTNAME = {{ (system_hostname() if system_hostname is defined else 'gadnet') | tojson }};
+        window.GADNET_TIMEZONE = {{ (system_timezone() if system_timezone is defined else 'Europe/Warsaw') | tojson }};
+        window.GADNET_UI_PERF = {{ (ui_perf_config() if ui_perf_config is defined else {}) | tojson }};
+    </script>
+
+    <script defer src="/static/js/config.js?v={{ asset_version }}"></script>
+    {% include 'partials/i18n_catalog.html' %}
+    <script defer src="/static/js/i18n.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/lucide-icons.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/dom-builder.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/core/event-emitter.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/core/perf-tracer.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/admin-event-bus.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/security-utils.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/shared/icons-and-reminders.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/shared/ui-busy.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/shared/device-label.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/webauthn-utils.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/shared-auth.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/voice-presence.js?v={{ asset_version }}"></script>
+    {% if debug_mode | default(false) %}
+    <script defer src="/static/js/mock-data-service.js?v={{ asset_version }}"></script>
+    {% endif %}
+    <script defer src="/static/js/toast-notifications.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/core/api-client.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/core/instant-cache.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/core/admin-sheet-dismiss.js?v={{ asset_version }}-sheets-6"></script>
+    <script defer src="/static/js/core/format.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/core/page-freshness.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/core/policy-summary.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/lock-screen.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/density-manager.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/sidebar-toggle.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/table-scroll-edges.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/table-stack.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/settings-fields.js?v={{ asset_version }}"></script>
+    {% if current_page is defined %}
+    <script defer src="/static/js/core/page-bootstrap.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/core/data-prefetch-manifest.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/admin-router.js?v={{ asset_version }}"></script>
+    {% endif %}
+    <script defer src="/static/js/device-picker.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/shared/device-owner-options.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/bottom-bar.js?v={{ asset_version }}"></script>
+    {% if debug_mode | default(false) %}
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>
+        document.addEventListener('DOMContentLoaded', function() {
+            const mockContainer = document.getElementById('mockDataToggleContainer');
+            const mockToggle = document.getElementById('mockDataToggle');
+            if (!mockContainer || !mockToggle) return;
+
+            mockContainer.classList.remove('hidden');
+
+            if (window.MockDataService && window.MockDataService.useMockData) {
+                mockToggle.checked = true;
+            }
+
+            mockToggle.addEventListener('change', function() {
+                if (window.MockDataService) {
+                    window.MockDataService.useMockData = mockToggle.checked;
+
+                    if (typeof window.refreshDashboard === 'function') {
+                        window.refreshDashboard();
+                    }
+                    if (window.networkMapInstance && typeof window.networkMapInstance.refreshData === 'function') {
+                        window.networkMapInstance.refreshData();
+                    }
+                    if (typeof window.loadSessions === 'function') {
+                        window.loadSessions();
+                    }
+                    if (typeof window.loadStats === 'function') {
+                        window.loadStats();
+                    }
+                    window.location.reload();
+                }
+            });
+        });
+    </script>
+    {% endif %}
+
+    {% block scripts %}{% endblock %}
+
+    <noscript>
+        <div class="noscript-banner" role="alert">
+            <strong>{{ _("JavaScript Required") }}</strong><br>
+            {{ _("This application requires JavaScript to function properly. Enable JavaScript in your browser settings.") }}
+        </div>
+    </noscript>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<form id="anomaly-settings-form" class="anomaly-settings card card-glass" data-anomaly-panel="settings training" aria-busy="true">
+    <div data-anomaly-panel="settings">
+        <div class="anomaly-section-heading"><div><span class="anomaly-eyebrow">{{ _('YOUR NETWORK, YOUR RULES') }}</span><h2>{{ _('Choose what deserves your attention') }}</h2><p class="description">{{ _('Choose the activity to report. Automatic blocking is configured separately below.') }}</p></div><span class="anomaly-tag">{{ _('Detection') }}</span></div>
+        <div class="anomaly-rule-list">
+            {% for field, title, help in [
+                ('connections_enabled', 'Unusual connection activity', 'A device or the router makes more or fewer connections than usual. This alone does not confirm a threat.'),
+                ('bandwidth_enabled', 'Changes in network traffic', 'Report unusual traffic volumes. Downloads and backups can also cause this.'),
+                ('upload_enabled', 'Large uploads over a few sessions', 'An advisory signal to review the destination. Uploading a backup can look similar.'),
+                ('resources_enabled', 'Router performance', 'Sustained high CPU or memory usage. These events do not automatically block devices.')
+            ] %}
+            <label class="anomaly-rule"><span><strong>{{ _(title) }}</strong><small>{{ _(help) }}</small></span><input type="checkbox" name="{{ field }}" role="switch" disabled></label>
+            {% endfor %}
+        </div>
+        <div class="anomaly-field-grid">
+            <label>{{ _('Group repeated events for') }}<select name="group_window_seconds" disabled><option value="300">5 min</option><option value="600">10 min</option><option value="1800">30 min</option><option value="3600">60 min</option></select><small>{{ _('Update one incident instead of adding an alert every cycle. Escalations are still processed.') }}</small></label>
+            <label>{{ _('High load must last at least') }}<select name="resource_sustain_seconds" disabled><option value="0">{{ _('Immediately') }}</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select><small>{{ _('Ignore brief spikes during startup, updates or model training.') }}</small></label>
+            <label>{{ _('CPU warning above (%)') }}<input type="number" name="cpu_threshold_percent" min="50" max="100" step="0.5" disabled></label>
+            <label>{{ _('Memory warning above (%)') }}<input type="number" name="memory_threshold_percent" min="50" max="100" step="0.5" disabled></label>
+            <label>{{ _('Upload to review above (MiB/s)') }}<input type="number" name="upload_threshold_mibps" min="0.1" max="10000" step="0.1" disabled><small>{{ _('4 MiB/s is approximately 34 Mbit/s. An upload is not proof of a data leak.') }}</small></label>
+        </div>
+    </div>
+    <div data-anomaly-panel="training">
+        <div class="anomaly-section-heading"><div><span class="anomaly-eyebrow">{{ _('LEARNING FROM YOUR NETWORK') }}</span><h2>{{ _('How the model learns') }}</h2><p class="description">{{ _('The model learns patterns of normal activity. It measures unusual behaviour, not the probability of an attack.') }}</p></div><span class="anomaly-tag">Isolation Forest</span></div>
+        <div class="anomaly-field-grid">
+            <label>{{ _('Train automatically every') }}<select name="retrain_interval_minutes" disabled><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="360">6 h</option><option value="1440">24 h</option></select><small>{{ _('Training uses the current sample buffer, not the entire historical sample count.') }}</small></label>
+            <label>{{ _('Minimum samples before scoring') }}<input type="number" name="min_training_samples" min="50" max="10000" step="1" disabled><small>{{ _('No ML alerts are generated until enough normal samples have been learned.') }}</small></label>
+            <label>{{ _('Sample buffer capacity') }}<input type="number" name="normal_buffer_size" min="200" max="20000" step="1" disabled><small>{{ _('Must be at least the minimum sample count. A larger buffer needs more memory.') }}</small></label>
+        </div>
+        <details class="anomaly-advanced admin-disclosure"><summary>{{ _('Advanced sensitivity') }}</summary><p class="description">{{ _('Lowering the ML score threshold produces fewer alerts. Changing contamination takes effect after the next successful training.') }}</p><div class="anomaly-field-grid">
+            <label>{{ _('ML score threshold') }}<input type="number" name="score_threshold" min="-0.5" max="0.5" step="0.01" disabled></label>
+            <label>{{ _('Expected outlier fraction') }}<input type="number" name="contamination" min="0.001" max="0.5" step="0.001" disabled></label>
+            <label>{{ _('Statistical deviation threshold') }}<input type="number" name="zscore_threshold" min="2" max="10" step="0.1" disabled></label>
+        </div></details>
+        <div class="anomaly-training-action"><div><strong>{{ _('Train using the current buffer') }}</strong><p class="description">{{ _('Training may be refused if there are too few samples or the traffic distribution has changed too much.') }}</p></div><button class="btn btn-secondary" id="ips-retrain-btn" type="button">{{ _('Train now') }}</button></div>
+    </div>
+    <div class="anomaly-save-bar"><p id="anomaly-settings-status" role="status" aria-live="polite">{{ _('Loading settings…') }}</p><div><button type="button" class="btn btn-secondary" id="anomaly-settings-reset" disabled>{{ _('Discard changes') }}</button><button type="submit" class="btn btn-primary" id="anomaly-settings-save" disabled>{{ _('Save changes') }}</button></div></div>
+</form>

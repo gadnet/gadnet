@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ _('Sign in') }} - {{ config.domain | default('GADNET') | e }}</title>
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+</head>
+<body class="portal-body portal-body--compact">
+    {% set portal_title = _('Household account') %}
+    {% set portal_subtitle = _('Sign in') %}
+
+    <main class="portal-container" aria-label="{{ _('Sign in') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+        <div class="portal-info-box">
+            <h2>{{ _('Sign in to your account') }}</h2>
+            <p>{{ _("Use the passkey you created for this network. Your phone or computer will ask for your fingerprint, face or screen lock.") }}</p>
+        </div>
+
+        <div id="login-unsupported" class="portal-message portal-message--error" role="alert" hidden>
+            {{ _("This browser cannot use passkeys. Open this page in Safari (iPhone) or Chrome (Android).") }}
+        </div>
+
+        <form id="login-form" class="portal-form-mt-xl" autocomplete="off" novalidate
+              data-redirect="{{ redirect }}"
+              data-msg-start-failed="{{ _('Could not start sign-in. Try again.') }}"
+              data-msg-not-verified="{{ _('The passkey was not accepted. Try again.') }}"
+              data-msg-done="{{ _('Signed in. Opening your account…') }}"
+              data-msg-cancelled="{{ _('The passkey prompt was cancelled or timed out. Try again.') }}"
+              data-msg-network="{{ _('No connection to the router. Check your Wi-Fi and try again.') }}"
+              data-msg-rate-limited="{{ _('Too many attempts. Wait a few minutes and try again.') }}">
+            {% include 'passkey_method.html' %}
+            <button type="submit" class="portal-btn" id="login-submit">{{ _('Sign in with passkey') }}</button>
+        </form>
+
+        <div class="portal-message portal-message--error" id="error-message" role="alert"></div>
+        <div class="portal-message portal-message--success" id="success-message" role="status"></div>
+
+        <p class="portal-security-note portal-form-mt-xl">
+            {{ _("No passkey yet? Ask the person who manages the router to show you your sign-up code.") }}
+        </p>
+    </main>
+
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/webauthn-utils.js?v={{ asset_version }}"></script>
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/member-login.js?v={{ asset_version }}"></script>
+</body>
+</html>

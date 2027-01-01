@@ -1,0 +1,70 @@
+#!/sbin/openrc-run
+
+description="Avahi mDNS reflector (Stage 2 cross-zone smart-home discovery)"
+extra_started_commands="reload"
+
+depend() {
+    need overlay-loaded
+    use bridge-interfaces
+    after gadnet iptables-base bridge-interfaces
+    keyword -shutdown
+}
+
+_setup_complete=/etc/gadnet/.setup-complete
+_config=/etc/avahi/avahi-daemon.conf
+_pidfile=/run/avahi-daemon/pid
+_flags=/etc/gadnet/config/avahi-flags
+
+start_pre() {
+    if [ -f /run/gadnet-overlay-degraded ]; then
+        eerror "overlay degraded ($(cat /run/gadnet-overlay-degraded 2>/dev/null)) - refusing to start"
+        eerror "evidence: SD .gadnet-logs/ and /var/lib/gadnet/boot-stages.log"
+        return 1
+    fi
+    if [ ! -f "$_setup_complete" ]; then
+        einfo "Stage 1 (no admin yet) - avahi-daemon idle"
+        return 1
+    fi
+    if [ ! -f "$_config" ]; then
+        eerror "Config absent at $_config"
+        eerror "  GADNET orchestrator (lifespan post-Phase-3 bootstrap) has not"
+        eerror "  rendered it yet. Investigate api/startup/lifespan.py and"
+        eerror "  api/network/smart_home/capabilities.py:reapply_smart_home_artefacts."
+        return 1
+    fi
+    mkdir -p /run/avahi-daemon 2>/dev/null || true
+    if [ -f "$_pidfile" ]; then
+        _pid=$(cat "$_pidfile" 2>/dev/null)
+        if [ -z "$_pid" ] || [ "$(cat "/proc/$_pid/comm" 2>/dev/null)" != "avahi-daemon" ]; then
+            rm -f "$_pidfile"
+        fi
+    fi
+    return 0
+}
+
+start() {
+    AVAHI_EXTRA_OPTS=""
+    grep -qx 'AVAHI_EXTRA_OPTS="--debug"' "$_flags" 2>/dev/null && AVAHI_EXTRA_OPTS="--debug"
+
+    ebegin "Starting avahi-daemon (mDNS reflector)"
+    # shellcheck disable=SC2086
+    start-stop-daemon --start --pidfile "$_pidfile" \
+        --exec /usr/sbin/avahi-daemon -- -D --syslog $AVAHI_EXTRA_OPTS
+    eend $?
+}
+
+stop() {
+    ebegin "Stopping avahi-daemon"
+    start-stop-daemon --stop --pidfile "$_pidfile" --retry TERM/10/KILL/5
+    eend $?
+}
+
+reload() {
+    ebegin "Reloading avahi-daemon"
+    if [ -f "$_pidfile" ]; then
+        kill -HUP "$(cat "$_pidfile")"
+        eend $?
+    else
+        eend 1 "avahi-daemon not running"
+    fi
+}

@@ -1,0 +1,649 @@
+:root {
+    --admin-card-surface: var(--bg-secondary, #151f32);
+    --admin-hover-surface: var(--bg-secondary);
+    --admin-hover-border: var(--border-secondary);
+    --admin-focus-ring: #5eead4;
+    --admin-row-hover: color-mix(in srgb, var(--text-secondary) 7%, transparent);
+    --admin-control-min-height: 44px;
+    --admin-control-compact-min-height: 40px;
+    --admin-button-font-size: var(--font-size-base, 0.9375rem);
+    --admin-button-font-weight: var(--font-weight-normal, 400);
+    --admin-button-line-height: 1.35;
+    --admin-button-padding-y: 10px;
+    --admin-button-padding-x: 14px;
+    --admin-field-font-size: var(--font-size-base, 0.9375rem);
+    --admin-field-line-height: 1.35;
+    --admin-field-padding-y: 10px;
+    --admin-field-padding-x: 12px;
+    --admin-field-gap: 12px;
+    --admin-card-title-size: 1rem;
+}
+
+:where(#main-content, .admin-sidebar, dialog, .modal, [role="dialog"]) :is(button, input, select, textarea) {
+    font-family: inherit;
+}
+
+#main-content :is(.card-title, .section-card > h3, .ca-card > h3,
+    .card-header > h2, .card-header > h3, .people-section-header > h2,
+    .card > h2, .card > h3) {
+    font-family: var(--font-family-sans);
+    font-size: var(--admin-card-title-size);
+    font-weight: var(--font-weight-semibold, 600);
+    line-height: var(--line-height-tight, 1.25);
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--text-primary);
+}
+
+#main-content :is(.page-header, .network-map-header) h1 {
+    font-size: var(--font-size-2xl, 1.25rem);
+    line-height: var(--line-height-tight, 1.25);
+}
+
+#main-content .page-header--with-refresh {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2) var(--space-4);
+}
+
+#main-content .page-header .page-refresh {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--control-border);
+    border-radius: var(--border-radius-lg, 6px);
+    align-self: start;
+    justify-self: end;
+    grid-column: 2;
+    grid-row: 1;
+    min-inline-size: var(--admin-control-min-height);
+    white-space: nowrap;
+}
+
+#main-content .page-header .page-refresh[hidden] { display: none; }
+
+#main-content .page-header .page-refresh > img {
+    inline-size: 18px;
+    block-size: 18px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 360px) {
+    #main-content .page-header .page-refresh {
+        grid-column: 1 / -1;
+        grid-row: auto;
+    }
+}
+:root:not([data-theme="light"]) {
+    --color-neutral-50: var(--bg-primary);
+    --color-neutral-100: var(--bg-secondary);
+    --color-neutral-200: var(--bg-tertiary);
+}
+html {
+    background-color: var(--bg-primary);
+}
+[data-theme="light"] {
+    --admin-hover-surface: var(--bg-secondary);
+    --admin-hover-border: var(--border-secondary);
+    --admin-focus-ring: #1e334c;
+    --admin-row-hover: color-mix(in srgb, var(--surface) 4%, transparent);
+}
+
+:is(#main-content, dialog, .modal, [role="dialog"])
+    :is(.btn, .btn-primary) {
+    --admin-button-hover-bg: var(--color-action-hover, #1e334c);
+    --admin-button-hover-text: var(--color-on-action, #ffffff);
+}
+:is(#main-content, dialog, .modal, [role="dialog"])
+    :is(.btn-secondary, .btn-ghost, .btn-refresh, .btn-link) {
+    --admin-button-hover-bg: var(--admin-hover-surface);
+    --admin-button-hover-text: var(--text-primary);
+}
+:is(#main-content, dialog, .modal, [role="dialog"])
+    :is(.btn-danger, .btn-error) {
+    --admin-button-hover-bg: var(--danger-fill);
+    --admin-button-hover-text: #ffffff;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) .btn-warning {
+    --admin-button-hover-bg: #78350f;
+    --admin-button-hover-text: #ffffff;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) .btn-success {
+    --admin-button-hover-bg: var(--ok-fill);
+    --admin-button-hover-text: #ffffff;
+}
+:is(#main-content, dialog, .modal, [role="dialog"])
+    :is(.btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-refresh,
+        .btn-link, .btn-danger, .btn-error, .btn-warning, .btn-success):is(:hover, :active):not(:disabled):not([aria-disabled="true"]):not(.btn--loading) {
+    background: var(--admin-button-hover-bg);
+    color: var(--admin-button-hover-text);
+}
+
+#main-content :is(.card-glass, .card, .stat-card, .bento-card, .device-card, .credential-card, .zone-card),
+#main-content :is(.card-glass, .card, .stat-card, .bento-card, .device-card, .credential-card, .zone-card):hover {
+    background: var(--admin-card-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+}
+#main-content :is(.card-glass, .card, .stat-card, .bento-card, .device-card, .credential-card, .zone-card):focus-within:not(:focus-visible) {
+    outline: none;
+}
+#main-content :is(.zone-card, .credential-card, .settings-tile, .stat-card-clickable):hover {
+    transform: none;
+}
+#main-content .bento-card:not([style*="transform"]):hover { transform: none; }
+
+#main-content :is(.settings-tile, .mode-radio-card, .radio-card, .dnssec-mode-card, .preset-card, .policy-template-card, .stat-card-clickable,
+    a.card-glass, button.card-glass, .card-glass[role="button"], a.bento-card, button.bento-card, .bento-card[role="button"]) {
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+    #main-content :is(.settings-tile, .mode-radio-card, .radio-card, .dnssec-mode-card, .preset-card, .policy-template-card, .stat-card-clickable,
+        a.card-glass, button.card-glass, .card-glass[role="button"], a.bento-card, button.bento-card, .bento-card[role="button"]):hover:not(:disabled):not([aria-disabled="true"]):not(:has(input:disabled)):not(.selected):not(.active):not([aria-pressed="true"]):not(:has(input:checked)) {
+        background: var(--admin-hover-surface);
+        border-color: var(--admin-hover-border);
+        box-shadow: none;
+        transform: none;
+    }
+    #main-content :is(.admin-table, .data-table) tbody tr:hover {
+        background: var(--admin-row-hover);
+    }
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(a[href], button, select, textarea, summary, [role="button"], [tabindex]):not(input):focus-visible {
+    outline: 2px solid var(--admin-focus-ring);
+    outline-offset: 3px;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) input:focus {
+    outline: none;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) input:focus-visible:not(:is([type="checkbox"], [type="radio"], [type="range"], [aria-invalid="true"], .is-invalid, .error)) {
+    border-color: var(--admin-focus-ring);
+}
+#main-content :is(.mode-radio-card, .radio-card, .dnssec-mode-card):has(input:focus-visible) {
+    outline: 2px solid var(--admin-focus-ring);
+    outline-offset: 3px;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]), select, textarea):not(:focus):not([aria-invalid="true"]):not(.is-invalid):not(.error) {
+    border-color: var(--control-border, #767676);
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(input, textarea)::placeholder {
+    color: var(--placeholder-color, #666666);
+    opacity: 1;
+}
+.skip-link,
+.skip-link:focus {
+    background: var(--color-action, #0f766e);
+    color: var(--color-on-action, #fff);
+}
+
+@media (max-width: 768px) {
+    #main-content .btn-group:where(:not(.certificates-page *, .dashboard-toolbar *, .density-switcher-group, #density-switcher)) {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: var(--space-2, 8px);
+        width: 100%;
+    }
+
+    #main-content .btn-group:where(:not(.certificates-page *, .dashboard-toolbar *, .density-switcher-group, #density-switcher)) > .btn,
+    #main-content .page-actions > .btn {
+        flex: 0 1 auto;
+        width: auto;
+        min-width: 0;
+        min-height: var(--admin-control-compact-min-height);
+        padding: 8px 12px;
+        line-height: 1.35;
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
+
+    :where(#main-content, dialog, .modal, [role="dialog"]) table[data-stacked] {
+        font-family: var(--font-family-sans);
+        font-size: var(--font-size-sm, 0.875rem);
+        line-height: var(--line-height-normal, 1.5);
+    }
+
+    :where(#main-content, dialog, .modal, [role="dialog"]) table[data-stacked] > tbody > tr > td[data-label]:not([data-label=""]):not([colspan]):not([hidden]):not(.hidden) {
+        display: grid;
+        grid-template-columns: fit-content(45%) minmax(0, 1fr);
+        align-items: start;
+        gap: var(--space-2, 8px);
+        padding: 5px 0;
+        font-size: inherit;
+        text-align: start;
+        overflow-wrap: anywhere;
+    }
+
+    :where(#main-content, dialog, .modal, [role="dialog"]) table[data-stacked] > tbody > tr > td[data-label]:not([data-label=""]):not([colspan])::before {
+        content: attr(data-label) ':';
+        position: static;
+        inset: auto;
+        width: auto;
+        grid-column: 1;
+        grid-row: 1;
+        font-size: inherit;
+        font-weight: var(--font-weight-medium, 500);
+        line-height: inherit;
+        letter-spacing: normal;
+        text-transform: none;
+        text-align: start;
+    }
+
+    :where(#main-content, dialog, .modal, [role="dialog"]) table[data-stacked] > tbody > tr > td[data-label]:not([data-label=""]):not([colspan]) > * {
+        grid-column: 2;
+        min-width: 0;
+        max-width: 100%;
+        justify-self: start;
+    }
+
+    :where(#main-content, dialog, .modal, [role="dialog"]) table[data-stacked] > tbody > tr > td[data-label]:not([colspan]):not([hidden]):not(.hidden):has(> :is(button, .btn, .btn-group, .row-actions, .action-buttons)) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2, 8px);
+    }
+
+    :where(#main-content, dialog, .modal, [role="dialog"]) table[data-stacked] > tbody > tr > td:has(> :is(button, .btn, .btn-group, .row-actions, .action-buttons)) > :is(button, .btn, .btn-group) {
+        margin: 0;
+        flex: 0 1 auto;
+        width: auto;
+        white-space: normal;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #main-content :is(.card-glass, .card, .stat-card, .bento-card, .device-card, .credential-card, .zone-card,
+        .settings-tile, .mode-radio-card, .radio-card, .dnssec-mode-card, .preset-card, .policy-template-card) {
+        transition: none;
+    }
+}
+@media (forced-colors: active) {
+    #main-content :focus-visible,
+    #main-content :is(.mode-radio-card, .radio-card, .dnssec-mode-card):has(input:focus-visible) {
+        outline-color: Highlight;
+    }
+}
+
+:is(#main-content, dialog, .modal, [role="dialog"]) td :is(button, .btn, [role="button"]) {
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: manual;
+}
+@media (min-width: 769px) {
+    :is(#main-content, dialog, .modal, [role="dialog"]) td .btn:not(.btn-link) {
+        --admin-button-white-space: nowrap;
+    }
+}
+
+:is(#main-content, dialog, .modal, [role="dialog"])
+    :is(.btn, .btn-refresh, .preset-btn, .btn-link, .tab-btn, .sub-tab-btn,
+        .td-seg-btn, .td-preset-btn, .td-page-btn, .mode-btn, .qr-tab,
+        .qr-next-btn, .terminal-btn, .protocol-toggle-btn, .context-menu-item,
+        .dropdown-item, .map-menu-action-btn, .audit-toggle):not(.btn-icon):not(.btn-close) {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2, 8px);
+    font-family: var(--font-family-sans);
+    font-size: var(--admin-button-font-size);
+    font-weight: var(--admin-button-font-weight);
+    line-height: var(--admin-button-line-height);
+    letter-spacing: normal;
+    text-transform: none;
+    min-height: var(--admin-control-min-height);
+    height: auto;
+    min-width: var(--admin-control-min-height);
+    max-width: 100%;
+    padding: var(--admin-button-padding-y) var(--admin-button-padding-x);
+    white-space: var(--admin-button-white-space, normal);
+    overflow-wrap: break-word;
+    hyphens: manual;
+}
+
+.tabs-container {
+    min-inline-size: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.tabs-container > :is(.tab-content, .sub-tab-content) {
+    min-inline-size: 0;
+    padding: var(--space-5);
+}
+
+.tabs-container > :is(.tab-content, .sub-tab-content)[hidden] {
+    display: none;
+}
+
+.tab-nav {
+    display: flex;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    background: var(--admin-card-surface);
+    border-bottom: 1px solid var(--bento-border-hover);
+    border-radius: var(--radius-md, 8px) var(--radius-md, 8px) 0 0;
+}
+
+.tab-nav > :is(.tab-btn, .sub-tab-btn) {
+    --admin-button-white-space: nowrap;
+    flex-shrink: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: var(--radius-md, 8px) var(--radius-md, 8px) 0 0;
+    cursor: pointer;
+    transition: var(--transition-colors);
+}
+
+#main-content .qr-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.tab-nav > :is(.tab-btn, .sub-tab-btn):hover {
+    color: var(--text-primary);
+    background: var(--bento-bg-card);
+}
+
+.tab-nav > :is(.tab-btn, .sub-tab-btn):is([aria-selected="true"], [aria-pressed="true"]) {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--color-action) 8%, transparent);
+    border-bottom-color: var(--accent);
+}
+
+:is(#main-content, dialog, .modal, [role="dialog"]) .tab-nav > :is(.tab-btn, .sub-tab-btn):focus-visible {
+    outline: 2px solid var(--admin-focus-ring);
+    outline-offset: -2px;
+}
+
+@media (max-width: 768px) {
+    .tabs-container > :is(.tab-content, .sub-tab-content) {
+        padding: var(--space-3);
+    }
+
+    .tab-nav > :is(.tab-btn, .sub-tab-btn) > img {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tab-nav > :is(.tab-btn, .sub-tab-btn) {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .tab-nav > :is(.tab-btn, .sub-tab-btn):is([aria-selected="true"], [aria-pressed="true"]) {
+        border-bottom-color: Highlight;
+    }
+
+    :is(#main-content, dialog, .modal, [role="dialog"]) .tab-nav > :is(.tab-btn, .sub-tab-btn):focus-visible {
+        outline-color: Highlight;
+    }
+}
+
+#main-content .filter-presets { flex-wrap: wrap; }
+
+:is(#main-content, dialog, .modal, [role="dialog"])
+    :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]), select, textarea):is(input, select, textarea):not([data-admin-field-exempt]):not(.admin-field-exempt) {
+    box-sizing: border-box;
+    font-family: var(--admin-field-font-family, var(--font-family-sans));
+    font-size: var(--admin-field-font-size);
+    font-weight: var(--font-weight-normal, 400);
+    line-height: var(--admin-field-line-height);
+    letter-spacing: normal;
+    min-width: 0;
+    max-width: 100%;
+    min-height: var(--admin-control-min-height);
+    height: var(--admin-control-min-height);
+    padding-block: var(--admin-field-padding-y);
+    padding-inline: var(--admin-field-padding-start, var(--admin-field-padding-x)) var(--admin-field-padding-end, var(--admin-field-padding-x));
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) select:not([multiple]):not([size]),
+:is(#main-content, dialog, .modal, [role="dialog"]) select[size="1"] {
+    --admin-field-padding-end: 32px;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) textarea:not([data-admin-field-exempt]):not(.admin-field-exempt) {
+    height: auto;
+    min-height: 104px;
+    resize: vertical;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(select[multiple], select[size]:not([size="1"])):not([data-admin-field-exempt]):not(.admin-field-exempt) {
+    height: auto;
+    min-height: 110px;
+    padding: 6px !important;
+    background-color: var(--bg-secondary, #0f172a);
+    border: 1px solid var(--control-border);
+    border-radius: var(--border-radius-lg, 8px);
+    color: var(--text-primary, #f8fafc);
+    scrollbar-width: thin;
+    scrollbar-color: var(--control-border) transparent;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(select[multiple], select[size]:not([size="1"])):focus-visible {
+    outline: 2px solid var(--admin-focus-ring);
+    outline-offset: 3px;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(select[multiple], select[size]:not([size="1"]))::-webkit-scrollbar {
+    width: 6px;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(select[multiple], select[size]:not([size="1"]))::-webkit-scrollbar-track {
+    background: transparent;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(select[multiple], select[size]:not([size="1"]))::-webkit-scrollbar-thumb {
+    background-color: var(--control-border);
+    border-radius: 9999px;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(select[multiple], select[size]:not([size="1"]))::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-secondary);
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(select[multiple], select[size]:not([size="1"])) option {
+    padding: 7px 12px;
+    margin: 2px 0;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--text-primary, #f1f5f9) !important;
+    -webkit-text-fill-color: var(--text-primary, #f1f5f9) !important;
+    font-family: inherit;
+    font-size: var(--font-size-sm, 0.875rem);
+    line-height: 1.4;
+    cursor: pointer;
+    border: none;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(select[multiple], select[size]:not([size="1"])) option:hover {
+    background-color: var(--admin-hover-surface);
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(select[multiple], select[size]:not([size="1"])) option:checked,
+:is(#main-content, dialog, .modal, [role="dialog"]) :is(select[multiple], select[size]:not([size="1"])):focus option:checked {
+    background: #0f766e linear-gradient(0deg, #0f766e 0%, #0f766e 100%) !important;
+    background-color: var(--color-action) !important;
+    color: var(--color-on-action) !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-weight: 600 !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) textarea {
+    resize: vertical;
+}
+:is(.ssh-mono, #cameras-cred-mac, #inet-profile-domains, #inet-profile-cidrs) {
+    --admin-field-font-family: var(--font-family-mono);
+}
+#geoblock-country-search { --admin-field-padding-start: 46px; }
+
+:is(#main-content .devices-page, #main-content .people-users, #rules-content) .dropdown-menu {
+    width: var(--action-menu-width, 256px);
+    min-width: 0;
+    max-width: calc(100vw - 24px);
+    background: var(--bg-secondary);
+    border-color: var(--border-primary);
+    padding: 6px;
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+    white-space: normal;
+}
+:is(#main-content .devices-page, #main-content .people-users, #rules-content) .dropdown-menu:not(.hidden) {
+    display: flex;
+    flex-direction: column;
+}
+:is(#main-content .devices-page, #main-content .people-users, #rules-content) .dropdown-menu .dropdown-item {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    min-height: var(--admin-control-min-height, 44px);
+    padding: 10px 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: 4px;
+    font-family: var(--font-family-sans);
+    font-size: var(--admin-button-font-size);
+    font-weight: var(--admin-button-font-weight);
+    line-height: var(--admin-button-line-height);
+}
+:is(#main-content .devices-page, #main-content .people-users, #rules-content) .dropdown-item .icon-png { flex-shrink: 0; }
+#main-content :is(.devices-page, .people-users) .dropdown-menu .dropdown-divider { flex: 0 0 auto; width: 100%; }
+:is(#main-content .devices-page, #main-content .people-users, #rules-content) .dropdown-item:is(:hover, :focus-visible) { background: var(--bg-tertiary); }
+#rules-content tbody tr:has(.dropdown-menu:not(.hidden)) {
+    position: relative;
+    z-index: 3;
+    content-visibility: visible;
+}
+#rules-content .dropdown-menu {
+    --action-menu-width: 192px;
+    scrollbar-gutter: auto;
+}
+#rules-content .dropdown-menu .dropdown-item.text-danger:hover {
+    background: var(--color-error-subtle, var(--bg-tertiary));
+}
+:is(#main-content, dialog, .modal, [role="dialog"])
+    :is(.form-grid, .filters, .filter-bar, .filter-row, .filter-row-top, .filter-row-bottom) {
+    column-gap: var(--admin-field-gap);
+    row-gap: var(--admin-field-gap);
+}
+
+:root {
+    accent-color: var(--color-action);
+}
+:where(input[type="checkbox"], input[type="radio"]) {
+    accent-color: var(--color-action);
+}
+
+:is(#main-content, dialog, .modal, [role="dialog"]) input[type="file"] {
+    font-size: var(--admin-field-font-size, 0.875rem);
+    color: var(--text-secondary, #94a3b8);
+    cursor: pointer;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) input[type="file"]::file-selector-button {
+    margin-inline-end: 12px;
+    min-height: var(--admin-control-min-height);
+    padding: 6px 14px;
+    border-radius: var(--border-radius-md, 6px);
+    background: var(--bg-tertiary, #1e293b);
+    color: var(--text-primary, #f1f5f9);
+    border: 1px solid var(--control-border);
+    font-family: inherit;
+    font-size: var(--admin-field-font-size, 0.875rem);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+:is(#main-content, dialog, .modal, [role="dialog"]) input[type="file"]::file-selector-button:hover {
+    background: var(--admin-hover-surface);
+    border-color: var(--admin-hover-border);
+}
+
+dialog {
+    background: var(--bg-secondary, #0f172a);
+    color: var(--text-primary, #f8fafc);
+    border: 1px solid var(--border-primary, #334155);
+    border-radius: var(--border-radius-xl, 12px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+}
+dialog::backdrop {
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+}
+
+:is(#main-content, dialog, .modal, [role="dialog"]) select option {
+    background-color: var(--bg-secondary, #0f172a);
+    color: var(--text-primary, #f8fafc);
+}
+
+
+.admin-disclosure {
+    --disclosure-surface: var(--bg-secondary);
+    --disclosure-line: var(--border-secondary);
+    --disclosure-accent: var(--admin-focus-ring);
+    min-inline-size: 0;
+}
+
+dialog[data-config-sheet] .admin-disclosure {
+    --disclosure-surface: var(--config-control);
+    --disclosure-line: var(--config-line);
+    --disclosure-accent: var(--config-edge);
+}
+
+.admin-disclosure > summary:not([hidden]) {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    min-block-size: 44px;
+    inline-size: 100%;
+    padding-block: var(--space-2-5);
+    padding-inline: var(--space-3) var(--space-12);
+    border: 1px solid var(--disclosure-line);
+    border-radius: var(--border-radius-md);
+    background: var(--disclosure-surface);
+    color: var(--text-primary);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.5;
+    list-style: none;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.admin-disclosure > summary::-webkit-details-marker {
+    display: none;
+}
+
+.admin-disclosure > summary::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: var(--space-4);
+    inline-size: 8px;
+    block-size: 8px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+}
+
+.admin-disclosure[open] > summary::after {
+    transform: translateY(-30%) rotate(225deg);
+}
+
+.admin-disclosure > summary:hover,
+.admin-disclosure[open] > summary:not([hidden]) {
+    border-color: var(--disclosure-accent);
+}
+
+.admin-disclosure[open] > summary:not([hidden]) {
+    margin-block-end: var(--space-3);
+}
+
+.admin-disclosure__body {
+    min-inline-size: 0;
+    padding-inline: var(--space-3);
+}

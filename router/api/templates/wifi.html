@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% set current_page = 'wifi' %}
+
+{% block title %}{{ _('WiFi status') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Live status of the wireless access point operated by the GADNET router.') }}{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/js/shared-auth.js?v={{ asset_version }}" as="script">
+{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/wifi-page.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content network-page bg-dark-gradient">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="wifi-page">
+        <div class="page-header">
+            <div class="network-heading">
+                <h1>{{ _('WiFi status') }}</h1>
+                {% include 'partials/page_freshness.html' %}
+                <p class="description">
+                    {{ _('View your current network settings, edit them, or create a new WiFi network.') }}
+                </p>
+            </div>
+        <button class="btn btn-secondary network-refresh" id="wifi-page-refresh" type="button">
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/refresh.png" alt="" class="icon-png" loading="lazy"></span>
+                    {{ _('Refresh') }}
+                </button>
+        </div>
+
+
+        <section class="card card-glass" aria-labelledby="wifi-status-title">
+            <div class="wifi-settings-header">
+                <h2 id="wifi-status-title" class="card-title">{{ _('Current network settings') }}</h2>
+
+            </div>
+            <div class="wifi-settings-actions">
+                <button class="btn btn-primary btn-sm" id="wifi-page-edit-current" type="button" disabled>
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/settings.png" alt="" class="icon-png" loading="lazy"></span>
+                    {{ _('Edit settings') }}
+                </button>
+                <button class="btn btn-secondary btn-sm" id="wifi-page-configure" type="button" data-open-wifi-modal>
+                    <span aria-hidden="true">+</span>
+                    {{ _('Create a new network') }}
+                </button>
+            </div>
+            <div id="wifi-page-status" class="description" aria-live="polite"><div class="skeleton-card-content"><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text"></div></div></div>
+            <div id="wifi-error" class="info-box info-box-danger" hidden role="alert">
+                <strong>{{ _('Failed to load WiFi status.') }}</strong>
+                <p id="wifi-error-detail" class="description"></p>
+            </div>
+        </section>
+
+        <section class="card card-glass" id="wifi-sharing-card" aria-labelledby="wifi-sharing-title" hidden>
+            <h2 class="card-title" id="wifi-sharing-title">{{ _('Connect to this network') }}</h2>
+            <div id="wifi-page-sharing"></div>
+        </section>
+
+        <section class="card card-glass" aria-labelledby="wifi-stations-title">
+            <h2 class="card-title" id="wifi-stations-title">{{ _('Connected devices') }}</h2>
+            <p id="wifi-stations-error" class="info-box info-box-danger" role="alert" hidden>{{ _('Failed to load connected devices. Refresh to try again.') }}</p>
+            <div id="wifi-stations" class="wifi-stations" aria-live="polite"><div class="skeleton-card-content"><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text"></div></div></div>
+            <p id="wifi-stations-empty" class="description wifi-stations-empty" hidden>
+                {{ _('No devices are currently connected to WiFi.') }}
+            </p>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/core/focus-trap.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/admin-wifi.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/admin-wifi-modal-bridge.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/wifi-page.js?v={{ asset_version }}"></script>
+{% endblock %}

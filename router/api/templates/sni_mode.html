@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% set current_page = 'sni-mode' %}
+
+{% block title %}{{ _("SNI Observation Mode") }} - GADNET{% endblock %}
+
+{% block description %}{{ _("Admin-toggleable TLS Server Name Indication observation: off, monitor, or hide.") }}{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient monitoring-page sni-mode-page">
+    <div class="page-header monitoring-header">
+        <div class="monitoring-heading">
+            <h1>{{ _("SNI Observation Mode") }}</h1>
+            {% include 'partials/page_freshness.html' %}
+        </div>
+        <div class="page-actions monitoring-refresh">
+            <button class="btn btn-secondary" id="sni-refresh" type="button">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/refresh.png" alt="" class="icon-png" loading="lazy"></span>
+                {{ _("Refresh") }}</button>
+        </div>
+        <p class="description monitoring-intro">
+            {{ _("Choose whether the router records visible TLS server names. Off by default. Monitor records observable SNI; Hide checks whether DNS passes ECH configuration. It does not encrypt traffic or guarantee that clients use ECH.") }}
+        </p>
+    </div>
+
+    <div id="sni-mode-status">
+        <h2 class="sr-only">{{ _("Current mode") }}</h2>
+        <div class="monitoring-summary">
+            <div class="stat-card card-glass">
+                <div class="stat-value" id="stat-mode">-</div>
+                <div class="stat-label">{{ _("Active mode") }}</div>
+            </div>
+            <div class="stat-card card-glass" id="stat-card-observations" hidden>
+                <div class="stat-value" id="stat-observations">0</div>
+                <div class="stat-label">{{ _("Observations (retained)") }}</div>
+            </div>
+            <div class="stat-card card-glass" id="stat-card-last-verification" hidden>
+                <div class="stat-value" id="stat-last-verification-verdict">-</div>
+                <div class="stat-label">{{ _("Last echconfig verification") }}</div>
+            </div>
+        </div>
+    </div>
+
+    <form id="sni-mode-form" class="card card-glass" novalidate>
+        <h3>{{ _("Choose mode") }}</h3>
+
+        <fieldset class="radio-group">
+            <legend class="sr-only">{{ _("SNI observation mode") }}</legend>
+
+            <label class="radio-option">
+                <input type="radio" name="sni-mode" value="off" id="sni-mode-off">
+                <span class="radio-option-label">
+                    <strong>{{ _("Off (default)") }}</strong>
+                    <span class="radio-option-help">
+                        {{ _("Does not collect SNI observations or run ECH checks. Other DNS, firewall and security monitoring remain active.") }}
+                    </span>
+                </span>
+            </label>
+
+            <label class="radio-option">
+                <input type="radio" name="sni-mode" value="monitor" id="sni-mode-monitor">
+                <span class="radio-option-label">
+                    <strong>{{ _("Monitor - zero-trust visibility") }}</strong>
+                    <span class="radio-option-help">
+                        {{ _("Records visible TLS server names with limited retention and collection rate. ECH hides the inner hostname; SNI does not reveal page contents or full URLs. Each observation links a device to a hostname.") }}
+                    </span>
+                </span>
+            </label>
+
+            <label class="radio-option">
+                <input type="radio" name="sni-mode" value="hide" id="sni-mode-hide">
+                <span class="radio-option-label">
+                    <strong>{{ _("Hide - check ECH support") }}</strong>
+                    <span class="radio-option-help">
+                        {{ _("Checks whether the resolver returns ECH configuration for a probe hostname. Encryption depends on the client and destination supporting ECH. This mode does not collect SNI observations; other router logs remain independent.") }}
+                    </span>
+                </span>
+            </label>
+        </fieldset>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btn-save-mode">
+                <img src="/static/images/icons/18/check.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _("Save mode") }}
+            </button>
+            <span class="form-feedback" id="sni-mode-feedback" role="status" aria-live="polite"></span>
+        </div>
+    </form>
+
+    <div class="card card-glass" id="sni-observations-section" hidden>
+        <div class="alert alert-warning" id="sni-pii-banner">
+            <strong>{{ _("Privacy warning") }}:</strong>
+            {{ _("These entries are PII. Each row records that a device on the network contacted a hostname. Viewing this page is audit-logged.") }}
+        </div>
+        <h3>{{ _("Recent SNI observations") }}</h3>
+        <p class="description">{{ _("Latest 50 observations. Updated every 10 seconds while this page is visible.") }}</p>
+        <p class="description" id="sni-retention-note"></p>
+        <div class="table-responsive">
+            <table class="admin-table" id="sni-observations-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _("Timestamp") }}</th>
+                        <th scope="col">{{ _("Source IP") }}</th>
+                        <th scope="col">{{ _("Destination IP") }}</th>
+                        <th scope="col">{{ _("SNI") }}</th>
+                    </tr>
+                </thead>
+                <tbody id="sni-observations-tbody">
+                    <tr>
+                        <td colspan="4">
+                            <div class="skeleton-card-content">
+                                <div class="skeleton skeleton-text"></div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="sni-observations-error" class="info-box info-box-danger" hidden role="alert" style="margin-top: 1rem;">
+            <strong>{{ _('Error loading data') }}</strong>
+            <p class="description" id="sni-observations-error-detail"></p>
+        </div>
+    </div>
+
+    <div class="card card-glass" id="sni-verification-section" hidden>
+        <h3>{{ _("Echconfig passthrough verification") }}</h3>
+        <p>
+            {{ _("Probe hostname:") }} <code id="verify-probe-hostname">-</code>
+        </p>
+        <p>
+            {{ _("Verification interval:") }} <code id="verify-interval">-</code> {{ _("hours") }}
+        </p>
+        <p id="verify-result"></p>
+    </div>
+</div>
+
+<input type="hidden" id="sni-csrf-token" value="{{ csrf_token | default('') }}">
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/admin-sni-mode.js?v={{ asset_version }}"></script>
+{% endblock %}

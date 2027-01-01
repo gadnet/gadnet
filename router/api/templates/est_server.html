@@ -1,0 +1,493 @@
+{% extends "base.html" %}
+{% set current_page = 'est' %}
+
+{% block title %}{{ _('EST Server (RFC 7030)') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('RFC 7030 Enrollment over Secure Transport with post-quantum hybrid TLS (ML-KEM) and optional ML-DSA-65 certificate issuance.') }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/security-pages.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/js/shared-auth.js?v={{ asset_version }}" as="script">
+    <link rel="preload" href="/static/js/admin-est.js?v={{ asset_version }}" as="script">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient est-server-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header page-header--with-refresh">
+        <div>
+            <h1>{{ _('EST Server (RFC 7030)') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+            <p class="description">
+                {{ _('Automated machine certificate enrollment and mTLS renewal over post-quantum hybrid TLS 1.3.') }}
+                <a href="/admin/certificates" class="link-secondary">{{ _('Certificates') }}</a>
+                ·
+                <a href="/admin/pqc-status" class="link-secondary">{{ _('PQC Status') }}</a>
+            </p>
+        </div>
+        <button type="button" class="btn btn-secondary page-refresh" id="est-refresh-btn">
+            <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Refresh') }}
+        </button>
+    </div>
+
+    <div id="est-error" class="info-box info-box-danger hidden" role="alert">
+        <strong>{{ _('Failed to load EST server state.') }}</strong>
+        <p id="est-error-detail" class="description"></p>
+    </div>
+
+    <div class="stats-grid" aria-live="polite">
+        <div class="stat-card card-glass" id="est-runtime-card" role="region" aria-labelledby="est-stat-service-label">
+            <div class="stat-label" id="est-stat-service-label">{{ _('EST listener') }}</div>
+            <div class="est-verdict-row">
+                <span class="verdict-dot" id="est-runtime-dot" aria-hidden="true"></span>
+                <span class="badge badge-neutral" id="est-runtime-badge">-</span>
+            </div>
+            <div class="est-endpoint-row">
+                <code class="est-mono" id="est-base-url">-</code>
+                <button type="button" class="btn btn-secondary btn-sm" id="est-copy-url-btn" title="{{ _('Copy EST base URL') }}">
+                    <img src="/static/images/icons/18/copy.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    {{ _('Copy') }}
+                </button>
+            </div>
+            <p class="description est-stat-note" id="est-runtime-note">-</p>
+        </div>
+
+        <div class="stat-card card-glass" role="region" aria-labelledby="est-stat-kem-label">
+            <div class="stat-label" id="est-stat-kem-label">{{ _('Post-quantum TLS (KEM)') }}</div>
+            <div class="est-badge-row">
+                <span class="badge badge-neutral" id="est-pqc-mode-badge">-</span>
+                <span class="badge badge-neutral" id="est-kem-avail-badge">-</span>
+            </div>
+            <div class="est-group-pills" id="est-advertised-groups"></div>
+            <p class="description est-stat-note" id="est-pqc-ratio-note">-</p>
+        </div>
+
+        <div class="stat-card card-glass" role="region" aria-labelledby="est-stat-ca-label">
+            <div class="stat-label" id="est-stat-ca-label">{{ _('Post-quantum CA (ML-DSA-65)') }}</div>
+            <div class="est-badge-row">
+                <span class="badge badge-neutral" id="est-pq-ca-badge">-</span>
+                <span class="badge badge-neutral" id="est-pq-issuance-badge">-</span>
+            </div>
+            <div class="est-endpoint-row">
+                <code class="est-mono" id="est-pq-base-url">-</code>
+            </div>
+            <p class="description est-stat-note" id="est-pq-ca-note">-</p>
+        </div>
+
+        <div class="stat-card card-glass" role="region" aria-labelledby="est-stat-counts-label">
+            <div class="stat-label" id="est-stat-counts-label">{{ _('Tokens & certificates') }}</div>
+            <div class="est-kpi-pair">
+                <div>
+                    <div class="stat-value est-num" id="est-active-tokens-count">-</div>
+                    <span class="description">{{ _('Active tokens') }}</span>
+                </div>
+                <div>
+                    <div class="stat-value est-num" id="est-certs-count">-</div>
+                    <span class="description">{{ _('Issued certs') }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="card card-glass" aria-labelledby="est-config-heading">
+        <div class="card-header est-card-header-row">
+            <div>
+                <h2 id="est-config-heading">{{ _('Server & post-quantum transport settings') }}</h2>
+                <p class="description">{{ _('Changes apply immediately to the dedicated EST listener and per-zone firewall.') }}</p>
+            </div>
+            <span class="badge badge-neutral" id="est-config-source-badge">-</span>
+        </div>
+
+        <form id="est-config-form" class="est-form">
+            <div class="est-toggle-grid">
+                <label class="est-switch-card" for="est-cfg-enabled">
+                    <span class="toggle-switch">
+                        <input type="checkbox" id="est-cfg-enabled">
+                        <span class="toggle-slider"></span>
+                    </span>
+                    <span class="est-switch-copy">
+                        <strong>{{ _('Enable EST Server') }}</strong>
+                        <span class="description">{{ _('Expose /.well-known/est/* on the dedicated HTTPS port.') }}</span>
+                    </span>
+                </label>
+
+                <label class="est-switch-card" for="est-cfg-pq-issuance">
+                    <span class="toggle-switch">
+                        <input type="checkbox" id="est-cfg-pq-issuance" {% if not pq_supported %}disabled{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </span>
+                    <span class="est-switch-copy">
+                        <strong>{{ _('ML-DSA-65 certificate issuance') }}</strong>
+                        <span class="description">{{ _('Allow /.well-known/est/pq/ to sign device certificates with the PQ Intermediate CA.') }}</span>
+                    </span>
+                </label>
+
+                <label class="est-switch-card" for="est-cfg-reenroll">
+                    <span class="toggle-switch">
+                        <input type="checkbox" id="est-cfg-reenroll">
+                        <span class="toggle-slider"></span>
+                    </span>
+                    <span class="est-switch-copy">
+                        <strong>{{ _('Automatic mTLS renewal') }}</strong>
+                        <span class="description">{{ _('Allow devices holding an active EST certificate to renew at /simplereenroll.') }}</span>
+                    </span>
+                </label>
+
+                <label class="est-switch-card" for="est-cfg-bind-mac">
+                    <span class="toggle-switch">
+                        <input type="checkbox" id="est-cfg-bind-mac">
+                        <span class="toggle-slider"></span>
+                    </span>
+                    <span class="est-switch-copy">
+                        <strong>{{ _('Bind token to device MAC') }}</strong>
+                        <span class="description">{{ _('Require the enrolling IP address to match the token MAC via ARP/lease pinning.') }}</span>
+                    </span>
+                </label>
+            </div>
+
+            <div class="est-form-grid">
+                <div class="form-group">
+                    <label for="est-cfg-pqc-mode">{{ _('Post-quantum TLS transport mode') }}</label>
+                    <select id="est-cfg-pqc-mode">
+                        <option value="hybrid">{{ _('Hybrid ML-KEM preferred (TLS 1.3 X25519MLKEM768 + classical fallback)') }}</option>
+                        <option value="strict" {% if not pqc_kem_available %}disabled{% endif %}>{{ _('Strict post-quantum only (TLS 1.3 + ML-KEM mandatory)') }}</option>
+                    </select>
+                    <p class="form-hint">{{ _('Strict mode rejects clients that cannot negotiate hybrid ML-KEM key exchange.') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="est-cfg-validity">{{ _('Default certificate lifetime (days)') }}</label>
+                    <input type="number" id="est-cfg-validity" min="1" max="100" value="47" required>
+                    <p class="form-hint">{{ _('1 to 100 days (aligned with CA/B Forum short-lived leaf policy).') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="est-cfg-token-ttl">{{ _('Default one-time token TTL (seconds)') }}</label>
+                    <input type="number" id="est-cfg-token-ttl" min="60" max="86400" value="900" required>
+                    <p class="form-hint">{{ _('60 to 86400 seconds before an unused enrollment token expires.') }}</p>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <span class="est-field-label">{{ _('Allowed LAN zones (firewall)') }}</span>
+                <div class="est-zone-chips" id="est-cfg-zones" role="group" aria-label="{{ _('Allowed LAN zones') }}"></div>
+                <p class="form-hint">{{ _('Only selected LAN zones can reach the EST port. WAN is always blocked.') }}</p>
+            </div>
+
+            <div class="est-form-actions">
+                <button type="submit" class="btn btn-primary" id="est-cfg-save-btn">
+                    {{ _('Save & apply EST settings') }}
+                </button>
+                <output id="est-cfg-status" class="est-inline-status" aria-live="polite"></output>
+            </div>
+        </form>
+    </section>
+
+    <details class="card card-glass est-guide-card" id="est-operator-guide">
+        <summary class="est-guide-summary">
+            <div class="est-guide-summary-copy">
+                <h2>{{ _('How to use EST (step-by-step guide)') }}</h2>
+                <p class="description">{{ _('Complete workflow: enable listener, fetch CA trust anchor, enroll once with a token, and automate mTLS renewal over post-quantum TLS 1.3.') }}</p>
+            </div>
+            <span class="badge badge-blue">{{ _('RFC 7030 + ML-KEM') }}</span>
+        </summary>
+
+        <ol class="est-guide-steps">
+            <li class="est-guide-step">
+                <div class="est-guide-step-num" aria-hidden="true">1</div>
+                <div class="est-guide-step-body">
+                    <h3>{{ _('Enable the listener and select LAN zones') }}</h3>
+                    <p class="description">{{ _('Turn on the EST Server above, pick allowed LAN zones (WAN stays blocked by firewall), and choose Hybrid ML-KEM (recommended for mixed clients) or Strict PQC Only (requires OpenSSL 3.5+ / ML-KEM on every client).') }}</p>
+                </div>
+            </li>
+
+            <li class="est-guide-step">
+                <div class="est-guide-step-num" aria-hidden="true">2</div>
+                <div class="est-guide-step-body">
+                    <h3>{{ _('Download and verify the CA trust anchor') }}</h3>
+                    <p class="description">{{ _('Before enrolling, download the Root CA from Certificates -> CA Backups & Download or fetch the PKCS#7 chain via EST and verify the Root CA SHA-256 fingerprint (RFC 7030 bootstrap):') }}</p>
+                    <div class="est-snippet-block">
+                        <div class="est-snippet-header">
+                            <span>{{ _('Fetch CA chain (GET /cacerts)') }}</span>
+                            <button type="button" class="btn btn-secondary btn-sm" data-copy-target="est-guide-cacerts-cmd">{{ _('Copy') }}</button>
+                        </div>
+                        <pre class="est-code-block"><code id="est-guide-cacerts-cmd">curl -sS https://pki.gadnet.lan:8447/.well-known/est/cacerts | base64 -d | openssl pkcs7 -inform DER -print_certs -out gadnet-ca-chain.pem</code></pre>
+                    </div>
+                </div>
+            </li>
+
+            <li class="est-guide-step">
+                <div class="est-guide-step-num" aria-hidden="true">3</div>
+                <div class="est-guide-step-body">
+                    <h3>{{ _('Generate a one-time token and enroll the device') }}</h3>
+                    <p class="description">{{ _('Fill out the token form below (pick the target device, Common Name, EKU profile, and SANs), then run the two displayed commands on the device. The private key never leaves the device, and the token burns immediately after one use.') }}</p>
+                    <div class="est-snippet-block">
+                        <div class="est-snippet-header">
+                            <span>{{ _('Extract issued PEM certificate from PKCS#7 response') }}</span>
+                            <button type="button" class="btn btn-secondary btn-sm" data-copy-target="est-guide-unpack-cmd">{{ _('Copy') }}</button>
+                        </div>
+                        <pre class="est-code-block"><code id="est-guide-unpack-cmd">base64 -d est-cert.p7b | openssl pkcs7 -inform DER -print_certs -out est-cert.pem</code></pre>
+                    </div>
+                </div>
+            </li>
+
+            <li class="est-guide-step">
+                <div class="est-guide-step-num" aria-hidden="true">4</div>
+                <div class="est-guide-step-body">
+                    <h3>{{ _('Automate tokenless mTLS renewal (/simplereenroll)') }}</h3>
+                    <p class="description">{{ _('Devices with Client mTLS or Mutual TLS certificates (containing clientAuth EKU) can renew automatically via cron or systemd before expiry using mTLS without any HTTP password. CN and SANs must remain unchanged:') }}</p>
+                    <div class="est-snippet-block">
+                        <div class="est-snippet-header">
+                            <span>{{ _('Renew certificate with existing key and mTLS cert') }}</span>
+                            <button type="button" class="btn btn-secondary btn-sm" data-copy-target="est-guide-reenroll-cmd">{{ _('Copy') }}</button>
+                        </div>
+                        <pre class="est-code-block"><code id="est-guide-reenroll-cmd">openssl req -new -sha256 -key est.key -subj '/CN=device.gadnet.lan' -outform DER | base64 > renew.csr.b64 &amp;&amp; curl --fail-with-body --cacert gadnet-root-ca.pem --tlsv1.3 --curves X25519MLKEM768 --cert est-cert.pem --key est.key -H 'Content-Type: application/pkcs10' --data-binary @renew.csr.b64 https://pki.gadnet.lan:8447/.well-known/est/simplereenroll -o est-cert-new.p7b</code></pre>
+                    </div>
+                </div>
+            </li>
+
+            <li class="est-guide-step">
+                <div class="est-guide-step-num" aria-hidden="true">5</div>
+                <div class="est-guide-step-body">
+                    <h3>{{ _('Post-quantum signing (/pq/) and Zero Trust revocation') }}</h3>
+                    <p class="description">{{ _('Hybrid ML-KEM TLS 1.3 protects all EST connections by default. Enabling ML-DSA-65 issuance exposes /.well-known/est/pq/ for PQ-signed certificates (clients need OpenSSL 3.5+). Blocking a device or revoking a certificate immediately republishes the CRL and blocks further mTLS renewals.') }}</p>
+                </div>
+            </li>
+        </ol>
+    </details>
+
+    <section class="card card-glass" aria-labelledby="est-token-gen-heading">
+        <div class="card-header">
+            <h2 id="est-token-gen-heading">{{ _('Generate one-time enrollment token') }}</h2>
+            <p class="description">{{ _('Create a single-use HTTP Basic credential bound to a device, certificate profile, and permitted SANs.') }}</p>
+        </div>
+
+        <form id="est-token-form" class="est-form">
+            <div class="est-form-grid">
+                <div class="form-group">
+                    <label for="est-tok-device">{{ _('Target device') }}</label>
+                    <select id="est-tok-device">
+                        <option value="">{{ _('Manual MAC / unbound') }}</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="est-tok-mac">{{ _('Device MAC address') }}</label>
+                    <input type="text" id="est-tok-mac" class="est-mono" placeholder="aa:bb:cc:dd:ee:ff" autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="est-tok-cn">{{ _('Certificate Common Name (CN)') }}</label>
+                    <input type="text" id="est-tok-cn" maxlength="64" placeholder="nas.gadnet.lan" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="est-tok-profile">{{ _('Certificate profile (EKU)') }}</label>
+                    <select id="est-tok-profile">
+                        <option value="client">{{ _('Client mTLS (clientAuth)') }}</option>
+                        <option value="server">{{ _('Server TLS (serverAuth)') }}</option>
+                        <option value="server_client">{{ _('Mutual TLS (serverAuth + clientAuth)') }}</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="est-tok-sig">{{ _('CA signature algorithm') }}</label>
+                    <select id="est-tok-sig">
+                        <option value="classical">{{ _('Classical ECDSA (P-384 Intermediate)') }}</option>
+                        <option value="pq" id="est-tok-sig-pq" {% if not pq_supported %}disabled{% endif %}>{{ _('Post-Quantum ML-DSA-65 (PQ Intermediate)') }}</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="est-tok-san-dns">{{ _('DNS SANs (comma-separated)') }}</label>
+                    <input type="text" id="est-tok-san-dns" class="est-mono" placeholder="nas.gadnet.lan">
+                </div>
+
+                <div class="form-group">
+                    <label for="est-tok-san-ip">{{ _('IP SANs (comma-separated)') }}</label>
+                    <input type="text" id="est-tok-san-ip" class="est-mono" placeholder="192.168.10.20">
+                </div>
+
+                <div class="form-group">
+                    <label for="est-tok-ttl">{{ _('Token TTL (seconds)') }}</label>
+                    <input type="number" id="est-tok-ttl" min="60" max="86400" placeholder="900">
+                </div>
+
+                <div class="form-group">
+                    <label for="est-tok-validity">{{ _('Certificate lifetime (days)') }}</label>
+                    <input type="number" id="est-tok-validity" min="1" max="100" placeholder="47">
+                </div>
+            </div>
+
+            <label class="est-checkbox-inline" for="est-tok-bind-mac">
+                <input type="checkbox" id="est-tok-bind-mac" checked>
+                <span>{{ _('Require client source IP to match this device MAC') }}</span>
+            </label>
+
+            <div class="est-form-actions">
+                <button type="submit" class="btn btn-primary" id="est-tok-create-btn">
+                    {{ _('Generate one-time token') }}
+                </button>
+                <output id="est-tok-form-status" class="est-inline-status" aria-live="polite"></output>
+            </div>
+        </form>
+
+        <aside id="est-secret-panel" class="est-secret-panel hidden" role="region" aria-live="polite" aria-labelledby="est-secret-title">
+            <div class="est-secret-header">
+                <div>
+                    <h3 id="est-secret-title">{{ _('One-time EST credential created') }}</h3>
+                    <p class="description">{{ _('Copy the token secret now — it is hashed on the server and cannot be viewed again.') }}</p>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="est-secret-dismiss-btn">{{ _('Dismiss') }}</button>
+            </div>
+
+            <div class="est-secret-grid">
+                <div class="est-secret-field">
+                    <span class="est-secret-label">{{ _('Username (Token ID)') }}</span>
+                    <div class="est-secret-value-row">
+                        <code class="est-mono" id="est-secret-username"></code>
+                        <button type="button" class="btn btn-secondary btn-sm" data-copy-target="est-secret-username">{{ _('Copy') }}</button>
+                    </div>
+                </div>
+                <div class="est-secret-field">
+                    <span class="est-secret-label">{{ _('One-Time Secret') }}</span>
+                    <div class="est-secret-value-row">
+                        <code class="est-mono" id="est-secret-password"></code>
+                        <button type="button" class="btn btn-secondary btn-sm" data-copy-target="est-secret-password">{{ _('Copy') }}</button>
+                    </div>
+                </div>
+                <div class="est-secret-field">
+                    <span class="est-secret-label">{{ _('Enroll Endpoint') }}</span>
+                    <div class="est-secret-value-row">
+                        <code class="est-mono" id="est-secret-enroll-url"></code>
+                        <button type="button" class="btn btn-secondary btn-sm" data-copy-target="est-secret-enroll-url">{{ _('Copy') }}</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="est-snippet-block">
+                <div class="est-snippet-header">
+                    <span>{{ _('1. Generate key & PKCS#10 CSR on device') }}</span>
+                    <button type="button" class="btn btn-secondary btn-sm" data-copy-target="est-secret-csr-cmd">{{ _('Copy') }}</button>
+                </div>
+                <pre class="est-code-block"><code id="est-secret-csr-cmd"></code></pre>
+            </div>
+
+            <div class="est-snippet-block">
+                <div class="est-snippet-header">
+                    <span>{{ _('2. Enroll over post-quantum hybrid TLS 1.3 (X25519MLKEM768)') }}</span>
+                    <button type="button" class="btn btn-secondary btn-sm" data-copy-target="est-secret-curl-cmd">{{ _('Copy') }}</button>
+                </div>
+                <pre class="est-code-block"><code id="est-secret-curl-cmd"></code></pre>
+            </div>
+        </aside>
+    </section>
+
+    <section class="card card-glass" aria-labelledby="est-tokens-heading">
+        <div class="card-header">
+            <h2 id="est-tokens-heading">{{ _('Active one-time tokens') }}</h2>
+            <p class="description">{{ _('Pending enrollment credentials waiting to be redeemed once.') }}</p>
+        </div>
+        <div id="est-tokens-empty" class="empty-state hidden">
+            <p>{{ _('No active EST enrollment tokens.') }}</p>
+        </div>
+        <div class="table-responsive">
+            <table class="admin-table" id="est-tokens-table" data-stacked>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _('Token ID') }}</th>
+                        <th scope="col">{{ _('Common Name') }}</th>
+                        <th scope="col">{{ _('Device / MAC') }}</th>
+                        <th scope="col">{{ _('Profile & CA') }}</th>
+                        <th scope="col">{{ _('Expires') }}</th>
+                        <th scope="col">{{ _('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody id="est-tokens-tbody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card card-glass" aria-labelledby="est-certs-heading">
+        <div class="card-header">
+            <h2 id="est-certs-heading">{{ _('Issued EST certificates') }}</h2>
+            <p class="description">{{ _('Device certificates minted via /simpleenroll and renewed via /simplereenroll, including negotiated PQC transport.') }}</p>
+        </div>
+        <div id="est-certs-empty" class="empty-state hidden">
+            <p>{{ _('No EST certificates issued yet.') }}</p>
+        </div>
+        <div class="table-responsive">
+            <table class="admin-table" id="est-certs-table" data-stacked>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _('Common Name & SANs') }}</th>
+                        <th scope="col">{{ _('Device / MAC') }}</th>
+                        <th scope="col">{{ _('Serial') }}</th>
+                        <th scope="col">{{ _('Crypto & PQC') }}</th>
+                        <th scope="col">{{ _('Status') }}</th>
+                        <th scope="col">{{ _('Expires') }}</th>
+                        <th scope="col">{{ _('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody id="est-certs-tbody"></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<dialog id="est-revoke-dialog">
+    <h3>{{ _('Revoke EST certificate?') }}</h3>
+    <p class="dialog-hint" id="est-revoke-dialog-text"></p>
+    <div class="dialog-actions">
+        <button class="btn btn-secondary" id="est-revoke-cancel" type="button">{{ _('Cancel') }}</button>
+        <button class="btn btn-danger" id="est-revoke-confirm" type="button">{{ _('Revoke certificate') }}</button>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script id="est-i18n" type="application/json" nonce="{{ csp_nonce }}">{{ {
+    "running": _("Running"),
+    "stopped": _("Stopped"),
+    "disabled": _("Disabled"),
+    "enabled": _("Enabled"),
+    "unavailable": _("Unavailable"),
+    "available": _("Available"),
+    "hybrid": _("Hybrid ML-KEM"),
+    "strict": _("Strict PQC Only"),
+    "source_override": _("UI override"),
+    "source_system": _("system.conf"),
+    "source_default": _("Default"),
+    "active": _("Active"),
+    "revoked": _("Revoked"),
+    "expired": _("Expired"),
+    "revoke": _("Revoke"),
+    "renewed_from": _("Renewed from"),
+    "unbound": _("Unbound"),
+    "copied": _("Copied to clipboard"),
+    "copy_failed": _("Could not copy to clipboard"),
+    "saved": _("EST settings saved and applied"),
+    "token_created": _("One-time EST token generated"),
+    "token_revoked": _("EST token revoked"),
+    "cert_revoked": _("EST certificate revoked"),
+    "revoke_confirm_prefix": _("Revoking serial"),
+    "revoke_confirm_suffix": _("adds it and certificates renewed from it to the CRL and blocks mTLS re-enrollment."),
+    "pqc_ratio_fmt": _("{pq}/{total} enrollments over hybrid ML-KEM"),
+    "port_label": _("Port"),
+    "pq_ca_ready": _("ML-DSA-65 Intermediate ready"),
+    "pq_ca_missing": _("ML-DSA-65 chain unavailable"),
+    "pq_endpoint_on": _("Active at /.well-known/est/pq/"),
+    "pq_endpoint_off": _("PQ issuance disabled")
+} | tojson | safe }}</script>
+<script defer src="/static/js/core/step-up.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/admin-est.js?v={{ asset_version }}"></script>
+{% endblock %}

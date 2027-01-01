@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "resolvers": [
+    {
+      "resolver_id": "cloudflare-primary",
+      "reachable": true,
+      "latency_ms": 12,
+      "tls_valid": true,
+      "probe_status": "ok"
+    },
+    {
+      "resolver_id": "google-primary",
+      "reachable": true,
+      "latency_ms": 19,
+      "tls_valid": true,
+      "probe_status": "ok"
+    },
+    {
+      "resolver_id": "quad9-primary",
+      "reachable": false,
+      "latency_ms": null,
+      "tls_valid": null,
+      "probe_status": "disabled"
+    }
+  ]
+}

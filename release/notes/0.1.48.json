@@ -1,0 +1,16 @@
+{
+  "kind": "feature",
+  "summary": "Improves the dashboard, threat status, device tags and device picker, and strengthens DNS validation and configuration persistence.",
+  "summary_pl": "Poprawiono dashboard, status ochrony, tagi i wybór urządzeń oraz walidację DNS i trwałość konfiguracji.",
+  "fix": [
+    "Technical dashboard cards expand below the overview and use the available columns without overlapping",
+    "Threat protection keeps security block counts separate from daily DNS counts and reflects active anomaly severity",
+    "Device tags receive their predefined options and support keyboard operation and long labels",
+    "The device picker uses shared device icons, accessible controls and responsive admin styling",
+    "Anomaly explanations favour measured behaviour and drift checks ignore ordinary clock progression",
+    "DNS configuration validation allows large rule sets more time and its helper processes can be stopped cleanly",
+    "Package updates save configuration before reboot and overlay commits respect the shutdown write barrier"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

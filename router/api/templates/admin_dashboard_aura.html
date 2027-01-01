@@ -1,0 +1,810 @@
+{% set aura_live = aura_live | default(false) %}
+{% set aura_lang = current_locale() if current_locale is defined else 'pl' %}
+{% macro aura_copy(pl, en) %}{{ pl if aura_lang.startswith('pl') else en }}{% endmacro %}
+<!DOCTYPE html>
+<html lang="{{ aura_lang }}" data-aura-theme="sand" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#f2efe8">
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>
+        (() => {
+            try {
+                {% if aura_live %}
+                const saved = localStorage.getItem('gadnet-theme-preference');
+                const dark = saved === 'auto' ? window.matchMedia('(prefers-color-scheme: dark)').matches
+                    : saved !== 'light';
+                if (!dark) return;
+                {% else %}
+                if (localStorage.getItem('gadnet-aura-theme') !== 'cosmos') return;
+                {% endif %}
+            } catch (_) { return; }
+            const root = document.documentElement;
+            root.dataset.auraTheme = 'cosmos';
+            root.dataset.theme = 'dark';
+            document.querySelector('meta[name="color-scheme"]').content = 'dark';
+            document.querySelector('meta[name="theme-color"]').content = '#070c16';
+        })();
+    </script>
+    <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+        html {
+            background-color: #f2efe8;
+            color-scheme: light;
+        }
+        html[data-aura-theme="cosmos"] {
+            background-color: #070c16;
+            color-scheme: dark;
+        }
+    </style>
+    <title>{{ aura_copy("GADNET - Domowe Centrum Bezpieczeństwa", "GADNET - Home Security Dashboard") }}</title>
+    <link rel="icon" type="image/webp" href="/static/images/gadnet-logo.webp">
+    {% if aura_live %}{% include "partials/dashboard_aura_live_assets.html" %}{% endif %}
+    <link rel="stylesheet" href="/static/css/dashboard-alternative.css?v={{ asset_version }}-aura-5">
+</head>
+{% if aura_live and request is undefined %}
+    {% set aura_cache_scope = 'preview' %}
+{% endif %}
+<body class="{% if aura_live %}aura-live{% else %}aura-body{% endif %}"{% if aura_cache_scope %} data-aura-cache-scope="{{ aura_cache_scope }}"{% endif %}>
+    {% if aura_live %}
+        {% with breadcrumb = none %}
+            {% include "partials/admin_header.html" %}
+        {% endwith %}
+    {% else %}
+    <div class="aura-drawer-backdrop" id="aura-drawer-backdrop" hidden></div>
+    <aside class="aura-left-drawer" id="aura-left-drawer" aria-label="{{ aura_copy("Menu nawigacyjne", "Navigation menu") }}" aria-expanded="false">
+        <div class="aura-drawer-header">
+            <a href="{{ '/admin' if aura_live else '/admin?view=alternative' }}" class="aura-drawer-logo" title="{{ aura_copy("Panel główny GADNET", "GADNET Dashboard") }}">
+                <img src="/static/images/gadnet-logo.webp" alt="GADNET" width="44" height="44">
+            </a>
+            <button type="button" class="aura-drawer-close" id="aura-drawer-close" aria-label="{{ aura_copy("Zwiń menu", "Collapse menu") }}">×</button>
+        </div>
+
+        <nav class="aura-drawer-nav" aria-label="{{ aura_copy("Nawigacja systemu", "System navigation") }}">
+            <div class="aura-drawer-group">
+                <span class="aura-drawer-label">{{ aura_copy("Przegląd", "Overview") }}</span>
+                <a href="{{ '/admin' if aura_live else '/admin?view=alternative' }}" class="aura-drawer-link is-current" title="{{ aura_copy("Panel główny (Dashboard)", "Dashboard") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/layout-dashboard.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Panel główny", "Dashboard") }}</span>
+                </a>
+                <a href="/admin/network-map" class="aura-drawer-link" title="{{ aura_copy("Mapa sieci", "Network map") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/map.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Mapa sieci", "Network map") }}</span>
+                </a>
+                <a href="/admin/settings" class="aura-drawer-link" title="{{ aura_copy("Ustawienia routera", "Router settings") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/settings.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Ustawienia", "Settings") }}</span>
+                </a>
+                <a href="/admin/plugins" class="aura-drawer-link" title="{{ aura_copy("Pluginy i rozszerzenia", "Plugins and extensions") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/grid.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Pluginy", "Plugins") }}</span>
+                </a>
+            </div>
+
+            <div class="aura-drawer-group">
+                <span class="aura-drawer-label">{{ aura_copy("Sieć domowa", "Home network") }}</span>
+                <a href="/admin/remote-network" class="aura-drawer-link" title="{{ aura_copy("Dostęp zdalny i DDNS", "Remote access and DDNS") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/lock.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Dostęp zdalny i DDNS", "Remote access and DDNS") }}</span>
+                </a>
+                <a href="/admin/devices" class="aura-drawer-link" title="{{ aura_copy("Urządzenia", "Devices") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/monitor.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Urządzenia", "Devices") }}</span>
+                </a>
+                <a href="/admin/zones" class="aura-drawer-link" title="{{ aura_copy("Strefy bezpieczeństwa", "Security zones") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/network.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Strefy bezpieczeństwa", "Security zones") }}</span>
+                </a>
+                <a href="/admin/ports" class="aura-drawer-link" title="{{ aura_copy("Porty sieciowe", "Network ports") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/link.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Porty sieciowe", "Network ports") }}</span>
+                </a>
+                <a href="/admin/wifi" class="aura-drawer-link" title="{{ aura_copy("Konfiguracja Wi-Fi", "Wi-Fi settings") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/wifi.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Konfiguracja Wi-Fi", "Wi-Fi settings") }}</span>
+                </a>
+                <a href="/admin/smart-home" class="aura-drawer-link" title="Smart-home / mDNS">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/home.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">Smart-home / mDNS</span>
+                </a>
+                <a href="/admin/cameras" class="aura-drawer-link" title="{{ aura_copy("Kamery", "Cameras") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/camera.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Kamery", "Cameras") }}</span>
+                </a>
+                <a href="/admin/printing" class="aura-drawer-link" title="{{ aura_copy("Drukowanie", "Printing") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/printer.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Drukowanie", "Printing") }}</span>
+                </a>
+            </div>
+
+            <div class="aura-drawer-group">
+                <span class="aura-drawer-label">{{ aura_copy("Ochrona", "Protection") }}</span>
+                <a href="/admin/connection-rules" class="aura-drawer-link" title="{{ aura_copy("Reguły połączeń", "Connection rules") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/shield.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Reguły połączeń", "Connection rules") }}</span>
+                </a>
+                <a href="/admin/dns-filter" class="aura-drawer-link" title="{{ aura_copy("Filtrowanie domen (DNS)", "Domain filtering (DNS)") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/filter.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Filtrowanie domen", "Domain filtering") }}</span>
+                </a>
+                <a href="/admin/ai-access" class="aura-drawer-link" title="{{ aura_copy("Dostęp do usług AI", "AI access") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/cpu.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Dostęp do usług AI", "AI access") }}</span>
+                </a>
+                <a href="/admin/internet-access" class="aura-drawer-link" title="{{ aura_copy("Dostęp do Internetu", "Internet access") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/globe.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Dostęp do Internetu", "Internet access") }}</span>
+                </a>
+            </div>
+
+            <div class="aura-drawer-group">
+                <span class="aura-drawer-label">{{ aura_copy("Monitorowanie", "Monitoring") }}</span>
+                <a href="/admin/traffic-destinations" class="aura-drawer-link" title="{{ aura_copy("Cele ruchu", "Traffic destinations") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/target.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Cele ruchu", "Traffic destinations") }}</span>
+                </a>
+                <a href="/admin/anomaly" class="aura-drawer-link" title="{{ aura_copy("Wykrywanie anomalii", "Anomaly detection") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/alert-triangle.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Wykrywanie anomalii", "Anomaly detection") }}</span>
+                </a>
+                <a href="/admin/sni-mode" class="aura-drawer-link" title="{{ aura_copy("Obserwacja SNI", "SNI monitoring") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/eye.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Obserwacja SNI", "SNI monitoring") }}</span>
+                </a>
+                <a href="/admin/audit-logs" class="aura-drawer-link" title="{{ aura_copy("Aktywność i dziennik audytu", "Activity and audit log") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/activity.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Aktywność i audyt", "Activity and audit") }}</span>
+                </a>
+            </div>
+
+            <div class="aura-drawer-group">
+                <span class="aura-drawer-label">{{ aura_copy("Domownicy i dostęp", "Household and access") }}</span>
+                <a href="/admin/users" class="aura-drawer-link" title="{{ aura_copy("Użytkownicy", "Users") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/users.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Użytkownicy", "Users") }}</span>
+                </a>
+                <a href="/admin/roles" class="aura-drawer-link" title="Role">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/user-check.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">Role</span>
+                </a>
+                <a href="/admin/active-sessions" class="aura-drawer-link" title="{{ aura_copy("Aktywne sesje", "Active sessions") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/clock.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Aktywne sesje", "Active sessions") }}</span>
+                </a>
+                <a href="/admin/session-policies" class="aura-drawer-link" title="{{ aura_copy("Polityki sesji", "Session policies") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/calendar.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Polityki sesji", "Session policies") }}</span>
+                </a>
+                <a href="/admin/credentials" class="aura-drawer-link" title="{{ aura_copy("Klucze bezpieczeństwa (WebAuthn)", "Security keys (WebAuthn)") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/key.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Klucze WebAuthn", "WebAuthn keys") }}</span>
+                </a>
+                <a href="/admin/push-protection" class="aura-drawer-link" title="{{ aura_copy("Powiadomienia i alerty", "Notifications and alerts") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/bell.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Powiadomienia", "Notifications") }}</span>
+                </a>
+                <a href="/admin/onboarding-page" class="aura-drawer-link" target="_blank" rel="noopener" title="{{ aura_copy("Strona domowników", "Household portal") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/external-link.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Strona domowników", "Household portal") }}</span>
+                </a>
+            </div>
+
+            <div class="aura-drawer-group">
+                <span class="aura-drawer-label">{{ aura_copy("Bezpieczeństwo systemu", "System security") }}</span>
+                <a href="/admin/network-access" class="aura-drawer-link" title="{{ aura_copy("Dostęp sieciowy do API", "Network access to the API") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/server.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Dostęp do API", "API access") }}</span>
+                </a>
+                <a href="/admin/privacy" class="aura-drawer-link" title="{{ aura_copy("Prawa osób (RODO)", "Data rights (GDPR)") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/user-shield.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Prawa osób (RODO)", "Data rights (GDPR)") }}</span>
+                </a>
+                <a href="/admin/certificates" class="aura-drawer-link" title="{{ aura_copy("Certyfikaty PKI", "PKI certificates") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/certificate.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Certyfikaty PKI", "PKI certificates") }}</span>
+                </a>
+                <a href="/admin/est" class="aura-drawer-link" title="{{ aura_copy("Serwer EST (RFC 7030)", "EST Server (RFC 7030)") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/key.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Serwer EST", "EST server") }}</span>
+                </a>
+                <a href="/admin/pqc-status" class="aura-drawer-link" title="{{ aura_copy("Status kryptografii PQC", "Post-quantum cryptography status") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/zap.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Status PQC", "PQC status") }}</span>
+                </a>
+                <a href="/admin/recovery" class="aura-drawer-link" title="{{ aura_copy("Odzyskiwanie i depozyt kluczy", "Recovery and key escrow") }}">
+                    <span class="aura-drawer-icon"><img src="/static/images/icons/24/hard-drive.png" alt="" width="22" height="22"></span>
+                    <span class="aura-drawer-text">{{ aura_copy("Odzyskiwanie kluczy", "Key recovery") }}</span>
+                </a>
+            </div>
+        </nav>
+
+        <div class="aura-drawer-footer">
+            <a class="aura-drawer-link" href="/static/licenses/gadnet/core-source.tar.gz" download aria-label="{{ aura_copy("Pobierz kod rdzenia", "Download core source") }}">
+                <span class="aura-drawer-icon"><img src="/static/images/icons/24/code.png" alt="" width="22" height="22"></span>
+                <span class="aura-drawer-text">{{ aura_copy("Kod rdzenia", "Core source") }}</span>
+            </a>
+            <button type="button" class="aura-drawer-toggle" id="aura-rail-toggle" title="{{ aura_copy("Rozwiń lub zwiń menu boczne", "Expand or collapse the sidebar") }}" aria-label="{{ aura_copy("Rozwiń lub zwiń menu boczne", "Expand or collapse the sidebar") }}" aria-expanded="false" aria-controls="aura-left-drawer">
+                <span class="aura-drawer-icon"><img src="/static/images/icons/24/menu.png" alt="" width="22" height="22"></span>
+                <span class="aura-drawer-text">{{ aura_copy("Zwiń panel boczny", "Collapse sidebar") }}</span>
+            </button>
+        </div>
+    </aside>
+    {% endif %}
+
+    {% if aura_live %}<div class="content-wrapper aura-body" id="contentWrapper">{% endif %}
+    <div class="aura-ambient" aria-hidden="true">
+        <div class="aura-blob aura-blob-1"></div>
+        <div class="aura-blob aura-blob-2"></div>
+    </div>
+
+    <header class="aura-header">
+        <div class="aura-header-inner">
+            <nav class="aura-dock" role="tablist" aria-label="{{ aura_copy("Widoki informacyjne pulpitu", "Dashboard views") }}">
+                <button type="button" class="aura-dock-item is-active" id="aura-tab-pulse" role="tab" aria-controls="aura-view-pulse" aria-selected="true" tabindex="0" data-aura-view="pulse">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    <span>{{ aura_copy("Puls Domu", "Home Overview") }}</span>
+                </button>
+                <button type="button" class="aura-dock-item" id="aura-tab-people" role="tab" aria-controls="aura-view-people" aria-selected="false"{% if aura_live %} tabindex="-1"{% endif %} data-aura-view="people">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>{{ aura_copy("Osoby i Strefy", "People and Zones") }}</span>
+                    <em class="aura-dock-badge" id="aura-badge-people">{{ "—" if aura_live else "8" }}</em>
+                </button>
+                <button type="button" class="aura-dock-item" id="aura-tab-devices" role="tab" aria-controls="aura-view-devices" aria-selected="false"{% if aura_live %} tabindex="-1"{% endif %} data-aura-view="devices">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                    <span>{{ aura_copy("Urządzenia", "Devices") }}</span>
+                    <em class="aura-dock-badge" id="aura-badge-devices">{{ "—" if aura_live else "21" }}</em>
+                </button>
+                <button type="button" class="aura-dock-item" id="aura-tab-shield" role="tab" aria-controls="aura-view-shield" aria-selected="false"{% if aura_live %} tabindex="-1"{% endif %} data-aura-view="shield">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>{{ aura_copy("Tarcza i Polityki", "Protection and Policies") }}</span>
+                </button>
+                <button type="button" class="aura-dock-item" id="aura-tab-router" role="tab" aria-controls="aura-view-router" aria-selected="false"{% if aura_live %} tabindex="-1"{% endif %} data-aura-view="router">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+                    <span>{{ aura_copy("Router i Historia", "Router and History") }}</span>
+                </button>
+            </nav>
+
+            <div class="aura-actions">
+                <button type="button" class="aura-top-btn" id="aura-wifi-btn" data-quick-action="guest-wifi" title="{{ aura_copy("Otwórz ustawienia Wi-Fi", "Open Wi-Fi settings") }}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                    <span>Wi-Fi</span>
+                </button>
+                <button type="button" class="aura-top-btn" id="aura-theme-toggle" title="{{ aura_copy("Przełącz styl: Jasny Piaskowy / Nocny Kosmos", "Switch between light and dark themes") }}">
+                    <span id="aura-theme-name">{{ aura_copy("Styl: Piaskowy", "Theme: Sand") }}</span>
+                </button>
+                {% if not aura_live %}
+                <button type="button" class="aura-menu-icon-btn" id="aura-menu-trigger" aria-label="{{ aura_copy("Rozwiń menu boczne", "Expand sidebar") }}" title="{{ aura_copy("Rozwiń lub zwiń menu boczne", "Expand or collapse the sidebar") }}" aria-expanded="false" aria-controls="aura-left-drawer">
+                    <img src="/static/images/icons/24/menu.png" alt="" width="22" height="22">
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main class="aura-stage">
+        <section class="aura-view is-active" id="aura-view-pulse" role="tabpanel" aria-labelledby="aura-tab-pulse">
+            <div class="aura-bento-top">
+                <article class="aura-surface aura-hero-card">
+                    <div class="aura-hero-left">
+                        <div class="aura-pill-status" id="aura-overall-pill" data-state="attention">
+                            <span class="aura-dot"></span>
+                            <span id="aura-overall-pill-text">{% if aura_live %}{{ aura_copy("Sprawdzanie połączenia…", "Checking the connection…") }}{% else %}{{ aura_copy("Internet działa · 2 wskazówki do przejrzenia", "Internet is online · 2 items to review") }}{% endif %}</span>
+                        </div>
+                        <h1 class="aura-editorial-title" id="aura-hero-headline">
+                            {% if aura_live %}{{ aura_copy("Sprawdzanie stanu Twojej sieci…", "Checking your network…") }}{% else %}Twój dom jest bezpieczny, a filtry zatrzymały dziś <em>1 417</em> niechcianych połączeń.{% endif %}
+                        </h1>
+                        {% if aura_live %}
+                        <div class="aura-protection-status">
+                            <strong id="aura-protection-state">{{ aura_copy("Sprawdzanie filtrowania stron…", "Checking website filtering…") }}</strong>
+                            <time id="aura-protection-checked"></time>
+                        </div>
+                        {% endif %}
+                        <p class="aura-editorial-lead" id="aura-hero-sub">
+                            {{ aura_copy("Otwórz profil osoby, urządzenia lub strefy, aby zobaczyć szczegóły i dostępne akcje.", "Open a person, device or zone profile to see its details and available actions.") }}
+                        </p>
+                        {% if aura_live %}
+                        <div class="aura-live-freshness">
+                            <span>{{ aura_copy("Odczyt podsumowania", "Summary snapshot") }}: <time id="aura-last-updated">—</time></span>
+                            <span role="status" id="aura-refresh-error"></span>
+                            <button type="button" id="aura-refresh" class="aura-mini-action">{{ aura_copy("Odśwież", "Refresh") }}</button>
+                        </div>
+                        {% endif %}
+
+                        <form class="aura-quick-bar" id="aura-quick-search-form" role="search" autocomplete="off">
+                            <div class="aura-search-box">
+                                <button type="submit" class="aura-search-icon-button" aria-label="{{ aura_copy("Szukaj", "Search") }}" title="{{ aura_copy("Szukaj", "Search") }}">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                                </button>
+                                <input type="search" id="aura-quick-search" aria-label="{{ aura_copy("Wyszukaj osobę, urządzenie lub strefę", "Search for a person, device or zone") }}" placeholder="{{ aura_copy("Szukaj w panelu", "Search dashboard") }}" maxlength="160" enterkeyhint="search">
+                                <button type="button" class="aura-search-icon-button" id="aura-search-history-toggle" aria-label="{{ aura_copy("Ostatnie wyszukiwania", "Recent searches") }}" aria-expanded="false" aria-controls="aura-search-history" title="{{ aura_copy("Ostatnie wyszukiwania", "Recent searches") }}">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </button>
+                            </div>
+                            <div class="aura-search-history" id="aura-search-history" hidden>
+                                <div class="aura-search-history-header">
+                                    <strong>{{ aura_copy("Ostatnie wyszukiwania", "Recent searches") }}</strong>
+                                    <button type="button" class="aura-search-history-clear" id="aura-search-history-clear" hidden>{{ aura_copy("Wyczyść", "Clear") }}</button>
+                                </div>
+                                <ul id="aura-search-history-list"></ul>
+                                <p id="aura-search-history-empty">{{ aura_copy("Tu pojawią się wpisane wyszukiwania.", "Your recent searches will appear here.") }}</p>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="aura-hero-right">
+                        <div class="aura-ring-widget">
+                            <svg class="aura-ring-svg" viewBox="0 0 180 180" aria-hidden="true">
+                                <circle class="aura-ring-track" cx="90" cy="90" r="74" />
+                                <circle class="aura-ring-progress" id="aura-ring-circle" cx="90" cy="90" r="74" stroke-dasharray="465" stroke-dashoffset="{{ 465 if aura_live else 35 }}" />
+                            </svg>
+                            <div class="aura-ring-center">
+                                <span class="aura-ring-score" id="aura-ring-score">{% if aura_live %}—{% else %}93%{% endif %}</span>
+                                <span class="aura-ring-caption">{{ aura_copy("Urządzenia widziane ostatnio", "Devices seen recently") if aura_live else aura_copy("Poziom ochrony", "Protection level") }}</span>
+                            </div>
+                        </div>
+                        {% if aura_live %}<p class="aura-sub" id="aura-device-reading"></p>{% endif %}
+                        <div class="aura-mini-stats">
+                            <div>
+                                <span>{{ aura_copy("Aktywne sesje dostępu", "Active access sessions") }}</span>
+                                <strong id="aura-mini-sessions">{% if aura_live %}—{% else %}{{ aura_copy("8 sesji", "8 sessions") }}{% endif %}</strong>
+                            </div>
+                            <div>
+                                <span>{{ aura_copy("Temperatura routera", "Router temperature") }}</span>
+                                <strong id="aura-mini-temp">{% if aura_live %}—{% else %}{{ aura_copy("42°C (Optymalna)", "42°C (Normal)") }}{% endif %}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <aside class="aura-action-stack" aria-label="{{ aura_copy("Sprawy do sprawdzenia", "Items to review") }}">
+                    <div class="aura-stack-header">
+                        <span>{{ aura_copy("DO SPRAWDZENIA", "ITEMS TO REVIEW") }}</span>
+                        <strong id="aura-todo-count">{% if aura_live %}—{% else %}{{ aura_copy("2 wskazówki", "2 items to review") }}{% endif %}</strong>
+                    </div>
+
+                    {% if aura_live %}
+                    <div id="aura-live-attention">
+                        <p class="aura-sub" id="aura-attention-status" role="status" hidden></p>
+                        <div class="aura-system-attention" id="aura-system-attention" hidden></div>
+                        <div id="aura-guardian-attention" hidden>
+                            <article class="aura-surface aura-todo-card" data-severity="warning">
+                                <div class="aura-todo-icon" aria-hidden="true">!</div>
+                                <div class="aura-todo-body">
+                                    <h3>{{ aura_copy("Prośby o odblokowanie", "Unblock requests") }}</h3>
+                                    <p>{{ aura_copy("Oczekujące na decyzję", "Awaiting a decision") }} · <strong id="aura-guardian-count"></strong></p>
+                                    <p class="aura-sub" id="aura-guardian-reading" hidden></p>
+                                    <button type="button" class="aura-btn aura-btn-primary" id="aura-guardian-open" aria-controls="aura-right-sheet">{{ aura_copy("Pokaż prośby", "View requests") }}</button>
+                                </div>
+                            </article>
+                        </div>
+                        <div id="aura-quarantine-attention"></div>
+                    </div>
+                    {% else %}
+                    <article class="aura-surface aura-todo-card" data-severity="warning">
+                        <div class="aura-todo-icon" aria-hidden="true">!</div>
+                        <div class="aura-todo-body">
+                            <h3>{{ aura_copy("Nieznane urządzenie w kwarantannie", "Unknown device in quarantine") }}</h3>
+                            <p>{{ aura_copy("Urządzenie", "Device") }} <strong>Quarantined - Unknown Device</strong> (192.168.7.5) próbuje nawiązać połączenie. Ma przypisaną politykę <em>Quarantine Block-All</em>.</p>
+                            <div class="aura-todo-actions">
+                                <button type="button" class="aura-btn aura-btn-primary" data-open-device="AA:BB:CC:DD:EE:19">{{ aura_copy("Otwórz panel urządzenia", "Open device profile") }}</button>
+                                <button type="button" class="aura-btn aura-btn-danger" data-inline-block-dev="AA:BB:CC:DD:EE:19">{{ aura_copy("Zablokuj od razu", "Block now") }}</button>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="aura-surface aura-todo-card" data-severity="info">
+                        <div class="aura-todo-icon" aria-hidden="true">✓</div>
+                        <div class="aura-todo-body">
+                            <h3>{{ aura_copy("Sprawdź profil gościa i harmonogram", "Review the guest profile and schedule") }}</h3>
+                            <p>W strefie <strong>{{ aura_copy("Sieć dla Gości", "Guest network") }}</strong> aktywne są 2 urządzenia z limitem 50 Mbps i blokadą nocną (22:00 - 06:00).</p>
+                            <div class="aura-todo-actions">
+                                <button type="button" class="aura-btn aura-btn-ghost" data-open-user="guest_default">{{ aura_copy("Otwórz profil: Konto gościa", "Open guest profile") }}</button>
+                                <button type="button" class="aura-btn aura-btn-ghost" data-quick-action="guest-wifi">{{ aura_copy("Hasło Wi-Fi gości", "Guest Wi-Fi password") }}</button>
+                            </div>
+                        </div>
+                    </article>
+                    {% endif %}
+                </aside>
+            </div>
+
+            <section class="aura-surface" aria-labelledby="aura-pulse-people-title">
+                <header class="aura-section-head">
+                    <div>
+                        <span class="aura-kicker">{{ aura_copy("PROFILE OSÓB I GRUP", "PEOPLE AND GROUPS") }}</span>
+                        <h2 id="aura-pulse-people-title">{{ aura_copy("Domownicy i użytkownicy sieci", "Household and network users") }}</h2>
+                        <p class="aura-sub">{{ aura_copy("Otwórz profil osoby albo użyj przycisku na karcie, aby zablokować jej dostęp do internetu lub przypisać urządzenie.", "Open a person's profile or use the actions on their card to manage access and devices.") }}</p>
+                    </div>
+                    <div class="aura-head-actions">
+                        <button type="button" class="aura-btn aura-btn-primary" data-quick-action="add-person">{{ aura_copy("+ Dodaj domownika", "+ Add household member") }}</button>
+                        <button type="button" class="aura-btn aura-btn-ghost" data-switch-view="people">{{ aura_copy("Wszyscy użytkownicy i strefy", "All users and zones") }}{% if not aura_live %} (8){% endif %} →</button>
+                    </div>
+                </header>
+                <div class="aura-people-grid" id="aura-pulse-people-grid"></div>
+            </section>
+
+            <section class="aura-surface" aria-labelledby="aura-pulse-devices-title">
+                <header class="aura-section-head">
+                    <div>
+                        <span class="aura-kicker">{{ aura_copy("LISTA URZĄDZEŃ W DOMU", "HOME DEVICES") }}</span>
+                        <h2 id="aura-pulse-devices-title">{{ aura_copy("Urządzenia podłączone do sieci", "Network devices") }}</h2>
+                        <p class="aura-sub" id="aura-pulse-devices-sub">{{ aura_copy("Kliknij dowolne urządzenie, aby wysunąć pełny panel z prawej strony, lub kliknij „Zablokuj” bezpośrednio na karcie.", "Open a device profile or select Block on its card.") }}</p>
+                    </div>
+                    <div class="aura-head-actions">
+                        <button type="button" class="aura-btn aura-btn-primary" data-quick-action="add-device">{{ aura_copy("+ Dodaj urządzenie", "+ Add device") }}</button>
+                        <div class="aura-pill-group" id="aura-pulse-device-filters" role="group" aria-label="{{ aura_copy("Szybki filtr urządzeń na stronie głównej", "Quick device filter") }}">
+                            <button type="button" class="aura-filter-pill is-active" data-pulse-dev-zone="all">{% if aura_live %}{{ aura_copy("Wszystkie", "All") }}{% else %}{{ aura_copy("Wszystkie (21)", "All (21)") }}{% endif %}</button>
+                            <button type="button" class="aura-filter-pill" data-pulse-dev-zone="trusted">{{ aura_copy("Domownicy", "Household") }}</button>
+                            <button type="button" class="aura-filter-pill" data-pulse-dev-zone="iot">{{ aura_copy("Smart Home i Kamery", "Smart Home and Cameras") }}</button>
+                            <button type="button" class="aura-filter-pill" data-pulse-dev-zone="guest">{{ aura_copy("Goście", "Guests") }}</button>
+                            <button type="button" class="aura-filter-pill" data-pulse-dev-zone="{{ 'isolation' if aura_live else 'quarantine' }}">{{ aura_copy("Kwarantanna", "Quarantine") }}</button>
+                        </div>
+                    </div>
+                </header>
+                <div class="aura-devices-grid" id="aura-pulse-devices-grid"></div>
+            </section>
+
+            <div class="aura-bento-mid">
+                <section class="aura-surface" aria-labelledby="aura-rooms-title">
+                    <header class="aura-section-head">
+                        <div>
+                            <span class="aura-kicker">{{ aura_copy("PROFILE STREF BEZPIECZEŃSTWA", "SECURITY ZONES") }}</span>
+                            <h2 id="aura-rooms-title">{{ aura_copy("Strefy w Twoim domu", "Zones in your home") }}</h2>
+                            <p class="aura-sub">{{ aura_copy("Kliknij strefę, aby wysunąć jej panel z listą urządzeń, właścicieli, regułami dostępu do Internetu i szybką blokadą strefy.", "Open a zone to view its devices, owners and internet access rules.") }}</p>
+                        </div>
+                    </header>
+                    <div class="aura-rooms-grid" id="aura-rooms-grid"></div>
+                </section>
+
+                <section class="aura-surface" aria-labelledby="aura-shield-title">
+                    <header class="aura-section-head">
+                        <div>
+                            <span class="aura-kicker">{{ aura_copy("OCHRONA I AKTYWNOŚĆ (24H)", "PROTECTION AND ACTIVITY (24H)") }}</span>
+                            <h2 id="aura-shield-title">{{ aura_copy("Co zatrzymał router i ostatnie zdarzenia", "Blocked traffic and recent events") }}</h2>
+                        </div>
+                        <div class="aura-head-actions">
+                            <button type="button" class="aura-btn aura-btn-ghost" data-quick-action="block-domain">{{ aura_copy("+ Zablokuj domenę", "+ Block domain") }}</button>
+                            <button type="button" class="aura-btn aura-btn-ghost" data-switch-view="shield">{{ aura_copy("Polityki i filtry →", "Policies and filters →") }}</button>
+                        </div>
+                    </header>
+
+                    <div class="aura-bars-list">
+                        <div class="aura-bar-item">
+                            <div class="aura-bar-top">
+                                <span>{{ aura_copy("Zablokowane zapytania o strony i usługi", "Blocked website and service lookups") }}</span>
+                                <strong id="aura-bar-dns-val">{% if aura_live %}—{% else %}1 290{% endif %}</strong>
+                            </div>
+                            <div class="aura-bar-track"><div class="aura-bar-fill" id="aura-live-dns-fill" style="width: {{ 0 if aura_live else 78 }}%; background: var(--aura-accent);"></div></div>
+                            <small>{% if aura_live %}{{ aura_copy("24 godz. · Urządzenia wysyłają zapytania także w tle", "24 hours · Includes background lookups") }}{% else %}Najczęściej: ads.doubleclick.net (412), telemetry.example.com (233){% endif %}</small>
+                        </div>
+
+                        <div class="aura-bar-item">
+                            <div class="aura-bar-top">
+                                <span>{{ aura_copy("Zapytania do sztucznej inteligencji (AI)", "AI requests") }}</span>
+                                <strong id="aura-bar-ai-val">{% if aura_live %}—{% else %}148 (12 odmów){% endif %}</strong>
+                            </div>
+                            <div class="aura-bar-track"><div class="aura-bar-fill" id="aura-live-ai-fill" style="width: {{ 0 if aura_live else 52 }}%; background: var(--aura-purple);"></div></div>
+                            <small id="aura-ai-overview-note">{% if aura_live %}{{ aura_copy("Wykryte próby użycia usług AI dzisiaj", "Detected attempts to use AI services today") }}{% else %}ChatGPT (84), Claude (42), Gemini (22) · Ochrona przed wyciekiem danych{% endif %}</small>
+                        </div>
+                    </div>
+
+                    <h3 class="aura-mini-heading">{{ aura_copy("Ostatnie zdarzenia", "Recent events") }}</h3>
+                    {% if aura_live %}<p class="aura-sub" id="aura-activity-reading"></p>{% endif %}
+                    <div class="aura-timeline" id="aura-timeline-short"></div>
+                    {% if aura_live %}<a class="aura-btn aura-btn-ghost" href="/admin/audit-logs">{{ aura_copy("Zobacz historię zdarzeń", "View event history") }}</a>{% endif %}
+                </section>
+            </div>
+        </section>
+
+        <section class="aura-view" id="aura-view-people" role="tabpanel" aria-labelledby="aura-tab-people" hidden>
+            <div class="aura-surface">
+                <header class="aura-section-head">
+                    <div>
+                        <span class="aura-kicker">{{ aura_copy("KARTOTEKA UŻYTKOWNIKÓW", "USER DIRECTORY") }}</span>
+                        <h2>{{ aura_copy("Profile osób, domowników i grup urządzeń", "People, household members and device groups") }}</h2>
+                        <p class="aura-sub">{{ aura_copy("Każda osoba posiada własny panel łączący jej urządzenia, aktywne sesje logowania, przypisane polityki bezpieczeństwa, reguły czasowe i historię aktywności.", "Open a profile to view the person's devices and manage their access.") }}</p>
+                    </div>
+                    <button type="button" class="aura-btn aura-btn-primary" data-quick-action="add-person">{{ aura_copy("+ Dodaj domownika", "+ Add household member") }}</button>
+                </header>
+                <div class="aura-people-grid" id="aura-people-full-grid"></div>
+            </div>
+
+            <div class="aura-surface">
+                <header class="aura-section-head">
+                    <div>
+                        <span class="aura-kicker">{{ aura_copy("SEGMENTACJA ZERO TRUST", "ZERO TRUST SEGMENTATION") }}</span>
+                        <h2>{{ aura_copy("Wszystkie strefy sieciowe", "All network zones") }}</h2>
+                        <p class="aura-sub">{{ aura_copy("Kliknij dowolną strefę, aby wysunąć z prawej strony jej pełny panel z listą urządzeń, właścicieli, polityk DNS oraz połączeń między strefami.", "Open a zone to view its devices, owners and access rules.") }}</p>
+                    </div>
+                </header>
+                <div class="aura-zones-detail-grid" id="aura-zones-detail"></div>
+            </div>
+        </section>
+
+        <section class="aura-view" id="aura-view-devices" role="tabpanel" aria-labelledby="aura-tab-devices" hidden>
+            <div class="aura-surface aura-devices-header">
+                <div>
+                    <span class="aura-kicker">{{ aura_copy("INWENTARZ DOMU", "HOME INVENTORY") }}</span>
+                    <h2>{{ aura_copy("Wszystkie urządzenia w Twojej sieci", "All devices on your network") }}</h2>
+                    <p class="aura-sub" id="aura-devices-count-label">{% if aura_live %}{{ aura_copy("Wczytywanie urządzeń…", "Loading devices…") }}{% else %}{{ aura_copy("Pokazuję 21 urządzeń · Kliknij urządzenie, aby wysunąć jego pełny panel z prawej strony", "Showing 21 devices · Select a device to view its profile") }}{% endif %}</p>
+                </div>
+
+                <div class="aura-filter-controls">
+                    <button type="button" class="aura-btn aura-btn-primary" data-quick-action="add-device">{{ aura_copy("+ Dodaj urządzenie", "+ Add device") }}</button>
+                    <div class="aura-pill-group" id="aura-zone-pills" role="group" aria-label="{{ aura_copy("Filtruj po strefie", "Filter by zone") }}">
+                        <button type="button" class="aura-filter-pill is-active" data-filter-zone="all">{% if aura_live %}{{ aura_copy("Wszystkie", "All") }}{% else %}{{ aura_copy("Wszystkie (21)", "All (21)") }}{% endif %}</button>
+                        <button type="button" class="aura-filter-pill" data-filter-zone="trusted">{{ aura_copy("Domownicy", "Household") }}</button>
+                        <button type="button" class="aura-filter-pill" data-filter-zone="iot">{{ aura_copy("Smart Home / Kamery", "Smart Home / Cameras") }}</button>
+                        <button type="button" class="aura-filter-pill" data-filter-zone="guest">{{ aura_copy("Goście", "Guests") }}</button>
+                        <button type="button" class="aura-filter-pill" data-filter-zone="dmz">{{ aura_copy("Zewnętrzne (DMZ)", "External (DMZ)") }}</button>
+                        <button type="button" class="aura-filter-pill" data-filter-zone="{{ 'isolation' if aura_live else 'quarantine' }}">{{ aura_copy("Kwarantanna", "Quarantine") }}</button>
+                    </div>
+
+                    <div class="aura-search-inline">
+                        <input type="search" id="aura-device-search" aria-label="{{ aura_copy("Szukaj urządzenia", "Find a device") }}" placeholder="{{ aura_copy("Szukaj po nazwie, osobie, IP lub modelu...", "Search by name, person, IP or model…") }}">
+                        <select id="aura-conn-select" aria-label="{{ aura_copy("Typ połączenia", "Connection type") }}">
+                            <option value="all">{{ aura_copy("Wi-Fi oraz Kabel", "Wi-Fi and wired") }}</option>
+                            <option value="wifi">{{ aura_copy("Tylko Wi-Fi", "Wi-Fi only") }}</option>
+                            <option value="ethernet">{{ aura_copy("Tylko Kabel", "Wired only") }}</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="aura-devices-grid" id="aura-devices-grid"></div>
+        </section>
+
+        <section class="aura-view" id="aura-view-shield" role="tabpanel" aria-labelledby="aura-tab-shield" hidden>
+            {% if aura_live %}
+            <div class="aura-shield-grid">
+                <section class="aura-surface" aria-labelledby="aura-dns-policy-title">
+                    <header class="aura-section-head">
+                        <h2 id="aura-dns-policy-title">{{ aura_copy("Polityki blokowania DNS", "DNS blocking policies") }}</h2>
+                        <a class="aura-btn aura-btn-ghost" href="/admin/dns-filter?tab=categories">{{ aura_copy("Ustawienia DNS", "DNS settings") }}</a>
+                    </header>
+                    <div id="aura-dns-policy-list" class="aura-live-protection-list">
+                        <p class="aura-sub">{{ aura_copy("Odczytywanie polityk…", "Loading policies…") }}</p>
+                    </div>
+                </section>
+                <section class="aura-surface" aria-labelledby="aura-cert-status-title">
+                    <header class="aura-section-head">
+                        <h2 id="aura-cert-status-title">{{ aura_copy("Stan certyfikatów", "Certificate status") }}</h2>
+                        <a class="aura-btn aura-btn-ghost" href="/admin/certificates">{{ aura_copy("Certyfikaty", "Certificates") }}</a>
+                    </header>
+                    <div id="aura-cert-status-list" class="aura-live-protection-list">
+                        <p class="aura-sub">{{ aura_copy("Odczytywanie certyfikatów…", "Loading certificates…") }}</p>
+                    </div>
+                </section>
+            </div>
+            {% endif %}
+            <div class="aura-surface">
+                <header class="aura-section-head">
+                    <div>
+                        <span class="aura-kicker">{{ aura_copy("POLITYKI UŻYTKOWNIKÓW I URZĄDZEŃ", "USER AND DEVICE POLICIES") }}</span>
+                        <h2>{{ aura_copy("Zasady logowania i harmonogramy", "Sign-in policies and schedules") }}</h2>
+                        <p class="aura-sub">{{ aura_copy("Sprawdź zasady logowania przypisane domownikom i urządzeniom.", "Review sign-in policies assigned to people and devices.") }}</p>
+                    </div>
+                    <a class="aura-btn aura-btn-ghost" href="/admin/session-policies">{{ aura_copy("Zarządzaj zasadami logowania", "Manage sign-in policies") }}</a>
+                </header>
+                <div class="aura-policies-grid" id="aura-policies-grid"></div>
+            </div>
+
+            <div class="aura-surface">
+                <header class="aura-section-head">
+                    <div>
+                        <span class="aura-kicker">{{ aura_copy("REGUŁY KOMUNIKACJI MIĘDZY URZĄDZENIAMI", "DEVICE COMMUNICATION RULES") }}</span>
+                        <h2>{{ aura_copy("Kto z kim może rozmawiać w sieci domowej", "How devices can communicate") }}</h2>
+                        <p class="aura-sub">{{ aura_copy("Zasady określające np. które komputery mogą drukować lub łączyć się z dyskiem sieciowym NAS.", "Rules determine which devices can reach printers, network storage and other devices.") }}</p>
+                    </div>
+                    <a class="aura-btn aura-btn-ghost" href="/admin/connection-rules">{{ aura_copy("Zarządzaj regułami połączeń", "Manage connection rules") }}</a>
+                </header>
+                <div class="aura-rules-list" id="aura-conn-rules-list"></div>
+            </div>
+
+            <div class="aura-shield-grid">
+                <article class="aura-surface">
+                    <header class="aura-section-head">
+                        <div>
+                            <span class="aura-kicker">{{ aura_copy("FILTR STRON I REKLAM (DNS)", "WEBSITE AND AD FILTERING (DNS)") }}</span>
+                            <h2>{{ aura_copy("Zablokowane zapytania o strony i usługi", "Blocked website and service lookups") }}</h2>
+                            <p class="aura-sub">{{ aura_copy("Ostatnie 24 godziny. Jedna domena może pojawić się w wielu zapytaniach.", "Last 24 hours. Several lookups can refer to the same domain.") }}</p>
+                        </div>
+                        <button type="button" class="aura-btn aura-btn-primary" data-quick-action="block-domain">{{ aura_copy("+ Zablokuj domenę", "+ Block domain") }}</button>
+                    </header>
+                    <div class="aura-big-metric">
+                        <strong id="aura-shield-dns-blocked">{% if aura_live %}—{% else %}1 290{% endif %}</strong>
+                        <span>{{ aura_copy("zablokowanych z", "blocked out of") }} <b id="aura-shield-dns-total">{% if aura_live %}—{% else %}18 234{% endif %}</b> {{ aura_copy("wszystkich zapytań", "total queries") }}{% if not aura_live %} (7.1%){% endif %}</span>
+                    </div>
+                    <ul class="aura-domain-list" id="aura-top-blocked-list"></ul>
+                </article>
+
+                <article class="aura-surface">
+                    <span class="aura-kicker">{{ aura_copy("SZTUCZNA INTELIGENCJA W DOMU", "AI AT HOME") }}</span>
+                    <h2>{{ aura_copy("Korzystanie z usług AI", "AI usage") }}</h2>
+                    <div class="aura-big-metric">
+                        <strong id="aura-shield-ai-total">{% if aura_live %}—{% else %}148{% endif %}</strong>
+                        <span>{{ aura_copy("zapytań dzisiaj ·", "requests today ·") }} <b id="aura-shield-ai-blocked">{{ "—" if aura_live else "12" }}</b> {{ aura_copy("zatrzymanych przez zasady", "blocked by policy") }}</span>
+                    </div>
+                    <div class="aura-ai-cards" id="aura-ai-services-list"></div>
+                    {% if aura_live %}<p class="aura-sub" id="aura-ai-detail-note"></p>{% endif %}
+                    {% if aura_live %}<a class="aura-btn aura-btn-ghost" href="/admin/ai-access#rules">{{ aura_copy("Zarządzaj dostępem do usług AI", "Manage access to AI services") }}</a>{% endif %}
+                </article>
+            </div>
+        </section>
+
+        <section class="aura-view" id="aura-view-router" role="tabpanel" aria-labelledby="aura-tab-router" hidden>
+            <div class="aura-router-grid">
+                <article class="aura-surface">
+                    <span class="aura-kicker">{{ aura_copy("KONDYCJA SPRZĘTU", "HARDWARE HEALTH") }}</span>
+                    <h2 id="aura-hw-model">{% if aura_live %}{{ aura_copy("Router GADNET", "GADNET router") }}{% else %}Raspberry Pi 5 Model B Rev 1.0{% endif %}</h2>
+                    <p class="aura-sub" id="aura-hw-uptime">{% if aura_live %}{{ aura_copy("Czas pracy: —", "Uptime: —") }}{% else %}{{ aura_copy("Czas nieprzerwanej pracy: 10 dni, 5 godzin", "Uptime: 10 days, 5 hours") }}{% endif %}</p>
+                    <div class="aura-meters" id="aura-hw-meters"></div>
+                    <dl class="aura-hw-meta" id="aura-hw-meta">
+                        {% if aura_live %}
+                        <div><dt>GADNET {{ _('Backend') }}</dt><dd data-field="backend">{{ backend_version | default("—", true) }}</dd></div>
+                        <div><dt>GADNET {{ _('Frontend') }}</dt><dd data-field="frontend">{{ frontend_version | default("—", true) }}</dd></div>
+                        <div><dt>Alpine Linux</dt><dd data-field="alpine">{{ (host_versions | default({})).alpine_version | default("—", true) }}</dd></div>
+                        <div><dt>{{ aura_copy("Jądro Linux", "Linux kernel") }}</dt><dd data-field="kernel">{{ (host_versions | default({})).kernel_version | default("—", true) }}</dd></div>
+                        {% endif %}
+                    </dl>
+                </article>
+
+                <article class="aura-surface"{% if aura_live %} id="aura-router-self-test"{% endif %}>
+                    <span class="aura-kicker">{{ aura_copy("STAN USŁUG WEWNĘTRZNYCH", "SERVICE STATUS") }}</span>
+                    <h2>{{ aura_copy("Autotest routera", "Router self-test") }}</h2>
+                    {% if aura_live %}
+                    <p class="aura-router-health" role="status">
+                        <span class="aura-router-health-icon" aria-hidden="true"></span>
+                        <span id="aura-router-health-label">{{ aura_copy("Wczytywanie wyniku…", "Loading result…") }}</span>
+                    </p>
+                    {% endif %}
+                    <div class="aura-services-list" id="aura-services-list"></div>
+                </article>
+            </div>
+
+            <article class="aura-surface">
+                {% if aura_live %}
+                <header class="aura-section-head">
+                    <h2>{{ aura_copy("Ważne zdarzenia routera", "Important router events") }}</h2>
+                    <a href="/admin/audit-logs" class="aura-btn aura-btn-ghost">{{ aura_copy("Otwórz Logi i audyt", "Open activity and audit") }} →</a>
+                </header>
+                <p class="aura-sub" id="aura-router-activity-reading"></p>
+                <div class="aura-timeline" id="aura-timeline-full" aria-live="polite">
+                    <p class="aura-sub">{{ aura_copy("Wczytywanie zdarzeń…", "Loading events…") }}</p>
+                </div>
+                {% else %}
+                <span class="aura-kicker">{{ aura_copy("PEŁNY DZIENNIK ZDARZEŃ I AUDYTU", "EVENT AND AUDIT LOG") }}</span>
+                <h2>{{ aura_copy("Historia logowań, zmian i alertów", "Sign-in, change and alert history") }}</h2>
+                <p class="aura-sub">{{ aura_copy("W dzienniku możesz przeglądać logowania, zmiany ustawień i alerty.", "Review sign-ins, administrative changes and alerts in the audit log.") }}</p>
+                <div class="aura-timeline" id="aura-timeline-full"></div>
+                {% endif %}
+            </article>
+        </section>
+        {% if aura_live %}{% include "partials/admin_footer.html" %}{% endif %}
+    </main>
+
+    <nav class="aura-bottom-dock" id="aura-bottom-dock" aria-label="{{ aura_copy("Pasek szybkich akcji", "Quick actions") }}">
+        <div class="aura-bottom-dock-inner">
+            <div class="aura-bottom-dock-actions">
+                <button type="button" class="aura-bottom-btn" data-quick-action="add-device">
+                    <span class="aura-bottom-icon" data-tone="accent">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2" y="3" width="20" height="14" rx="2"/>
+                            <path d="M8 21h8M12 17v4M12 7v6M9 10h6"/>
+                        </svg>
+                    </span>
+                    <span>{{ aura_copy("Dodaj urządzenie", "Add device") }}</span>
+                </button>
+
+                <button type="button" class="aura-bottom-btn" data-quick-action="add-person">
+                    <span class="aura-bottom-icon" data-tone="accent">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="8.5" cy="7" r="4"/>
+                            <line x1="20" y1="8" x2="20" y2="14"/>
+                            <line x1="23" y1="11" x2="17" y2="11"/>
+                        </svg>
+                    </span>
+                    <span>{{ aura_copy("Dodaj domownika", "Add household member") }}</span>
+                </button>
+
+                <button type="button" class="aura-bottom-btn" data-quick-action="quick-block">
+                    <span class="aura-bottom-icon" data-tone="danger">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <line x1="9" y1="9" x2="15" y2="15"/>
+                            <line x1="15" y1="9" x2="9" y2="15"/>
+                        </svg>
+                    </span>
+                    <span>{{ aura_copy("Zablokuj dostęp", "Block access") }}</span>
+                </button>
+
+                <button type="button" class="aura-bottom-btn" data-quick-action="block-domain">
+                    <span class="aura-bottom-icon" data-tone="warn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="2" y1="12" x2="22" y2="12"/>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                        </svg>
+                    </span>
+                    <span>{{ aura_copy("Zablokuj stronę (DNS)", "Block website (DNS)") }}</span>
+                </button>
+
+                <button type="button" class="aura-bottom-btn" data-quick-action="guest-wifi">
+                    <span class="aura-bottom-icon" data-tone="ok">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+                            <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+                            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+                            <line x1="12" y1="20" x2="12.01" y2="20"/>
+                        </svg>
+                    </span>
+                    <span>{{ aura_copy("Ustawienia Wi-Fi", "Wi-Fi settings") if aura_live else aura_copy("Wi-Fi dla gości", "Guest Wi-Fi") }}</span>
+                </button>
+
+                <button type="button" class="aura-bottom-btn" {% if aura_live %}id="aura-live-quarantine"{% else %}data-open-device="AA:BB:CC:DD:EE:19"{% endif %}>
+                    <span class="aura-bottom-icon" data-tone="warn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                    </span>
+                    <span>{% if aura_live %}{{ aura_copy("Kwarantanna", "Quarantine") }}{% else %}{{ aura_copy("Kwarantanna (1)", "Quarantine (1)") }}{% endif %}</span>
+                </button>
+            </div>
+            <button type="button" class="aura-bottom-btn aura-agent-toggle" id="aura-agent-toggle" title="{{ aura_copy("Asystent AI", "AI assistant") }}" aria-label="{{ aura_copy("Asystent AI", "AI assistant") }}" aria-haspopup="dialog" aria-controls="aura-agent-dialog">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg>
+            </button>
+        </div>
+    </nav>
+
+    <div class="aura-right-backdrop" id="aura-right-backdrop" hidden></div>
+    <aside class="aura-right-sheet" id="aura-right-sheet" aria-labelledby="aura-profile-title" aria-hidden="true">
+        <header class="aura-sheet-topbar">
+            <div class="aura-sheet-nav">
+                <button type="button" class="aura-sheet-back" id="aura-sheet-back" hidden>{{ aura_copy("← Wstecz", "← Back") }}</button>
+                <div class="aura-profile-breadcrumbs" id="aura-profile-breadcrumbs"></div>
+            </div>
+            <div class="aura-sheet-top-actions">
+                <button type="button" class="aura-btn aura-btn-ghost" data-quick-action="add-device">{{ aura_copy("+ Urządzenie", "+ Device") }}</button>
+                <button type="button" class="aura-btn aura-btn-ghost" data-quick-action="quick-block">{{ aura_copy("Szybka blokada", "Quick block") }}</button>
+                <button type="button" class="aura-sheet-close" id="aura-profile-close" aria-label="{{ aura_copy("Zamknij panel boczny", "Close sidebar") }}">
+                    <span>{{ aura_copy("Zamknij", "Close") }}</span>
+                    <strong>×</strong>
+                </button>
+            </div>
+        </header>
+        <div class="aura-sheet-content" id="aura-profile-content"></div>
+    </aside>
+
+    <div class="aura-toast" id="aura-toast" role="status" aria-live="polite" hidden></div>
+
+    <dialog class="{{ 'aura-agent-sheet' if aura_live else 'aura-agent-dialog' }}" id="aura-agent-dialog" aria-labelledby="aura-agent-title"{% if aura_live %} data-config-sheet{% endif %}>
+        <header{% if aura_live %} class="modal-header"{% endif %}>
+            <h2 id="aura-agent-title">{{ aura_copy("Asystent AI", "AI assistant") }}</h2>
+            <form method="dialog">
+                <button class="aura-btn aura-btn-ghost" type="submit" autofocus>{{ aura_copy("Zamknij", "Close") }}</button>
+            </form>
+        </header>
+        {% if aura_live %}
+        <div class="aura-live-voice">
+            {% with aura_voice_settings_text = true %}
+                {% include "partials/admin_dashboard_voice.html" %}
+            {% endwith %}
+        </div>
+        {% else %}
+        <iframe title="{{ aura_copy("Polecenia asystenta AI", "AI assistant commands") }}" id="aura-agent-frame"></iframe>
+        {% endif %}
+    </dialog>
+
+    {% if aura_live %}
+    </div>
+    {% if aura_initial_snapshot %}
+    <script type="application/json" id="aura-initial-snapshot"{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>{{ aura_initial_snapshot | tojson }}</script>
+    {% endif %}
+    <script defer src="/static/js/dashboard-aura-live.js?v={{ asset_version }}-aura-22"></script>
+    {% else %}
+    <script defer src="/dev/dashboard-preview/dashboard-alternative.js?v=aura-2027-v8"></script>
+    {% endif %}
+</body>
+</html>

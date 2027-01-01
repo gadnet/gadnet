@@ -1,0 +1,23 @@
+{
+  "kind": "security",
+  "summary": "Independent device anomaly baselines, clearer monitoring controls, faster administration panels and more reliable startup and configuration-preserving offline updates.",
+  "summary_pl": "Osobne bazy anomalii urządzeń, czytelniejsze ustawienia monitorowania, szybszy panel administracyjny oraz poprawki uruchamiania i aktualizacji offline z zachowaniem konfiguracji.",
+  "fix": [
+    "Separate machine-learning baselines by device and router metric, with consistent traffic-rate units and independent learning status",
+    "Distinguish unassessed events from normal traffic, preserve working models after failed training and bound detector memory",
+    "Reduce noisy statistical alerts, group recurring incidents and separate router performance warnings from attack findings",
+    "Expose anomaly sensitivity, training and notification controls with clear model readiness and diagnostic evidence",
+    "Speed up camera and device administration and preserve growing encrypted data during configuration persistence",
+    "Wait for API readiness during startup and avoid redundant enumeration of encrypted records during recovery",
+    "Improve card updates, partition expansion and configuration restoration while preserving device settings",
+    "Backport ALSA configuration-parser and hostapd/wpa_supplicant multi-link validation fixes against stable system libraries",
+    "Fix urllib3 in the system interpreter as well as the application environment, and use fixed stable curl and certificate packages",
+    "Update the SQLite library for corrupted changeset and full-text-index handling, without shipping the recovery command-line tool",
+    "Rebuild the offsite-backup client with a fixed HTML parser dependency and verify local-copy integrity",
+    "Security package changes require the offline SD-card image update with configuration preservation",
+    "New anomaly baselines must collect their own normal samples after installation; historical samples are not evidence of model accuracy",
+    "Existing documented LAN management limitations remain; this release does not claim complete threat detection"
+  ],
+  "min_from": "0.1.63",
+  "reboot_required": true
+}

@@ -1,0 +1,30 @@
+{% set prefix = tab_prefix | default('platform') %}
+
+<div class="portal-tabs" role="tablist" aria-label="{{ _('Platform selection') }}">
+    <button type="button" class="portal-tab" data-platform="windows"
+            role="tab" aria-selected="false" aria-controls="{{ prefix }}-windows-instructions" id="{{ prefix }}-windows-tab">
+        Windows
+    </button>
+    <button type="button" class="portal-tab" data-platform="macos"
+            role="tab" aria-selected="false" aria-controls="{{ prefix }}-macos-instructions" id="{{ prefix }}-macos-tab">
+        macOS
+    </button>
+    <button type="button" class="portal-tab" data-platform="ios"
+            role="tab" aria-selected="false" aria-controls="{{ prefix }}-ios-instructions" id="{{ prefix }}-ios-tab">
+        iOS
+    </button>
+    <button type="button" class="portal-tab" data-platform="android"
+            role="tab" aria-selected="false" aria-controls="{{ prefix }}-android-instructions" id="{{ prefix }}-android-tab">
+        Android
+    </button>
+    {% if show_linux | default(true) %}
+    <button type="button" class="portal-tab" data-platform="linux"
+            role="tab" aria-selected="false" aria-controls="{{ prefix }}-linux-instructions" id="{{ prefix }}-linux-tab">
+        Linux
+    </button>
+    {% endif %}
+</div>
+
+<p class="portal-text-muted portal-platform-msg" id="{{ prefix }}-detected-msg">
+    {{ _('Detecting platform...') }}
+</p>

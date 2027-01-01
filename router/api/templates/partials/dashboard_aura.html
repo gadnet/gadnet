@@ -1,0 +1,47 @@
+{% set aura_pl = current_locale().startswith('pl') %}
+<div id="gn-aura" hidden>
+    <header class="gn-aura-topbar">
+        <a class="gn-aura-brand" href="#overview" aria-label="{{ _('Dashboard') }}">
+            <img src="/static/images/gadnet-logo.webp" alt="GADNET" width="36" height="36">
+        </a>
+        <nav class="gn-aura-nav" aria-label="{{ _('Dashboard') }}">
+            <a href="#overview">{{ 'Puls domu' if aura_pl else 'Home overview' }}</a>
+            <a href="#gn-members-title">{{ 'Osoby i strefy' if aura_pl else 'People and zones' }}</a>
+            <a href="#gn-devices-title">{{ _('Devices') }}</a>
+            <a href="#gn-protection-title">{{ 'Tarcza i polityki' if aura_pl else 'Protection and policies' }}</a>
+            <a href="#gn-events-title">{{ 'Router i historia' if aura_pl else 'Router and history' }}</a>
+        </nav>
+        <a class="gn-aura-previous" href="/admin?view=previous" data-router-skip>{{ 'Poprzedni widok' if aura_pl else 'Previous layout' }}</a>
+    </header>
+    <nav class="gn-aura-dock" aria-label="{{ _('Dashboard quick actions') }}">
+        <div class="gn-aura-actions">
+            <button class="gn-aura-action" type="button" data-gn-trigger="bottomBarAddDevice" aria-haspopup="dialog">
+                <img src="/static/images/icons/24/plus.png" alt="" width="20" height="20"> {{ _('Add Device') }}
+            </button>
+            <a class="gn-aura-action" href="/admin/users">
+                <img src="/static/images/icons/24/users.png" alt="" width="20" height="20"> {{ 'Domownicy' if aura_pl else 'Household members' }}
+            </a>
+            <button class="gn-aura-action gn-aura-danger" type="button" data-gn-trigger="bottomBarBlockDevice" aria-haspopup="dialog">
+                <img src="/static/images/icons/24/shield-off.png" alt="" width="20" height="20"> {{ _('Block Device') }}
+            </button>
+            <a class="gn-aura-action" href="/admin/dns-filter?tab=custom" data-router-skip>
+                <img src="/static/images/icons/24/globe.png" alt="" width="20" height="20"> {{ 'Filtry stron' if aura_pl else 'Website filters' }}
+            </a>
+            <a class="gn-aura-action" href="/admin/wifi">
+                <img src="/static/images/icons/24/wifi.png" alt="" width="20" height="20"> Wi-Fi
+            </a>
+            <a class="gn-aura-action" href="/admin/zones">
+                <img src="/static/images/icons/24/network.png" alt="" width="20" height="20"> {{ _('Zones') }}
+            </a>
+        </div>
+        <button class="gn-aura-action gn-aura-agent" id="gn-aura-voice-open" type="button" aria-label="{{ _('AI assistant') }}" title="{{ _('AI assistant') }}" aria-haspopup="dialog" aria-controls="gn-aura-voice">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg>
+        </button>
+    </nav>
+    <dialog id="gn-aura-voice" class="gn-aura-voice" aria-labelledby="gn-aura-voice-title">
+        <header>
+            <h2 id="gn-aura-voice-title">{{ _('AI assistant') }}</h2>
+            <form method="dialog"><button class="btn btn-secondary" type="submit">{{ _('Close') }}</button></form>
+        </header>
+    </dialog>
+</div>

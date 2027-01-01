@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% set current_page = 'audit-logs' %}
+
+{% block title %}{{ _('Activity & Audit') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Security and authentication audit events recorded by the router.') }}{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/js/shared-auth.js?v={{ asset_version }}" as="script">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient monitoring-page audit-logs-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header monitoring-header">
+        <div class="monitoring-heading">
+            <h1>{{ _('Activity & Audit') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+        </div>
+        <button class="btn btn-secondary page-refresh" id="audit-refresh" type="button">
+            <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm"> {{ _('Refresh') }}
+        </button>
+        <p class="description monitoring-intro">
+        {{ _('Security events and authentication attempts captured by the router. Use the filters to narrow by time or severity, or the Hide fields to drop repetitive events from the view.') }}
+    </p>
+        <div class="page-actions monitoring-exports">
+            <button class="btn btn-secondary" id="audit-export-csv" type="button">
+            <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/download.png" alt="" class="icon-png" loading="lazy"></span>
+            {{ _('Export CSV') }}
+        </button>
+            <button class="btn btn-secondary" id="audit-export-json" type="button">
+            <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/download.png" alt="" class="icon-png" loading="lazy"></span>
+            {{ _('Export JSON') }}
+        </button>
+        </div>
+    </div>
+
+    <div class="card card-glass" role="region" aria-labelledby="audit-table-title">
+        <h3 id="audit-table-title" class="sr-only">{{ _('Audit log entries') }}</h3>
+        
+        <div class="filter-bar">
+            <form id="audit-filter-form" style="width: 100%;" aria-label="{{ _('Filter audit logs') }}">
+                <div class="filters monitoring-filter-grid">
+                    <div class="filter-field">
+                        <label class="filter-field__label" for="filter-status">{{ _('Severity or sign-in outcome') }}</label>
+                        <select id="filter-status" class="filter-input">
+                            <option value="">{{ _('All Statuses') }}</option>
+                            <option value="low">{{ _('Low') }}</option>
+                            <option value="medium">{{ _('Medium') }}</option>
+                            <option value="high">{{ _('High') }}</option>
+                            <option value="critical">{{ _('Critical') }}</option>
+                            <option value="success">{{ _('Success') }}</option>
+                            <option value="failure">{{ _('Failure') }}</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-field">
+                        <label class="filter-field__label" for="filter-event">{{ _('Event type') }}</label>
+                        <input type="text" id="filter-event" class="filter-input" list="audit-events-list" placeholder="{{ _('e.g. login') }}">
+                        <datalist id="audit-events-list"></datalist>
+                    </div>
+
+                    <div class="filter-field">
+                        <label class="filter-field__label" for="filter-source">{{ _('Source') }}</label>
+                        <input type="text" id="filter-source" class="filter-input" placeholder="{{ _('IP or user') }}">
+                    </div>
+
+                    <div class="filter-field">
+                        <label class="filter-field__label" for="filter-destination">{{ _('Destination') }}</label>
+                        <input type="text" id="filter-destination" class="filter-input" placeholder="{{ _('Target in details') }}">
+                    </div>
+
+                    <div class="filter-field">
+                        <label class="filter-field__label" for="filter-time-start">{{ _('From') }}</label>
+                        <input type="datetime-local" id="filter-time-start" class="filter-input">
+                    </div>
+
+                    <div class="filter-field">
+                        <label class="filter-field__label" for="filter-time-end">{{ _('To') }}</label>
+                        <input type="datetime-local" id="filter-time-end" class="filter-input">
+                    </div>
+
+                </div>
+                <details class="monitoring-exclusions admin-disclosure" id="audit-exclusions">
+                    <summary>{{ _("Hide repetitive events") }}</summary>
+                    <div class="filters">
+                    <div class="filter-field filter-field--exclude">
+                        <label class="filter-field__label" for="filter-exclude-event">{{ _('Hide event types') }}</label>
+                        <input type="text" id="filter-exclude-event" class="filter-input" list="audit-events-list" placeholder="{{ _('comma-separated') }}" aria-describedby="filter-exclude-help">
+                    </div>
+
+                    <div class="filter-field filter-field--exclude">
+                        <label class="filter-field__label" for="filter-exclude-status">{{ _('Hide severity') }}</label>
+                        <select id="filter-exclude-status" class="filter-input">
+                            <option value="">{{ _('Hide no severity') }}</option>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                            <option value="success">Success</option>
+                            <option value="failure">Failure</option>
+                        </select>
+                    </div>
+                    </div>
+                <p id="filter-exclude-help" class="filter-help">{{ _('Hiding removes matching entries from the view. Names must match exactly; pick them from the suggestions.') }}</p>
+
+                </details>
+
+                <div class="filter-row-bottom">
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/search.png" alt="" class="icon-png" loading="lazy"></span>
+                            {{ _('Filter') }}
+                        </button>
+                        <button type="button" id="filter-clear" class="btn btn-secondary" disabled>
+                            {{ _('Clear') }}
+                        </button>
+                    </div>
+
+                    <div class="filter-chips" id="audit-active-filters" role="list" aria-label="{{ _('Active filters') }}"></div>
+
+                    <div class="filter-actions">
+                        <span id="audit-count" class="audit-count"></span>
+                        <label class="form-label" style="margin: 0;" for="audit-limit">{{ _('Page size:') }}</label>
+                        <select id="audit-limit" class="filter-input" style="width: auto;" aria-label="{{ _('Audit log page size') }}">
+                            <option value="25">25</option>
+                            <option value="50" selected>50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div id="audit-loading" class="description" aria-live="polite" aria-atomic="true">
+            <div class="skeleton-card-content">
+                <div class="skeleton skeleton-text"></div>
+                <div class="skeleton skeleton-text"></div>
+            </div>
+        </div>
+        <div id="audit-empty" class="description" aria-live="polite" aria-atomic="true" hidden>{{ _('No audit events recorded yet.') }}</div>
+        <div id="audit-empty-filtered" class="description" aria-live="polite" aria-atomic="true" hidden>
+            {{ _('No entries match these filters.') }}
+            <button type="button" id="audit-clear-inline" class="btn btn-secondary btn-sm">{{ _('Clear filters') }}</button>
+        </div>
+        <div id="audit-error" class="info-box info-box-danger" hidden role="alert" aria-atomic="true">
+            <strong>{{ _('Failed to load audit logs.') }}</strong>
+            <p id="audit-error-detail" class="description"></p>
+        </div>
+        <div id="audit-table-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+        <div class="table-responsive">
+            <table class="admin-table audit-table" id="audit-table" hidden>
+                <thead>
+                    <tr>
+                        <th scope="col"><span class="sr-only">{{ _('Expand') }}</span></th>
+                        <th scope="col">{{ _('Time') }} ({{ system_timezone() if system_timezone is defined else 'Europe/Warsaw' }})</th>
+                        <th scope="col">{{ _('Event') }}</th>
+                        <th scope="col">{{ _('Severity') }}</th>
+                        <th scope="col">{{ _('Source') }}</th>
+                        <th scope="col" class="audit-row-actions"><span class="sr-only">{{ _('Actions') }}</span></th>
+                    </tr>
+                </thead>
+                <tbody id="audit-tbody"></tbody>
+            </table>
+        </div>
+        <nav class="page-actions" aria-label="{{ _('Audit log pagination') }}">
+            <button class="btn btn-secondary" id="audit-prev" type="button" disabled>{{ _('Previous') }}</button>
+            <span class="description" id="audit-page-info"></span>
+            <button class="btn btn-secondary" id="audit-next" type="button" disabled>{{ _('Next') }}</button>
+        </nav>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/dashboard-hub-events.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/audit-logs.js?v={{ asset_version }}"></script>
+{% endblock %}

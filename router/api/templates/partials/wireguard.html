@@ -1,0 +1,73 @@
+<section class="wg-panel" id="wireguard-panel" aria-labelledby="wireguard-title"
+         data-saved="{{ _('WireGuard settings applied.') }}"
+         data-error="{{ _('WireGuard could not be applied. Internet protection has not been released; check the router.') }}"
+         data-unavailable="{{ _('WireGuard is unavailable. Check the router service and installed tools.') }}"
+         data-connected="{{ _('VPN connected') }}"
+         data-waiting="{{ _('Waiting for VPN handshake. Direct internet access is blocked for protected devices.') }}"
+         data-disabled="{{ _('VPN disabled') }}">
+    <h2 id="wireguard-title">{{ _('Outgoing VPN') }}</h2>
+    <p class="description">{{ _('Route protected devices through your WireGuard provider or your own VPN server. Internet access rules still apply.') }}</p>
+    <div class="wg-status-box">
+        <div><span class="form-label">{{ _('Connection status') }}</span><p id="wg-status" role="status" aria-live="polite">{{ _('Loading VPN status…') }}</p></div>
+        <button type="button" id="wg-refresh" class="btn btn-secondary">{{ _('Refresh VPN status') }}</button>
+    </div>
+    <details class="wg-instructions admin-disclosure" open>
+        <summary>{{ _('How to configure WireGuard') }}</summary>
+        <ol>
+            <li>{{ _('Get a WireGuard client configuration from your VPN provider or server administrator. This panel connects to an existing server.') }}</li>
+            <li>{{ _('Copy Endpoint into the server IPv4 address and UDP port fields, Address into the tunnel address, PublicKey from Peer into the server public key, and PrivateKey from Interface into the client private key. Enter PresharedKey only if provided.') }}</li>
+            <li>{{ _('Choose who to protect, enable VPN protection and save. Then refresh the status and check internet access on a protected device.') }}</li>
+        </ol>
+        <p class="form-hint">{{ _('Use the public IPv4 address of the VPN server, not a hostname. Keep the tunnel address prefix from your configuration. Leave MTU at 1380 unless your provider specifies another supported value.') }}</p>
+    </details>
+    <div class="info-box info-box-warning" role="note">
+        <strong>{{ _('What VPN protection changes') }}</strong>
+        <p class="description">{{ _('Protected devices use this tunnel with no direct internet fallback. IPv6 internet traffic is blocked. Local network permissions still apply.') }}</p>
+        <p class="description">{{ _('While VPN protection is enabled, all router internet traffic also uses the tunnel, including shared DNS, updates and all GADNET Browser gateway connections. This also affects people outside the selected scope.') }}</p>
+    </div>
+    <form id="wireguard-form">
+        <fieldset id="wireguard-fields" disabled>
+            <div class="wg-enable">
+                <label for="wg-enabled" class="wg-enable-text">{{ _('Enable VPN protection') }}</label>
+                <label class="toggle-switch">
+                    <input type="checkbox" role="switch" id="wg-enabled">
+                    <span class="toggle-slider" aria-hidden="true"></span>
+                </label>
+            </div>
+            <section class="wg-section">
+                <h3>{{ _('Who uses the VPN') }}</h3>
+                <div class="wg-grid">
+                <div class="form-group"><label for="wg-scope">{{ _('Protection scope') }}</label>
+                    <select id="wg-scope"><option value="selected">{{ _('Selected users and devices') }}</option><option value="all">{{ _('All outgoing traffic') }}</option></select>
+                </div>
+                    <div id="wg-selected" class="wg-grid wg-full">
+                        <div class="form-group"><label for="wg-users">{{ _('Usernames, one per line') }}</label><textarea id="wg-users" placeholder="dziecko" rows="3" autocomplete="off"></textarea></div>
+                        <div class="form-group"><label for="wg-devices">{{ _('Device MAC addresses, one per line') }}</label><textarea id="wg-devices" placeholder="AA:BB:CC:DD:EE:FF" rows="3" autocomplete="off" spellcheck="false"></textarea></div>
+                    </div>
+                </div>
+            </section>
+            <p class="form-hint">{{ _('A user selection covers their owned devices. On a shared device it protects everyone using that device. New ownership is protected before assignment; previously protected devices stay protected until you save the selection again.') }}</p>
+            <section class="wg-section">
+                <h3>{{ _('Server and tunnel') }}</h3>
+                <div class="wg-grid">
+                    <div class="form-group"><label for="wg-endpoint">{{ _('VPN server public IPv4 address') }}</label><input id="wg-endpoint" placeholder="203.0.113.10" type="text" autocomplete="off" spellcheck="false"></div>
+                    <div class="form-group"><label for="wg-port">{{ _('VPN server UDP port') }}</label><input id="wg-port" type="number" min="1" max="65535" value="51820"></div>
+                    <div class="form-group"><label for="wg-address">{{ _('Tunnel IPv4 address with prefix') }}</label><input id="wg-address" type="text" placeholder="10.64.0.2/32" spellcheck="false"></div>
+                    <div class="form-group"><label for="wg-mtu">{{ _('Tunnel MTU') }}</label><input id="wg-mtu" type="number" min="1280" max="1420" value="1380"></div>
+                </div>
+            </section>
+            <section class="wg-section">
+                <h3>{{ _('Connection keys') }}</h3>
+                <div class="wg-grid">
+                    <div class="form-group"><label for="wg-peer">{{ _('Server public key') }}</label><input id="wg-peer" type="text" autocomplete="off" spellcheck="false"></div>
+                    <div class="form-group"><label for="wg-private">{{ _('Client private key (leave blank to keep saved key)') }}</label><input id="wg-private" type="password" autocomplete="new-password" spellcheck="false"></div>
+                    <div class="form-group"><label for="wg-psk">{{ _('Optional preshared key (leave blank to keep saved key)') }}</label><input id="wg-psk" type="password" autocomplete="new-password" spellcheck="false"></div>
+                    <div class="form-group wg-key-removal"><label class="checkbox-label"><input id="wg-clear-psk" type="checkbox"> {{ _('Remove the saved preshared key') }}</label></div>
+                </div>
+            </section>
+            <p class="description">{{ _('Turning protection off allows ordinary internet access again. A recent handshake confirms the peer responded; it does not prove that every destination is reachable.') }}</p>
+            <div class="wg-actions"><button type="submit" class="btn btn-primary">{{ _('Save VPN settings') }}</button>
+            </div>
+        </fieldset>
+    </form>
+</section>

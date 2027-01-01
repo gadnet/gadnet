@@ -1,0 +1,173 @@
+#!/sbin/openrc-run
+
+description="GADNET background worker (scheduler + ML + push + retention)"
+
+rc_start_timeout=120
+
+if [ -r /opt/gadnet/scripts/lib/openrc-logging.sh ]; then
+    . /opt/gadnet/scripts/lib/openrc-logging.sh
+else
+    log_timing() {
+        _phase="${1:-UNKNOWN}"; shift 2>/dev/null || true
+        logger -t "${RC_SVCNAME:-gadnet-worker}" -p daemon.info -- "[TIMING][$_phase] $*"
+        einfo "[$_phase] $*"
+    }
+fi
+
+if [ -r /opt/gadnet/scripts/lib/encrypted-store-access.sh ]; then
+    . /opt/gadnet/scripts/lib/encrypted-store-access.sh
+else
+    ensure_encrypted_store() {
+        ewarn "encrypted-store-access.sh missing — encrypted store not pre-provisioned"
+        return 0
+    }
+fi
+
+depend() {
+    need overlay-loaded
+    need redis
+    need net
+    after gadnet
+    use logger
+    keyword -shutdown
+}
+
+GADNET_HOME="${GADNET_HOME:-/opt/gadnet}"
+GADNET_LOG_DIR="${GADNET_LOG_DIR:-/var/log/gadnet}"
+GADNET_RUN_DIR="${GADNET_RUN_DIR:-/var/run/gadnet}"
+GADNET_WORKER_PID_FILE="${GADNET_WORKER_PID_FILE:-${GADNET_RUN_DIR}/gadnet-worker.pid}"
+
+GADNET_USER="${GADNET_USER:-gadnet}"
+GADNET_WORKER_USER="${GADNET_WORKER_USER:-gadnet-worker}"
+GADNET_GROUP="${GADNET_GROUP:-gadnet}"
+
+PYTHON_CMD="${PYTHON_CMD:-/opt/gadnet/venv/bin/python3}"
+
+REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379/0}"
+
+export GADNET_HOME
+export PYTHONPATH="${GADNET_HOME}:${PYTHONPATH}"
+export REDIS_URL
+PYTHON_PYCACHE_PREFIX="${PYTHON_PYCACHE_PREFIX:-/var/cache/gadnet/pycache}"
+export PYTHONPYCACHEPREFIX="${PYTHON_PYCACHE_PREFIX}"
+
+_GADNET_CONFIG_OK=1
+if [ -f /opt/gadnet/scripts/lib/load-system-conf.sh ]; then
+    . /opt/gadnet/scripts/lib/load-system-conf.sh
+    if ! load_system_conf strict; then
+        ewarn "Failed to load system.conf - start will be blocked"
+        _GADNET_CONFIG_OK=0
+    elif [ "${SYSTEM_CONF_DEPSCAN:-0}" = 1 ]; then
+        :
+    elif ! validate_required_vars GADNET_HOME REDIS_HOST REDIS_PORT; then
+        ewarn "Missing required configuration variables - start will be blocked"
+        _GADNET_CONFIG_OK=0
+    fi
+else
+    ewarn "load-system-conf.sh not found - start will be blocked"
+    _GADNET_CONFIG_OK=0
+fi
+
+GADNET_HOME="${GADNET_HOME:-/opt/gadnet}"
+GADNET_LOG_DIR="${GADNET_LOG_DIR:-/var/log/gadnet}"
+GADNET_RUN_DIR="${GADNET_RUN_DIR:-/var/run/gadnet}"
+GADNET_WORKER_PID_FILE="${GADNET_WORKER_PID_FILE:-${GADNET_RUN_DIR}/gadnet-worker.pid}"
+PYTHON_CMD="${PYTHON_CMD:-/opt/gadnet/venv/bin/python3}"
+
+command="${PYTHON_CMD}"
+command_args="-m api.worker"
+command_user="${GADNET_WORKER_USER}:${GADNET_GROUP}"
+command_background=true
+pidfile="${GADNET_WORKER_PID_FILE}"
+
+required_files="${GADNET_HOME}/api/worker.py"
+
+start_pre() {
+    if [ -f /run/gadnet-overlay-degraded ]; then
+        eerror "overlay degraded ($(cat /run/gadnet-overlay-degraded 2>/dev/null)) - refusing to start"
+        return 1
+    fi
+
+    if [ "${_GADNET_CONFIG_OK:-1}" != "1" ]; then
+        eerror "system.conf failed to load or is missing required variables - cannot start"
+        return 1
+    fi
+
+    if ! getent group "${GADNET_GROUP}" >/dev/null 2>&1; then
+        eerror "gadnet group '${GADNET_GROUP}' missing — Stage 1 incomplete or partially failed"
+        return 1
+    fi
+    if ! getent passwd "${GADNET_WORKER_USER}" >/dev/null 2>&1; then
+        adduser -S -D -H -G "${GADNET_GROUP}" -h "${GADNET_HOME}" -s /sbin/nologin "${GADNET_WORKER_USER}" || {
+            eerror "failed to create worker user '${GADNET_WORKER_USER}'"
+            return 1
+        }
+    fi
+
+    checkpath -d -m 02775 -o "${GADNET_USER}:${GADNET_GROUP}" "${GADNET_RUN_DIR}" || return 1
+    checkpath -d -m 02775 -o "${GADNET_USER}:${GADNET_GROUP}" "${GADNET_LOG_DIR}" || return 1
+    checkpath -d -m 02775 -o "${GADNET_USER}:${GADNET_GROUP}" "${PYTHON_PYCACHE_PREFIX:-/var/cache/gadnet/pycache}" || return 1
+    checkpath -f -m 0644 -o "${GADNET_WORKER_USER}:${GADNET_GROUP}" "${GADNET_LOG_DIR}/api-worker.log"
+    checkpath -f -m 0644 -o "${GADNET_WORKER_USER}:${GADNET_GROUP}" "${GADNET_LOG_DIR}/unbound-reload-worker.log"
+    checkpath -f -m 0644 -o "${GADNET_WORKER_USER}:${GADNET_GROUP}" "${GADNET_LOG_DIR}/worker-stdout.log"
+    checkpath -f -m 0644 -o "${GADNET_WORKER_USER}:${GADNET_GROUP}" "${GADNET_LOG_DIR}/worker-stderr.log"
+
+    ensure_encrypted_store "${GADNET_LIB_DIR:-/var/lib/gadnet}" \
+        "${GADNET_USER}" "${GADNET_GROUP}" "${GADNET_WORKER_USER}"
+
+    if [ -f "${GADNET_WORKER_PID_FILE}" ]; then
+        _wpid=$(cat "${GADNET_WORKER_PID_FILE}" 2>/dev/null)
+        if [ -n "${_wpid}" ]; then
+            if ! kill -0 "${_wpid}" 2>/dev/null; then
+                ewarn "Removing stale worker PID file (process ${_wpid} not running)"
+                rm -f "${GADNET_WORKER_PID_FILE}"
+            else
+                eerror "gadnet-worker already running with PID ${_wpid}"
+                eerror "Stop it first: rc-service gadnet-worker stop"
+                return 1
+            fi
+        else
+            ewarn "Removing empty worker PID file"
+            rm -f "${GADNET_WORKER_PID_FILE}"
+        fi
+    fi
+    return 0
+}
+
+start() {
+    _mode="${GADNET_WORKER_MODE:-in_process}"
+    if [ "${_mode}" != "separate_process" ]; then
+        einfo "gadnet-worker dormant (GADNET_WORKER_MODE=${_mode}) — web owns the scheduler"
+        return 0
+    fi
+
+    log_timing "START" "gadnet-worker starting (mode=separate_process)"
+    ebegin "Starting gadnet-worker"
+
+    cd "${GADNET_HOME}" || {
+        eerror "Cannot change to GADNET home directory"
+        return 1
+    }
+
+    supervise-daemon "${RC_SVCNAME}" --start \
+        --pidfile "${GADNET_WORKER_PID_FILE}" \
+        --user "${GADNET_WORKER_USER}:${GADNET_GROUP}" \
+        --chdir "${GADNET_HOME}" \
+        --env PYTHONPATH="${GADNET_HOME}:${PYTHONPATH}" \
+        --env PYTHONPYCACHEPREFIX="${PYTHON_PYCACHE_PREFIX:-/var/cache/gadnet/pycache}" \
+        --env GADNET_HOME="${GADNET_HOME}" \
+        --env REDIS_URL="${REDIS_URL:-redis://localhost:6379/0}" \
+        --stdout "${GADNET_LOG_DIR}/worker-stdout.log" \
+        --stderr "${GADNET_LOG_DIR}/worker-stderr.log" \
+        --respawn-max 3 \
+        --respawn-delay 5 \
+        --respawn-period 60 \
+        -- ${command} ${command_args}
+    eend $? "Failed to start gadnet-worker"
+}
+
+stop() {
+    ebegin "Stopping gadnet-worker"
+    supervise-daemon "${RC_SVCNAME}" --stop --pidfile "${GADNET_WORKER_PID_FILE}" 2>/dev/null
+    eend 0
+}

@@ -1,0 +1,69 @@
+#!/sbin/openrc-run
+
+name="GADNET hardware watchdog"
+description="Feed /dev/watchdog so a total freeze auto-resets the RPi5"
+
+: "${WATCHDOG_DEVICE:=/dev/watchdog}"
+: "${WATCHDOG_ENABLED:=true}"
+: "${WATCHDOG_TIMEOUT_SEC:=15}"
+: "${WATCHDOG_FEED_SEC:=5}"
+_WATCHDOG_PIDFILE="/run/gadnet-watchdog.pid"
+
+depend() {
+    after localmount
+    before *
+    keyword -shutdown
+}
+
+_load_conf() {
+    if [ -f /opt/gadnet/scripts/lib/load-system-conf.sh ]; then
+        . /opt/gadnet/scripts/lib/load-system-conf.sh
+        load_system_conf 2>/dev/null || true
+    fi
+    if [ -z "${SYSTEM_CONF_LOADED_FROM:-}" ]; then
+        ewarn "gadnet-watchdog: system.conf not loaded - using built-in defaults"
+    fi
+}
+
+start() {
+    _load_conf
+
+    if [ "${WATCHDOG_ENABLED:-true}" != "true" ]; then
+        einfo "gadnet-watchdog: disabled via WATCHDOG_ENABLED=$WATCHDOG_ENABLED"
+        return 0
+    fi
+    if [ ! -e "$WATCHDOG_DEVICE" ]; then
+        ewarn "gadnet-watchdog: $WATCHDOG_DEVICE not present (is dtparam=watchdog=on set?) — not arming"
+        return 0
+    fi
+    if ! command -v busybox >/dev/null 2>&1; then
+        ewarn "gadnet-watchdog: busybox missing — cannot arm watchdog"
+        return 0
+    fi
+
+    ebegin "Arming hardware watchdog (HW timeout ${WATCHDOG_TIMEOUT_SEC}s, feed ${WATCHDOG_FEED_SEC}s)"
+    busybox watchdog -F -T "$WATCHDOG_TIMEOUT_SEC" -t "$WATCHDOG_FEED_SEC" \
+        "$WATCHDOG_DEVICE" &
+    _wd_pid=$!
+    echo "$_wd_pid" > "$_WATCHDOG_PIDFILE" 2>/dev/null || true
+
+    sleep 1
+    if kill -0 "$_wd_pid" 2>/dev/null; then
+        eend 0
+    else
+        rm -f "$_WATCHDOG_PIDFILE" 2>/dev/null || true
+        eend 1 "Failed to arm hardware watchdog"
+    fi
+}
+
+stop() {
+    ebegin "Disarming hardware watchdog"
+    if [ -f "$_WATCHDOG_PIDFILE" ]; then
+        _pid="$(cat "$_WATCHDOG_PIDFILE" 2>/dev/null)"
+        if [ -n "$_pid" ]; then
+            kill "$_pid" 2>/dev/null || true
+        fi
+        rm -f "$_WATCHDOG_PIDFILE" 2>/dev/null || true
+    fi
+    eend 0
+}

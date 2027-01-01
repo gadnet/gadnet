@@ -1,0 +1,16 @@
+{
+  "kind": "security",
+  "summary": "Prevent stale administrator settings from overwriting newer changes and improve panel consistency, remote access and update diagnostics.",
+  "summary_pl": "Ochrona ustawień administratora przed nadpisaniem nowszych zmian oraz poprawki spójności panelu, dostępu zdalnego i diagnostyki aktualizacji.",
+  "fix": [
+    "Serialize concurrent configuration writers and persist related settings as one atomic operation",
+    "Detect stale edits in Settings, SNI, notification preferences and administrator alerts",
+    "Preserve unfinished form edits during refresh and prevent duplicate submissions",
+    "Keep the active SNI mode consistent across settings pages and service configuration",
+    "Publish Smart Home and post-quantum listener overrides atomically, including rollback",
+    "Improve remote VPN, DDNS feedback and shared-resource navigation",
+    "Clarify installed component vulnerability coverage and repair update lock preflight permissions"
+  ],
+  "min_from": "0.1.59",
+  "reboot_required": true
+}

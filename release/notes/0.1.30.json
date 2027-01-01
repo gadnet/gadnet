@@ -1,0 +1,14 @@
+{
+  "kind": "feature",
+  "summary": "Shared device cards fit mobile screens with consistent typography and direct edit/removal actions. Device presence agrees across Devices, dashboard and LAN, and null-device permissions are repaired on every boot.",
+  "summary_pl": "Udostępnione urządzenia mają czytelne karty na telefonie, spójną czcionkę oraz edycję i usuwanie. Stan Online/Offline jest zgodny w Urządzeniach, dashboardzie i LAN, a prawa /dev/null są naprawiane przy każdym uruchomieniu.",
+  "fix": [
+    "Shared LAN services use the common admin table and mobile cards, with readable names, device addresses, edit and confirmed removal",
+    "Discovery presence is preserved when merging certificates and sessions; dashboard online totals no longer count disconnected devices with valid credentials",
+    "Presence changes invalidate cached device lists and refresh Devices, dashboard and LAN without erasing unsaved forms",
+    "Browser resource catalogues include the same device presence shown in the admin panel",
+    "Verify and repair /dev/null ownership, device type and permissions during ordinary boots and before Gadnet starts, preventing update-applier EACCES"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": true
+}

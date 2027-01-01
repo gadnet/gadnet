@@ -1,0 +1,36 @@
+{% include "partials/admin_shell_styles.html" %}
+<link rel="stylesheet" href="/static/css/dashboard-home.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/css/voice-results.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/css/dashboard-aura-live.css?v={{ asset_version }}-aura-19">
+<link rel="stylesheet" href="/static/css/admin-interactions.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/css/admin-config-sheets.css?v={{ asset_version }}-sheets-7">
+<link rel="stylesheet" href="/static/css/lock-screen.css?v={{ asset_version }}">
+<script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>
+    window.DEBUG_MODE = false;
+    window.GADNET_DEV_MOCK_ENABLED = false;
+    window.GADNET_TIMEZONE = {{ (system_timezone() if system_timezone is defined else 'Europe/Warsaw') | tojson }};
+</script>
+<script defer src="/static/js/config.js?v={{ asset_version }}"></script>
+{% include "partials/i18n_catalog.html" %}
+<script defer src="/static/js/i18n.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/security-utils.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/dom-builder.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/core/event-emitter.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/webauthn-utils.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/shared-auth.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/lock-screen.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/toast-notifications.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/core/api-client.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/core/instant-cache.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/core/admin-sheet-dismiss.js?v={{ asset_version }}-sheets-6"></script>
+<script defer src="/static/js/core/format.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/core/policy-summary.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/entity-timeline.js?v={{ asset_version }}-sheets-2"></script>
+<script defer src="/static/js/shared/device-label.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/device-picker.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/shared/device-owner-options.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/sidebar-toggle.js?v={{ asset_version }}-aura-15"></script>
+<script defer src="/static/js/density-manager.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/bottom-bar.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/voice-recorder.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/admin-dashboard-voice.js?v={{ asset_version }}"></script>

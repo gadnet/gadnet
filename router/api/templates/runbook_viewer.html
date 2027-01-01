@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% set current_page = current_page | default('pqc-status') %}
+
+{% block title %}{{ _('Runbook') }} · {{ slug }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Operator runbook rendered from docs/runbooks/.') }}{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+<div class="main-content bg-dark-gradient">
+    <div class="page-header page-header--flex">
+        <h1>{{ _('Runbook') }} · <code>{{ slug }}</code></h1>
+        <p class="description">
+            <a href="{{ back_href | default('/admin/pqc-status') }}" class="link-secondary">← {{ _('Back to PQC Status') }}</a>
+        </p>
+    </div>
+
+    <article class="runbook-content bento-card">
+        {{ html_body | safe }}
+    </article>
+</div>
+{% endblock %}

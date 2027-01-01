@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% set current_page = 'network-access' %}
+
+{% block title %}{{ _("API Network Access") }} - GADNET{% endblock %}
+
+{% block description %}{{ _("Control which networks are allowed to reach the admin API.") }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/security-pages.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient network-access-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header">
+        <h1>{{ _("API Network Access") }}</h1>
+        {% include 'partials/page_freshness.html' %}
+        <p class="description">
+            {{ _("Only these networks may reach the admin API. Everything else is refused before authentication is even attempted.") }}
+        </p>
+    </div>
+
+    <section class="card card-glass" aria-labelledby="netaccess-test-title">
+        <h3 id="netaccess-test-title">{{ _("Would this address be allowed?") }}</h3>
+        <p class="description">
+            {{ _("Ask the router directly, before you change anything. It answers with the rule that decided.") }}
+        </p>
+        <form id="netaccess-test-form" class="filters" novalidate>
+            <label class="sr-only" for="netaccess-test-ip">{{ _("IP address to test") }}</label>
+            <input type="text" id="netaccess-test-ip" class="filter-input"
+                   placeholder="{{ _('192.168.1.50') }}" autocomplete="off" spellcheck="false">
+            <button type="submit" class="btn btn-primary" id="netaccess-test-btn">{{ _("Test") }}</button>
+        </form>
+        <div id="netaccess-test-result" class="dns-lookup__result" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section class="card card-glass" aria-labelledby="netaccess-list-title">
+        <div class="settings-section-header">
+            <h3 id="netaccess-list-title">{{ _("Allowed networks") }}</h3>
+        </div>
+
+        <div id="netaccess-error" class="info-box info-box-danger hidden" role="alert" aria-atomic="true"></div>
+
+        <div class="table-responsive">
+            <table class="admin-table" id="netaccess-table">
+                <caption class="sr-only">{{ _("Networks allowed to reach the admin API") }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _("Network") }}</th>
+                        <th scope="col">{{ _("Description") }}</th>
+                        <th scope="col">{{ _("Status") }}</th>
+                        <th scope="col">{{ _("Added by") }}</th>
+                        <th scope="col"><span class="sr-only">{{ _("Actions") }}</span></th>
+                    </tr>
+                </thead>
+                <tbody id="netaccess-body"></tbody>
+            </table>
+        </div>
+
+        <p id="netaccess-empty" class="description" hidden>{{ _("No networks configured yet.") }}</p>
+
+        <div class="settings-subsection">
+            <h4 class="panel-title">{{ _("Add a network") }}</h4>
+            <form id="netaccess-add-form" class="filters" novalidate>
+                <label class="sr-only" for="netaccess-cidr">{{ _("Network in CIDR notation") }}</label>
+                <input type="text" id="netaccess-cidr" class="filter-input"
+                       placeholder="{{ _('192.168.1.0/24') }}" autocomplete="off" spellcheck="false">
+                <label class="sr-only" for="netaccess-description">{{ _("Description") }}</label>
+                <input type="text" id="netaccess-description" class="filter-input"
+                       placeholder="{{ _('Office LAN') }}" autocomplete="off">
+                <button type="submit" class="btn btn-primary" id="netaccess-add-btn">{{ _("Add network") }}</button>
+            </form>
+        </div>
+
+        <div class="settings-subsection">
+            <label class="settings-toggle" style="display:flex; align-items:center; gap:0.5rem;">
+                <input type="checkbox" id="netaccess-static-toggle">
+                <span>{{ _("Also honour the networks defined in system.conf") }}</span>
+            </label>
+            <p class="description">
+                {{ _("Leave this on unless you intend the list above to be the only source. Turning it off can lock you out if your own network is only defined in the config file.") }}
+            </p>
+        </div>
+
+        <p class="description" id="netaccess-meta"></p>
+    </section>
+
+    <div id="netaccess-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/network-access-page.js?v={{ asset_version }}"></script>
+{% endblock %}

@@ -1,0 +1,683 @@
+{% set hub_lang = current_locale() if current_locale is defined else 'pl' %}
+{% set hub_preview = hub_preview | default(false) %}
+{% set hub_v = asset_version | default('hub-27') %}
+{% macro t(en, pl) %}{{ pl if hub_lang.startswith('pl') else en }}{% endmacro %}
+<!DOCTYPE html>
+<html lang="{{ hub_lang }}" data-theme="dark" data-hub-density="home">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b1626">
+    <script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+        (() => {
+            const root = document.documentElement;
+            let theme = 'dark';
+            try {
+                let saved = localStorage.getItem('gadnet-theme-preference');
+                const legacy = localStorage.getItem('gadnet-aura-theme');
+                if (!saved && legacy) {
+                    saved = legacy === 'cosmos' ? 'dark' : 'light';
+                    localStorage.setItem('gadnet-theme-preference', saved);
+                    localStorage.removeItem('gadnet-aura-theme');
+                }
+                if (saved === 'light' ||
+                    (saved === 'auto' && !window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    theme = 'light';
+                }
+                if (localStorage.getItem('gadnet-hub-density') === 'expert') {
+                    root.dataset.hubDensity = 'expert';
+                }
+            } catch (_) {}
+            root.setAttribute('data-theme', theme);
+            document.querySelector('meta[name="color-scheme"]').content = theme;
+        })();
+    </script>
+    <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+        html { background-color: #222222; color-scheme: dark; }
+        html[data-theme="light"] { background-color: #ffffff; color-scheme: light; }
+    </style>
+    <title>{{ t("GADNET · Home Hub", "GADNET · Centrum Domu") }}</title>
+    <script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+        window.GADNET_TIMEZONE = {{ (system_timezone() if system_timezone is defined else 'Europe/Warsaw') | tojson }};
+        window.GADNET_CSRF_TOKEN = {{ (csrf_token | default('')) | tojson }};
+        window.GADNET_DEV_MOCK_ENABLED = {{ (dev_mock_data_enabled() if dev_mock_data_enabled is defined else false) | tojson }};
+    </script>
+    <link rel="icon" type="image/webp" sizes="192x192" href="/static/images/gadnet-logo-192x192.webp?v=hub-11">
+    <link rel="icon" type="image/png" sizes="192x192" href="/static/images/gadnet-logo-192x192.png?v=hub-11">
+    <link rel="stylesheet" href="/static/css/design-system.css?v={{ hub_v }}">
+    <link rel="stylesheet" href="/static/css/dashboard-hub.css?v={{ hub_v }}">
+    <link rel="stylesheet" href="/static/css/update-install.css?v={{ hub_v }}">
+    {% if not hub_preview %}
+    <link rel="stylesheet" href="/static/css/lock-screen.css?v={{ hub_v }}">
+    {% endif %}
+</head>
+<body class="hub-body" data-hub-preview="{{ 'true' if hub_preview else 'false' }}"{% if hub_cache_scope %} data-hub-cache-scope="{{ hub_cache_scope }}"{% endif %} data-mascot-base="/static/images/mascot">
+    <a class="hub-skip-link" href="#hub-main">{{ t("Skip to main content", "Przejdź do treści głównej") }}</a>
+
+    <header class="hub-topbar">
+        <div class="hub-topbar-inner">
+            <div class="hub-brand-group">
+                <a href="/admin?view=hub" class="hub-brand" aria-label="{{ t('GADNET home', 'Strona główna GADNET') }}">
+                    <img src="/static/images/gadnet-logo.webp" alt="GADNET" width="54" height="31">
+                </a>
+            </div>
+
+            <nav class="hub-tabs" role="tablist" aria-label="{{ t('Main panel views', 'Główne obszary panelu') }}">
+                <button type="button" class="hub-tab is-active" id="hub-tab-start" role="tab" aria-selected="true" aria-controls="hub-view-start" tabindex="0" data-hub-view="start" data-hub-hint="tab:start">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+                    <span>{{ t("Home", "Start") }}</span>
+                </button>
+                <button type="button" class="hub-tab" id="hub-tab-home" role="tab" aria-selected="false" aria-controls="hub-view-home" tabindex="-1" data-hub-view="home" data-hub-hint="tab:home">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="3" r="1.2"/><circle cx="12" cy="21" r="1.2"/><circle cx="3" cy="12" r="1.2"/><circle cx="21" cy="12" r="1.2"/></svg>
+                    <span>{{ t("Home & Zones", "Dom i Strefy") }}</span>
+                    <em class="hub-tab-badge" id="hub-badge-devices">—</em>
+                </button>
+                <button type="button" class="hub-tab" id="hub-tab-rules" role="tab" aria-selected="false" aria-controls="hub-view-rules" tabindex="-1" data-hub-view="rules" data-hub-hint="tab:rules">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 20 6 20 13 12 22 4 13 4 6 12 2"/><path d="M9 12h6M12 9v6"/></svg>
+                    <span>{{ t("Rules", "Zasady") }}</span>
+                    <em class="hub-tab-badge" id="hub-badge-rules">—</em>
+                </button>
+                <button type="button" class="hub-tab" id="hub-tab-stats" role="tab" aria-selected="false" aria-controls="hub-view-stats" tabindex="-1" data-hub-view="stats" data-hub-hint="tab:stats">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h18"/><path d="M4 15l4-5 4 3 4-7 4 4"/><circle cx="8" cy="10" r="1.3"/><circle cx="16" cy="6" r="1.3"/></svg>
+                    <span>{{ t("Stats", "Statystyki") }}</span>
+                </button>
+            </nav>
+
+            <div class="hub-tools">
+                <button type="button" class="hub-cmd-trigger" id="hub-cmd-open" aria-haspopup="dialog" aria-controls="hub-command-dialog" data-hub-hint="tool:search" title="{{ t('Quick search and commands (Ctrl+K)', 'Szybkie wyszukiwanie i polecenia (Ctrl+K)') }}">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                    <span class="hub-cmd-label">{{ t("Search…", "Szukaj…") }}</span>
+                    <kbd>Ctrl K</kbd>
+                </button>
+
+                <button type="button" class="hub-icon-btn hub-home-only" id="hub-home-refresh-btn" aria-label="{{ t('Refresh data', 'Odśwież odczyt') }}" data-hub-hint="tool:refresh" title="{{ t('Refresh data', 'Odśwież odczyt') }}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                </button>
+
+                <button type="button" class="hub-icon-btn" id="hub-notif-open" aria-label="{{ t('Notification center', 'Centrum powiadomień') }}" aria-controls="hub-sheet" data-hub-hint="tool:notif" title="{{ t('Notifications & decisions', 'Powiadomienia i decyzje') }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <span class="hub-notif-badge" id="hub-notif-badge" hidden>0</span>
+                </button>
+
+                <button type="button" class="hub-top-btn hub-density-btn" id="hub-density-toggle" aria-pressed="false" data-hub-hint="tool:density" title="{{ t('Switch detail mode: Home / Expert', 'Przełącz poziom szczegółów: Dom / Ekspert') }}">
+                    <span class="hub-density-seg" data-density-opt="home">{{ t("Home", "Dom") }}</span>
+                    <span class="hub-density-seg" data-density-opt="expert">{{ t("Expert", "Ekspert") }}</span>
+                    <span id="hub-density-label" class="hub-sr-only">{{ t("Mode: Home", "Tryb: Dom") }}</span>
+                </button>
+
+                <button type="button" class="hub-icon-btn" id="hub-theme-toggle" aria-label="{{ t('Switch color theme', 'Przełącz motyw kolorystyczny') }}" data-hub-hint="tool:theme" title="{{ t('Switch theme: light / dark', 'Przełącz motyw: jasny / ciemny') }}">
+                    <svg class="hub-theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    <svg class="hub-theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    <span id="hub-theme-name" class="hub-sr-only">{{ t("Light", "Jasny") }}</span>
+                </button>
+
+                <button type="button" class="hub-top-btn" id="hub-advanced-open" aria-controls="hub-sheet" data-hub-hint="tool:advanced" title="{{ t('Advanced tools and technical modules', 'Narzędzia zaawansowane i opcje techniczne') }}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span class="hub-adv-label">{{ t("Advanced", "Zaawansowane") }}</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="hub-stage" id="hub-main" tabindex="-1"{% if not hub_preview %} data-admin-session="true"{% endif %}>
+        <div class="hub-ambient-bar" id="hub-ambient-bar" role="region" aria-label="{{ t('Active timed modes', 'Aktywne tryby czasowe') }}" hidden></div>
+
+        <aside class="hub-home-only hub-guide-dock" id="hub-guide-dock" role="region" aria-label="{{ t('Chameleon tips', 'Podpowiedzi kameleona') }}" hidden>
+            <div class="hub-perch-bubble hub-guide-dock-bubble" data-hint-surface="dock">
+                <div class="hub-perch-bubble-head">
+                    <span class="hub-guide-dock-kicker" id="hub-guide-dock-kicker"></span>
+                    <div class="hub-perch-bubble-controls">
+                        <button type="button" class="hub-link-btn hub-guide-mobile-ask" id="hub-guide-dock-ask" aria-expanded="false">{{ t("Ask chameleon", "Zapytaj kameleona") }}</button>
+                        <button type="button" class="hub-link-btn" id="hub-guide-hints-toggle" aria-pressed="true">{{ t("Tips: on", "Podpowiedzi: włączone") }}</button>
+                    </div>
+                </div>
+                <div class="hub-guide-dock-text" id="hub-guide-dock-text"></div>
+                <div class="hub-perch-bubble-foot">
+                    <div class="hub-perch-pager">
+                        <button type="button" class="hub-welcome-page-btn" id="hub-guide-dock-prev" aria-label="{{ t('Previous tip', 'Poprzednia podpowiedź') }}">←</button>
+                        <span class="hub-welcome-page-count" id="hub-guide-dock-count">1 / 1</span>
+                        <button type="button" class="hub-welcome-page-btn" id="hub-guide-dock-next" aria-label="{{ t('Next tip', 'Następna podpowiedź') }}">→</button>
+                    </div>
+                    <span class="hub-perch-status" id="hub-guide-dock-status">{{ t("Tips for this screen", "Wskazówki do tego ekranu") }}</span>
+                </div>
+            </div>
+        </aside>
+
+        <section class="hub-view is-active" id="hub-view-start" role="tabpanel" aria-labelledby="hub-tab-start">
+            <div class="hub-home-only hub-home-guided" id="hub-home-guided">
+                <div class="hub-card hub-guided-head">
+                    <div class="hub-guided-head-left">
+                        <div class="hub-guided-title-row">
+                            <span class="hub-status-dot" id="hub-home-status-dot" aria-hidden="true" data-hub-hint="status:dot"></span>
+                            <h1 class="hub-guided-title" id="hub-home-headline" data-hub-hint="status:headline">{{ t("Loading network status…", "Wczytywanie stanu sieci…") }}</h1>
+                        </div>
+                        <div class="hub-guided-subrow">
+                            <p class="hub-guided-subline" id="hub-home-subline" hidden></p>
+                            <span class="hub-freshness" id="hub-home-freshness" aria-live="polite" data-hub-hint="status:freshness"></span>
+                        </div>
+                    </div>
+                    <div class="hub-perch-bubble hub-guided-live-tip" id="hub-guided-live-tip" data-hint-surface="guided" hidden>
+                        <div class="hub-perch-bubble-head">
+                            <span class="hub-guided-live-tip-kicker" id="hub-guided-live-tip-kicker"></span>
+                            <button type="button" class="hub-link-btn" id="hub-home-hints-toggle" aria-pressed="true">{{ t("Tips: on", "Podpowiedzi: włączone") }}</button>
+                        </div>
+                        <div class="hub-guided-live-tip-text" id="hub-guided-live-tip-text"></div>
+                        <div class="hub-perch-bubble-foot">
+                            <div class="hub-perch-pager">
+                                <button type="button" class="hub-welcome-page-btn" id="hub-guided-tip-prev" aria-label="{{ t('Previous tip', 'Poprzednia podpowiedź') }}">←</button>
+                                <span class="hub-welcome-page-count" id="hub-guided-tip-count">1 / 1</span>
+                                <button type="button" class="hub-welcome-page-btn" id="hub-guided-tip-next" aria-label="{{ t('Next tip', 'Następna podpowiedź') }}">→</button>
+                            </div>
+                            <span class="hub-perch-status" id="hub-guided-tip-status">{{ t("Tips for this screen", "Wskazówki do tego ekranu") }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hub-guided-grid">
+                    <div class="hub-guided-col-left">
+                        <span class="hub-kicker">{{ t("STEP 1 · WHAT DO YOU WANT TO DO OR CHECK?", "KROK 1 · CO CHCESZ ZROBIĆ LUB SPRAWDZIĆ?") }}</span>
+                        <div class="hub-guided-nav" id="hub-home-goals" role="tablist" aria-orientation="vertical" aria-label="{{ t('Choose a goal', 'Wybierz cel') }}"></div>
+                    </div>
+                    <div class="hub-guided-col-right">
+                        <span class="hub-kicker hub-guided-stage-kicker is-empty" id="hub-home-stage-kicker">&nbsp;</span>
+                        <div class="hub-guided-stage hub-card" id="hub-home-stage" role="tabpanel" aria-live="polite"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hub-expert-block hub-expert-start">
+            <div class="hub-start-top">
+                <div class="hub-start-main">
+                <article class="hub-card hub-hero-card">
+                    <div class="hub-hero-head">
+                        <div class="hub-hero-top-row">
+                            <span class="hub-kicker">{{ t("COMMAND HUB · QUICK ACTIONS", "CENTRUM DECYZJI · SZYBKIE DZIAŁANIE") }}</span>
+                            <button type="button" class="hub-status-pill" id="hub-status-pill" data-state="ok" aria-controls="hub-sheet">
+                                <span class="hub-status-dot" aria-hidden="true"></span>
+                                <span id="hub-status-pill-text">{{ t("Checking network…", "Sprawdzanie sieci…") }}</span>
+                            </button>
+                        </div>
+                        <div>
+                            <h1 class="hub-hero-title" id="hub-hero-headline">{{ t("Loading your network status…", "Wczytywanie stanu Twojej sieci…") }}</h1>
+                            <p class="hub-hero-sub" id="hub-hero-sub">{{ t("Ask a question or type a command — e.g. why a site is blocked, who to pause, or what to allow.", "Wpisz pytanie albo polecenie po polsku — np. dlaczego coś nie działa, kogo wstrzymać albo co zablokować.") }}</p>
+                        </div>
+                        <form class="hub-intent-form" id="hub-intent-form" role="search">
+                            <label for="hub-intent-input" class="hub-sr-only">{{ t("Type an action, question, device or person", "Wpisz akcję, pytanie, urządzenie lub osobę") }}</label>
+                            <input type="search" id="hub-intent-input" placeholder="{{ t('E.g. why is youtube blocked, block tiktok, pause John 30m…', 'Np. dlaczego nie działa youtube, zablokuj tiktok, pauza Jan 30m…') }}" autocomplete="off">
+                            <button type="submit" class="hub-btn hub-btn-primary">{{ t("Run", "Wykonaj") }}</button>
+                        </form>
+                        <div class="hub-intent-chips" id="hub-intent-chips" role="group" aria-label="{{ t('Quick diagnostics and prompts', 'Szybkie pytania i diagnostyka') }}">
+                            <button type="button" class="hub-chip" data-intent-chip="diagnose">{{ t("Why is a site blocked?", "Dlaczego nie działa strona?") }}</button>
+                            <button type="button" class="hub-chip" data-intent-chip="traffic">{{ t("Top bandwidth destinations", "Kto teraz pobiera najwięcej?") }}</button>
+                            <button type="button" class="hub-chip" data-intent-chip="guest-qr">{{ t("Show Wi-Fi QR code", "Pokaż kod QR do Wi-Fi") }}</button>
+                            <button type="button" class="hub-chip" data-intent-chip="blocked-today">{{ t("What did the router block?", "Co zablokował router?") }}</button>
+                        </div>
+                        <div class="hub-inline-answer" id="hub-inline-answer" hidden></div>
+                    </div>
+
+                    <div class="hub-scenes-block">
+                        <div class="hub-scenes-label">{{ t("Home scenes (1 click)", "Sceny domowe (1 klik)") }}</div>
+                        <div class="hub-scenes-row" id="hub-scenes-row" role="group" aria-label="{{ t('Home scenes', 'Sceny domowe') }}">
+                            <button type="button" class="hub-scene-btn" data-hub-scene="family-break">
+                                <span class="hub-hud-icon" data-tone="danger">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>
+                                </span>
+                                <span class="hub-scene-text">
+                                    <strong>{{ t("Family break", "Przerwa rodzinna") }}</strong>
+                                    <small>{{ t("Pause for 45 mins", "Wstrzymaj na 45 min") }}</small>
+                                </span>
+                            </button>
+
+                            <button type="button" class="hub-scene-btn" data-hub-scene="guests">
+                                <span class="hub-hud-icon" data-tone="info">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="1"/></svg>
+                                </span>
+                                <span class="hub-scene-text">
+                                    <strong>Wi-Fi</strong>
+                                    <small>{{ t("Show the QR code", "Pokaż kod QR") }}</small>
+                                </span>
+                            </button>
+
+                            <button type="button" class="hub-scene-btn" data-hub-scene="study">
+                                <span class="hub-hud-icon" data-tone="purple">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                                </span>
+                                <span class="hub-scene-text">
+                                    <strong>{{ t("Study mode", "Tryb nauki") }}</strong>
+                                    <small>{{ t("Learning sites only", "Tylko serwisy szkolne") }}</small>
+                                </span>
+                            </button>
+
+                            <button type="button" class="hub-scene-btn" data-hub-scene="banking">
+                                <span class="hub-hud-icon" data-tone="accent">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                                </span>
+                                <span class="hub-scene-text">
+                                    <strong>{{ t("Banking shield", "Tarcza bankowości") }}</strong>
+                                    <small>{{ t("Block remote desktop", "Blokuj zdalny pulpit") }}</small>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <details class="hub-quick-more">
+                        <summary>{{ t("More quick actions (add device, person, rule…)", "Więcej szybkich akcji (dodaj sprzęt, osobę, regułę…)") }}</summary>
+                        <div class="hub-quick-strip" role="group" aria-label="{{ t('Quick wizards', 'Szybkie kreatory') }}">
+                            <button type="button" class="hub-chip" data-hub-wizard="add-device">{{ t("+ Add device", "+ Dodaj urządzenie") }}</button>
+                            <button type="button" class="hub-chip" data-hub-wizard="add-person">{{ t("+ Add person", "+ Dodaj osobę") }}</button>
+                            <button type="button" class="hub-chip" data-hub-wizard="move-zone">{{ t("Move to zone", "Przenieś do strefy") }}</button>
+                            <button type="button" class="hub-chip" data-hub-wizard="block-site">{{ t("Block website", "Zablokuj stronę") }}</button>
+                            <button type="button" class="hub-chip" data-hub-wizard="policy-recipe">{{ t("New policy", "Nowa polityka") }}</button>
+                            <button type="button" class="hub-chip" data-hub-wizard="quick-pause">{{ t("Pause internet", "Wstrzymaj internet") }}</button>
+                        </div>
+                    </details>
+                </article>
+
+                <article class="hub-card hub-hud-timeline-card" id="hub-hud-timeline-card" aria-labelledby="hub-hud-timeline-title">
+                    <div class="hub-hud-head">
+                        <div>
+                            <span class="hub-kicker">{{ t("NETWORK PULSE · 24H", "PULS SIECI · 24H") }}</span>
+                            <h2 id="hub-hud-timeline-title">{{ t("24h timeline", "Oś doby") }}</h2>
+                        </div>
+                        <div class="hub-chip-group hub-hud-filters" role="group" aria-label="{{ t('Timeline filter', 'Filtr osi czasu') }}">
+                            <button type="button" class="hub-chip is-active" data-hud-filter="all">{{ t("All", "Wszystkie") }}</button>
+                            <button type="button" class="hub-chip" data-hud-filter="block">{{ t("Blocks", "Blokady") }}</button>
+                            <button type="button" class="hub-chip" data-hud-filter="auth">{{ t("Logins", "Logowania") }}</button>
+                            <button type="button" class="hub-chip" data-hud-filter="shield">{{ t("Shields", "Tarcze") }}</button>
+                        </div>
+                    </div>
+                    <div id="hub-start-hud-timeline"></div>
+                </article>
+                </div>
+
+                <aside class="hub-card hub-triage-card" id="hub-triage-panel" aria-labelledby="hub-triage-title">
+                    <div class="hub-section-head">
+                        <div>
+                            <span class="hub-kicker">{{ t("DECISIONS & TRUST", "POWIADOMIENIA I ZAUFANIE") }}</span>
+                            <h2 id="hub-triage-title">{{ t("Needs your decision", "Do Twojej decyzji") }}</h2>
+                        </div>
+                        <button type="button" class="hub-link-btn" id="hub-triage-all-btn">{{ t("All →", "Wszystkie →") }}</button>
+                    </div>
+                    <div class="hub-triage-list" id="hub-triage-list">
+                        <p class="hub-muted">{{ t("Checking items…", "Sprawdzanie spraw…") }}</p>
+                    </div>
+                </aside>
+            </div>
+
+            <section class="hub-info-strip" aria-labelledby="hub-info-title">
+                <div class="hub-strip-header">
+                    <div>
+                        <span class="hub-kicker">{{ t("HOME AT A GLANCE", "STAN DOMU W SKRÓCIE") }}</span>
+                        <h2 id="hub-info-title">{{ t("What is happening right now", "Co dzieje się w sieci teraz") }}</h2>
+                    </div>
+                    <div class="hub-strip-actions">
+                        <span class="hub-freshness" id="hub-freshness" aria-live="polite"></span>
+                        <button type="button" class="hub-btn hub-btn-ghost" id="hub-refresh-btn">{{ t("Refresh", "Odśwież odczyt") }}</button>
+                    </div>
+                </div>
+
+                <div class="hub-expert-telemetry-bar hub-expert-block" id="hub-expert-telemetry-bar" aria-label="{{ t('Technical network telemetry', 'Telemetria techniczna sieci') }}"></div>
+
+                <div class="hub-kpi-grid hub-bento-grid">
+                    <article class="hub-card hub-kpi-card hub-bento-wide" id="hub-kpi-shield">
+                        <div class="hub-kpi-top">
+                            <span class="hub-kpi-label">{{ t("Protection (24h)", "Ochrona w ciągu 24h") }}</span>
+                            <button type="button" class="hub-link-btn" data-jump-view="stats">{{ t("Statistics →", "Statystyki →") }}</button>
+                        </div>
+                        <strong class="hub-kpi-value" id="hub-kpi-shield-val">—</strong>
+                        <p class="hub-kpi-note" id="hub-kpi-shield-note">—</p>
+                        <div class="hub-kpi-chart" id="hub-kpi-shield-spark"></div>
+                        <div class="hub-kpi-shield-details" id="hub-kpi-shield-details"></div>
+                    </article>
+
+                    <article class="hub-card hub-kpi-card hub-bento-side" id="hub-kpi-router">
+                        <div class="hub-kpi-top">
+                            <span class="hub-kpi-label">{{ t("Wi-Fi & Router", "Wi-Fi i Router") }}</span>
+                            <button type="button" class="hub-link-btn" data-jump-view="stats">{{ t("Health →", "Kondycja →") }}</button>
+                        </div>
+                        <strong class="hub-kpi-value" id="hub-kpi-router-val">—</strong>
+                        <p class="hub-kpi-note" id="hub-kpi-router-note">—</p>
+                        <div class="hub-kpi-wifi-row" id="hub-kpi-guest-wifi"></div>
+                    </article>
+
+                    <article class="hub-card hub-kpi-card hub-bento-side" id="hub-kpi-people">
+                        <div class="hub-kpi-top">
+                            <span class="hub-kpi-label">{{ t("Household", "Domownicy") }}</span>
+                            <button type="button" class="hub-link-btn" data-jump-view="home" data-home-mode="people">{{ t("Manage →", "Zarządzaj →") }}</button>
+                        </div>
+                        <strong class="hub-kpi-value" id="hub-kpi-people-val">—</strong>
+                        <p class="hub-kpi-note" id="hub-kpi-people-note">—</p>
+                        <div class="hub-avatar-strip" id="hub-kpi-people-avatars"></div>
+                    </article>
+
+                    <article class="hub-card hub-kpi-card hub-bento-wide" id="hub-kpi-zones">
+                        <div class="hub-kpi-top">
+                            <span class="hub-kpi-label">{{ t("Devices & Zones", "Urządzenia i Strefy") }}</span>
+                            <button type="button" class="hub-link-btn" data-jump-view="home" data-home-mode="board">{{ t("Zone board →", "Tablica stref →") }}</button>
+                        </div>
+                        <strong class="hub-kpi-value" id="hub-kpi-zones-val">—</strong>
+                        <p class="hub-kpi-note" id="hub-kpi-zones-note">—</p>
+                        <div class="hub-kpi-chart" id="hub-kpi-zones-bar"></div>
+                    </article>
+                </div>
+            </section>
+            </div>
+        </section>
+
+        <section class="hub-view" id="hub-view-home" role="tabpanel" aria-labelledby="hub-tab-home" hidden>
+            <div class="hub-card hub-toolbar-card">
+                <div class="hub-view-head">
+                    <div class="hub-view-head-text">
+                        <span class="hub-kicker">{{ t("HOME NETWORK ORGANIZATION", "ORGANIZACJA SIECI DOMOWEJ") }}</span>
+                        <h2>{{ t("People, devices and security zones", "Osoby, urządzenia i strefy bezpieczeństwa") }}</h2>
+                        <p class="hub-muted hub-expert-block">{{ t("Drag devices between zones or use the Move button to isolate hardware or grant full access.", "Przeciągaj urządzenia między strefami albo użyj przycisku „Przenieś”, aby odizolować sprzęt lub nadać mu pełny dostęp.") }}</p>
+                        <p class="hub-muted hub-home-only">{{ t("Each column is a zone with its own permissions. To change a device's zone, press Change.", "Każda kolumna to strefa z innymi uprawnieniami. Żeby zmienić strefę urządzenia, kliknij „Zmień”.") }}</p>
+                        <div class="hub-toolbar-actions">
+                            <button type="button" class="hub-btn hub-btn-primary" data-hub-wizard="add-device" data-hub-hint="people:add-device">{{ t("+ Add device", "+ Dodaj urządzenie") }}</button>
+                            <button type="button" class="hub-btn hub-btn-ghost" data-hub-wizard="add-person" data-hub-hint="people:add-person">{{ t("+ Add person", "+ Dodaj osobę") }}</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hub-toolbar-controls">
+                    <div class="hub-segmented" role="group" aria-label="{{ t('View mode', 'Sposób wyświetlania') }}">
+                        <button type="button" class="hub-seg-btn is-active" data-home-mode="board" data-hub-hint="home:mode-board">{{ t("Zone board", "Tablica stref") }}</button>
+                        <button type="button" class="hub-seg-btn" data-home-mode="people" data-hub-hint="home:mode-people">{{ t("People", "Domownicy") }}</button>
+                        <button type="button" class="hub-seg-btn" data-home-mode="devices" data-hub-hint="home:mode-devices">{{ t("All devices", "Wszystkie urządzenia") }}</button>
+                    </div>
+
+                    <div class="hub-filter-bar">
+                        <input type="search" id="hub-home-search" aria-label="{{ t('Search device or person', 'Szukaj urządzenia lub osoby') }}" placeholder="{{ t('Search by name, person, IP…', 'Szukaj po nazwie, osobie, IP…') }}">
+                        <div class="hub-chip-group" role="group" aria-label="{{ t('Status filter', 'Filtr statusu') }}">
+                            <button type="button" class="hub-chip is-active" data-home-filter="all" data-hub-hint="home:filter-all">{{ t("All", "Wszystkie") }}</button>
+                            <button type="button" class="hub-chip" data-home-filter="online" data-hub-hint="home:filter-online">{{ t("Online", "W sieci") }}</button>
+                            <button type="button" class="hub-chip" data-home-filter="blocked" data-hub-hint="home:filter-blocked">{{ t("Blocked", "Zablokowane") }}</button>
+                            <button type="button" class="hub-chip" data-home-filter="quarantine" data-hub-hint="home:filter-quarantine">{{ t("Quarantine", "Kwarantanna") }}</button>
+                            <button type="button" class="hub-chip" data-home-filter="unassigned" data-hub-hint="home:filter-unassigned">{{ t("No owner", "Bez właściciela") }}</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="hub-zone-board" class="hub-zone-board"></div>
+            <div id="hub-people-grid" class="hub-people-grid" hidden></div>
+            <div id="hub-all-devices-grid" class="hub-device-groups" hidden></div>
+        </section>
+
+        <section class="hub-view" id="hub-view-rules" role="tabpanel" aria-labelledby="hub-tab-rules" hidden>
+            <div class="hub-card hub-view-head hub-home-only">
+                <div class="hub-view-head-text">
+                    <h2>{{ t("Rules", "Zasady") }}</h2>
+                    <p class="hub-muted">{{ t("No firewall knowledge needed. Pick a scenario and finish in 2 simple steps.", "Nie musisz znać reguł zapory. Wybierz sytuację, a panel przeprowadzi Cię przez 2 krótkie kroki.") }}</p>
+                </div>
+            </div>
+            <div class="hub-rules-top">
+                <article class="hub-card">
+                    <span class="hub-kicker">{{ t("WEBSITE & APP BLOCKING", "BLOKOWANIE STRON I APLIKACJI") }}</span>
+                    <h2>{{ t("Block a website or category", "Zablokuj stronę lub całą kategorię") }}</h2>
+                    <p class="hub-muted">{{ t("Enter a web address (e.g. tiktok.com) or toggle a category below.", "Wpisz adres (np. tiktok.com) lub włącz gotową kategorię jednym przełącznikiem.") }}</p>
+
+                    <form id="hub-quick-site-form" class="hub-inline-form" data-hub-hint="rules:quick-site">
+                        <div class="hub-field-grow">
+                            <label for="hub-quick-site-input" class="hub-sr-only">{{ t("Website or domain", "Adres strony lub domeny") }}</label>
+                            <input type="text" id="hub-quick-site-input" required placeholder="{{ t('e.g. tiktok.com or https://youtube.com', 'np. tiktok.com lub https://youtube.com') }}">
+                        </div>
+                        <div>
+                            <label for="hub-quick-site-scope" class="hub-sr-only">{{ t("Applies to", "Dla kogo") }}</label>
+                            <select id="hub-quick-site-scope">
+                                <option value="global:">{{ t("Whole home", "Cały dom") }}</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="hub-btn hub-btn-danger">{{ t("Block site", "Zablokuj stronę") }}</button>
+                    </form>
+
+                    <div class="hub-category-section">
+                        <h3>{{ t("Block website categories", "Blokowanie kategorii stron") }}</h3>
+                        <div class="hub-cat-scope-bar" data-hub-hint="rules:cat-scope">
+                            <label for="hub-cat-scope">{{ t("Who it is for:", "Dla kogo:") }}</label>
+                            <select id="hub-cat-scope" aria-label="{{ t('Select target for category toggles', 'Wybierz kogo lub czego dotyczą przełączniki kategorii') }}">
+                                <option value="global:">{{ t("Whole home", "Cały dom") }}</option>
+                            </select>
+                            <span id="hub-cat-scope-summary" class="hub-pill-tag" data-tone="info"></span>
+                        </div>
+                        <div class="hub-category-grid" id="hub-category-toggles"></div>
+                    </div>
+
+                    <div class="hub-cond-section">
+                        <h3 id="hub-shields-title">{{ t("Anti-scam protection, for each person separately", "Ochrona przed oszustwami, osobno dla każdej osoby") }}</h3>
+                        <p class="hub-muted">{{ t("When someone opens their bank, the router stops remote control on that person's devices only. Everyone else's calls and work carry on.", "Gdy ktoś otworzy stronę banku, router zatrzyma zdalny pulpit tylko na urządzeniach tej osoby. Rozmowy i praca pozostałych osób trwają dalej.") }}</p>
+                        <div id="hub-cond-toggles"></div>
+                    </div>
+
+                    <div class="hub-cond-section">
+                        <h3>{{ t("More protection", "Więcej ochrony") }}</h3>
+                        <div class="hub-clean-list" id="hub-more-protection"></div>
+                    </div>
+                </article>
+
+                <article class="hub-card">
+                    <span class="hub-kicker">{{ t("GUIDED POLICY RECIPES", "GOTOWE PRZEPISY POLITYK") }}</span>
+                    <h2>{{ t("Pick a ready scenario to apply", "Kliknij gotowy scenariusz, aby go włączyć") }}</h2>
+                    <p class="hub-muted hub-expert-block">{{ t("No firewall knowledge needed. Pick a scenario and finish in 2 simple steps.", "Nie musisz znać reguł zapory. Wybierz sytuację, a panel przeprowadzi Cię przez 2 krótkie kroki.") }}</p>
+                    <div class="hub-recipes-grid" id="hub-recipes-grid"></div>
+                </article>
+            </div>
+
+            <div class="hub-rules-bottom">
+                <section class="hub-card" aria-labelledby="hub-active-rules-title">
+                    <div class="hub-section-head">
+                        <div>
+                            <span class="hub-kicker">{{ t("SCHEDULES & INTERNET ACCESS", "HARMONOGRAMY I DOSTĘP DO INTERNETU") }}</span>
+                            <h2 id="hub-active-rules-title">{{ t("Active access policies", "Aktywne polityki dostępu") }}</h2>
+                        </div>
+                        <button type="button" class="hub-btn hub-btn-primary" data-hub-wizard="policy-recipe">{{ t("+ New policy", "+ Nowa polityka") }}</button>
+                    </div>
+                    <div id="hub-active-rules-list" class="hub-clean-list"></div>
+                </section>
+
+                <section class="hub-card" aria-labelledby="hub-blocked-sites-title">
+                    <div class="hub-section-head">
+                        <div>
+                            <span class="hub-kicker">{{ t("YOUR CUSTOM SITE RULES", "TWOJE RĘCZNE REGUŁY STRON") }}</span>
+                            <h2 id="hub-blocked-sites-title">{{ t("Blocked & allowed websites", "Zablokowane i dozwolone strony") }}</h2>
+                        </div>
+                        <button type="button" class="hub-btn hub-btn-ghost hub-expert-only" data-hub-wizard="block-site">{{ t("+ Add with options", "+ Dodaj z opisem") }}</button>
+                    </div>
+                    <div id="hub-blocked-domains-list" class="hub-clean-list"></div>
+                </section>
+            </div>
+        </section>
+
+        <section class="hub-view" id="hub-view-stats" role="tabpanel" aria-labelledby="hub-tab-stats" hidden>
+            <div class="hub-card hub-view-head hub-home-only">
+                <div class="hub-view-head-text">
+                    <h2>{{ t("Stats", "Statystyki") }}</h2>
+                    <div class="hub-stats-summary" id="hub-stats-summary" role="status"></div>
+                </div>
+            </div>
+            <div class="hub-stats-grid">
+                <article class="hub-card">
+                    <div class="hub-section-head">
+                        <div>
+                            <span class="hub-kicker">{{ t("NETWORK ACTIVITY (24H)", "AKTYWNOŚĆ SIECI (24H)") }}</span>
+                            <h2>{{ t("Blocked threats & traffic", "Zablokowane zagrożenia i ruch") }}</h2>
+                        </div>
+                        <div class="hub-stat-big-wrap">
+                            <strong class="hub-stat-big" id="hub-stats-blocked-total">—</strong>
+                            <small class="hub-muted" id="hub-stats-blocked-caption"></small>
+                        </div>
+                    </div>
+                    <div id="hub-chart-traffic" class="hub-chart-box"></div>
+                </article>
+
+                <article class="hub-card">
+                    <div class="hub-section-head">
+                        <div>
+                            <span class="hub-kicker">{{ t("WHAT THE ROUTER BLOCKS", "CO BLOKUJE ROUTER") }}</span>
+                            <h2>{{ t("Why websites were blocked", "Dlaczego strony były blokowane") }}</h2>
+                            <p class="hub-muted">{{ t("How many times the router stopped a connection in the last 24 hours, and why.", "Ile razy router zatrzymał połączenie w ostatnich 24 godzinach i z jakiego powodu.") }}</p>
+                        </div>
+                    </div>
+                    <div id="hub-chart-categories" class="hub-chart-box"></div>
+                </article>
+
+                <article class="hub-card">
+                    <div class="hub-section-head">
+                        <div>
+                            <span class="hub-kicker">{{ t("LAST 24 HOURS", "OSTATNIE 24 GODZINY") }}</span>
+                            <h2>{{ t("Who uses the internet most", "Kto używa najwięcej internetu") }}</h2>
+                            <p class="hub-muted">{{ t("Downloaded and sent data together.", "Dane pobrane i wysłane razem.") }}</p>
+                        </div>
+                        <a class="hub-link-btn" href="/admin/traffic-destinations">{{ t("Details →", "Szczegóły →") }}</a>
+                    </div>
+                    <div id="hub-stats-internet-use"></div>
+                </article>
+
+                <article class="hub-card">
+                    <div class="hub-section-head">
+                        <div>
+                            <span class="hub-kicker">{{ t("TODAY", "DZISIAJ") }}</span>
+                            <h2>{{ t("AI used at home", "Z jakiej AI korzysta dom") }}</h2>
+                            <p class="hub-muted">{{ t("Share of all connections to AI services. Apps make many of them on their own, so this is not the number of chats.", "Udział w połączeniach z usługami AI. Aplikacje nawiązują ich wiele same, więc nie jest to liczba rozmów.") }}</p>
+                        </div>
+                        <a class="hub-link-btn" href="/admin/ai-access">{{ t("Details →", "Szczegóły →") }}</a>
+                    </div>
+                    <div id="hub-stats-ai-use"></div>
+                </article>
+
+                <article class="hub-card">
+                    <div class="hub-section-head">
+                        <div>
+                            <span class="hub-kicker">{{ t("TOP BLOCKED DOMAINS", "NAJCZĘŚCIEJ ZATRZYMYWANE DOMENY") }}</span>
+                            <h2>{{ t("Websites blocked today", "Strony zablokowane dzisiaj") }}</h2>
+                        </div>
+                    </div>
+                    <div id="hub-stats-top-domains" class="hub-clean-list"></div>
+                </article>
+
+                <article class="hub-card">
+                    <div class="hub-section-head">
+                        <div>
+                            <span class="hub-kicker">{{ t("ROUTER HEALTH", "KONDYCJA ROUTERA") }}</span>
+                            <h2 id="hub-stats-hw-title">{{ t("Hardware & services", "Sprzęt i usługi") }}</h2>
+                        </div>
+                        <span class="hub-pill-tag" id="hub-stats-uptime">—</span>
+                    </div>
+                    <div class="hub-hw-row">
+                        <div id="hub-stats-temp-ring"></div>
+                        <div id="hub-stats-temp-trend" class="hub-chart-box-sm"></div>
+                    </div>
+                    <div id="hub-stats-services" class="hub-services-pills"></div>
+                </article>
+            </div>
+
+            <section class="hub-card" aria-labelledby="hub-audit-title">
+                <div class="hub-section-head">
+                    <div>
+                        <span class="hub-kicker">{{ t("ACTIVITY LOG", "DZIENNIK ZDARZEŃ") }}</span>
+                        <h2 id="hub-audit-title">{{ t("Home activity & alert history", "Historia zmian i alertów w domu") }}</h2>
+                        <p class="hub-muted">{{ t("What happened recently and whether you need to do anything.", "Co się ostatnio wydarzyło i czy trzeba coś zrobić.") }}</p>
+                    </div>
+                    <div class="hub-log-tools">
+                    <div class="hub-chip-group" role="group" aria-label="{{ t('Log filter', 'Filtr dziennika') }}">
+                        <button type="button" class="hub-chip is-active" data-log-filter="all" aria-pressed="true">{{ t("All", "Wszystkie") }}</button>
+                        <button type="button" class="hub-chip" data-log-filter="security" aria-pressed="false">{{ t("Security", "Bezpieczeństwo") }}</button>
+                        <button type="button" class="hub-chip" data-log-filter="changes" aria-pressed="false">{{ t("Changes", "Zmiany") }}</button>
+                    </div>
+                    <a class="hub-btn hub-btn-ghost" href="/admin/audit-logs">{{ t("Open the full log →", "Otwórz pełny dziennik →") }}</a>
+                    </div>
+                </div>
+                <div id="hub-audit-list" class="hub-clean-list"></div>
+            </section>
+        </section>
+
+        {% if hub_preview %}
+        <footer class="hub-preview-footer">
+            <span>{{ t("Local test preview of GADNET Home Hub — changes are stored in preview memory only.", "Lokalna wersja testowa GADNET Home Hub — zmiany zapisują się wyłącznie w pamięci podglądu.") }}</span>
+            <div class="hub-footer-actions">
+                <a href="/admin?view=alternative" class="hub-link-btn">{{ t("Compare with previous AURA", "Porównaj z poprzednim AURA") }}</a>
+                <button type="button" class="hub-link-btn" id="hub-reset-demo">{{ t("Reset demo data", "Resetuj dane demo") }}</button>
+            </div>
+        </footer>
+        {% endif %}
+    </main>
+
+    <nav class="hub-mobile-nav" aria-label="{{ t('Mobile navigation', 'Nawigacja mobilna') }}">
+        <button type="button" class="hub-mob-btn is-active" data-hub-view="start">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+            <span>{{ t("Home", "Start") }}</span>
+        </button>
+        <button type="button" class="hub-mob-btn" data-hub-view="home">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            <span>{{ t("Zones", "Dom") }}</span>
+        </button>
+        <button type="button" class="hub-mob-fab" id="hub-mobile-act" aria-label="{{ t('Quick action', 'Szybkie działanie') }}">
+            <span>+ {{ t("Act", "Działaj") }}</span>
+        </button>
+        <button type="button" class="hub-mob-btn" data-hub-view="rules">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>{{ t("Rules", "Zasady") }}</span>
+        </button>
+        <button type="button" class="hub-mob-btn" data-hub-view="stats">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            <span>{{ t("Stats", "Statystyki") }}</span>
+        </button>
+    </nav>
+
+    <div class="hub-sheet-backdrop" id="hub-sheet-backdrop" hidden></div>
+    <aside class="hub-sheet" id="hub-sheet" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="hub-sheet-title" aria-hidden="true">
+        <header class="hub-sheet-header">
+            <div class="hub-sheet-nav">
+                <button type="button" class="hub-btn hub-btn-ghost" id="hub-sheet-back" hidden>{{ t("← Back", "← Wstecz") }}</button>
+                <div class="hub-sheet-heading">
+                    <span class="hub-kicker" id="hub-sheet-kicker"></span>
+                    <h2 id="hub-sheet-title">{{ t("Details", "Szczegóły") }}</h2>
+                </div>
+            </div>
+            <button type="button" class="hub-sheet-close" id="hub-sheet-close" aria-label="{{ t('Close panel', 'Zamknij panel') }}">
+                <span>{{ t("Close", "Zamknij") }}</span>
+                <strong aria-hidden="true">×</strong>
+            </button>
+        </header>
+        <div class="hub-sheet-body" id="hub-sheet-body"></div>
+    </aside>
+
+    <dialog class="hub-cmd-dialog" id="hub-command-dialog" aria-labelledby="hub-cmd-title">
+        <div class="hub-cmd-header">
+            <h2 id="hub-cmd-title" class="hub-sr-only">{{ t("Command and search palette", "Paleta poleceń i wyszukiwania") }}</h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="search" id="hub-cmd-input" placeholder="{{ t('Type an action, device, person or website…', 'Wpisz co chcesz zrobić, nazwę urządzenia, osoby lub strony…') }}" autocomplete="off">
+            <button type="button" class="hub-btn hub-btn-ghost" id="hub-cmd-close">Esc</button>
+        </div>
+        <div class="hub-cmd-results" id="hub-cmd-results" role="listbox"></div>
+    </dialog>
+
+    <div class="hub-toast" id="hub-toast" role="status" aria-live="polite" hidden>
+        <span id="hub-toast-text"></span>
+        <button type="button" class="hub-toast-undo" id="hub-toast-undo" hidden>{{ t("Undo", "Cofnij") }}</button>
+    </div>
+
+    <script defer src="/static/js/core/format.js?v={{ hub_v }}"></script>
+    <script defer src="/static/js/qrcode.min.js?v={{ hub_v }}"></script>
+    {% if not hub_preview %}
+    {% include "partials/i18n_catalog.html" %}
+    {% endif %}
+    <script defer src="/static/js/i18n.js?v={{ hub_v }}"></script>
+    {% if not hub_preview %}
+    <script defer src="/static/js/webauthn-utils.js?v={{ hub_v }}"></script>
+    <script defer src="/static/js/shared-auth.js?v={{ hub_v }}"></script>
+    <script defer src="/static/js/core/api-client.js?v={{ hub_v }}"></script>
+    <script defer src="/static/js/lock-screen.js?v={{ hub_v }}"></script>
+    {% endif %}
+    <script defer src="/static/js/dashboard-hub-charts.js?v={{ hub_v }}"></script>
+    <script defer src="/static/js/anomaly-workspace.js?v={{ hub_v }}"></script>
+    <script defer src="/static/js/dashboard-hub-wizards.js?v={{ hub_v }}"></script>
+    <script defer src="/static/js/update-install-view.js?v={{ hub_v }}"></script>
+    <script defer src="/static/js/dashboard-hub-settings.js?v={{ hub_v }}"></script>
+    <script defer src="/static/js/dashboard-hub-mascot.js?v={{ hub_v }}"></script>
+    <script defer src="/static/js/dashboard-hub-guide.js?v={{ hub_v }}"></script>
+    <script defer src="/static/js/dashboard-hub-events.js?v={{ hub_v }}"></script>
+    <script defer src="/static/js/dashboard-hub.js?v={{ hub_v }}"></script>
+</body>
+</html>

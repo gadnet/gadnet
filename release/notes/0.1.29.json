@@ -1,0 +1,14 @@
+{
+  "kind": "feature",
+  "summary": "Shared device services and ports are now managed in Devices, with clear sharing status and save messages; notification forms validate required fields and notification storage repairs legacy indexes.",
+  "summary_pl": "Udostępnione usługi urządzeń i porty są teraz w zakładce Urządzenia, z czytelnym stanem dostępu i potwierdzeniem zapisu; formularze powiadomień sprawdzają wymagane pola, a zapis powiadomień naprawia starsze indeksy.",
+  "fix": [
+    "Devices > Shared services lists each resource, device address, service, ports, people with access and sharing status",
+    "LAN sharing configuration and resource editing move from Users to Devices; tabs support keyboard navigation",
+    "LAN resource forms validate required fields, preserve entered data when the server refuses a save and explain when sharing remains disabled",
+    "Notification forms validate required fields before sending and preserve entered data on validation errors",
+    "Notification indexes use native Redis sets and repair legacy serialized indexes without losing membership or expiry"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

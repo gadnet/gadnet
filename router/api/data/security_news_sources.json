@@ -1,0 +1,13 @@
+{
+  "polish": [
+    {"id":"cert","name":"CERT Polska","icon":"CP","url":"https://moje.cert.pl/advisories/feed/"},
+    {"id":"niebezpiecznik","name":"Niebezpiecznik","icon":"N!","url":"https://feeds.feedburner.com/niebezpiecznik/"},
+    {"id":"sekurak","name":"Sekurak","icon":"SK","url":"https://sekurak.pl/feed/"},
+    {"id":"z3s","name":"Zaufana Trzecia Strona","icon":"Z3S","url":"https://zaufanatrzeciastrona.pl/feed/"}
+  ],
+  "english": [
+    {"id":"bleeping","name":"BleepingComputer","icon":"BC","url":"https://www.bleepingcomputer.com/feed/"},
+    {"id":"thn","name":"The Hacker News","icon":"THN","url":"https://feeds.feedburner.com/TheHackersNews"},
+    {"id":"sans","name":"SANS Internet Storm Center","icon":"ISC","url":"https://isc.sans.edu/rssfeed.xml"}
+  ]
+}

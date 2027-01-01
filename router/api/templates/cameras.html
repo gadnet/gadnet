@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% set current_page = 'cameras' %}
+
+{% block title %}{{ _('Cameras') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Find the cameras on your network, decide who may reach them, and check what they see.') }}{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/js/admin-cameras.js?v={{ asset_version }}" as="script">
+{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/cameras.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content network-page bg-dark-gradient cameras-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header">
+        <div class="cameras-heading network-heading">
+            <h1>{{ _('Cameras') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+            <p class="description sh-prose">
+                {{ _('GADNET does not record footage. Assign camera and recorder roles here, configure recorder access, and check supported camera previews.') }}
+            </p>
+        </div>
+        <button type="button" class="btn btn-secondary network-refresh" id="cameras-refresh">{{ _('Refresh') }}</button>
+    </div>
+
+
+    <div id="cameras-error" class="info-box info-box-danger hidden" role="alert" style="margin-bottom: 1.5rem;">
+        <strong>{{ _('Something went wrong') }}</strong>
+        <p class="description" id="cameras-error-detail"></p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card card-glass" role="region" aria-labelledby="cameras-stat-mode-label" aria-live="polite">
+            <div class="stat-label" id="cameras-stat-mode-label">{{ _('Configured mode') }}</div>
+            <div class="stat-value stat-value-text" id="cameras-stat-mode">-</div>
+            <div class="description" id="cameras-stat-source">-</div>
+        </div>
+
+        <div class="stat-card card-glass">
+            <div class="stat-label">{{ _('Cameras') }}</div>
+            <div class="stat-value" id="cameras-stat-cameras">-</div>
+            <div class="description">{{ _('Devices assigned the camera role. Internet access depends on their zone.') }}</div>
+        </div>
+
+        <div class="stat-card card-glass">
+            <div class="stat-label">{{ _('Recorders') }}</div>
+            <div class="stat-value" id="cameras-stat-recorders">-</div>
+            <div class="description">{{ _('Devices assigned the recorder role. This count does not confirm connectivity.') }}</div>
+        </div>
+    </div>
+
+    <div class="info-box info-box-warning cameras-policy-note">
+        <strong>{{ _('Camera access follows zone rules') }}</strong>
+        <p class="description">{{ _('Selecting a camera role does not move the device or block its internet access. The camera rules add recorder access on configured TCP ports; other access still follows the zone rules. Use an isolated zone and check its internet setting when restricting a camera.') }}</p>
+        <a href="/admin/zones">{{ _('Review zones') }}</a>
+        <p class="description" id="cameras-runtime" role="status"></p>
+    </div>
+
+    <div class="bento-2-col">
+        <div class="card card-glass" style="margin-bottom: 0;">
+            <div class="card-header">
+                <h3>{{ _('What GADNET should do') }}</h3>
+                <p class="description">
+                    {{ _('Mode changes apply immediately. Device roles and zone settings are managed separately.') }}
+                </p>
+            </div>
+            <div class="mode-radio-group" role="radiogroup" aria-label="{{ _('Camera mode') }}">
+                <label class="mode-radio-card" data-mode="disabled">
+                    <input type="radio" name="camera-mode" value="disabled" id="camera-mode-disabled">
+                    <strong>{{ _('Off') }}</strong>
+                    <p>{{ _('Nothing. Cameras are treated like any other device.') }}</p>
+                </label>
+                <label class="mode-radio-card" data-mode="discover">
+                    <input type="radio" name="camera-mode" value="discover" id="camera-mode-discover">
+                    <strong>{{ _('Discovery and recorder access') }}</strong>
+                    <p>{{ _('Enable manual camera discovery and add access from assigned recorders. GADNET does not sign in to cameras in this mode. Zone rules determine internet access and access from other devices.') }}</p>
+                </label>
+                <label class="mode-radio-card" data-mode="preview">
+                    <input type="radio" name="camera-mode" value="preview" id="camera-mode-preview">
+                    <strong>{{ _('Discovery, access and preview') }}</strong>
+                    <p>{{ _('Also enable verified JPEG snapshots or MJPEG previews, one live session across the system. Discover the camera, save its sign-in details if required, then probe its capabilities. RTSP video is not played on this page.') }}</p>
+                </label>
+            </div>
+
+            <div id="cameras-no-recorder" class="info-box info-box-warning" role="status" hidden>
+                <strong>{{ _('No recorder chosen yet') }}</strong>
+                <p class="description">{{ _('No additional recorder access can be created until a recorder is assigned. Existing zone rules still apply.') }}</p>
+            </div>
+        </div>
+
+        <div class="card card-glass" style="margin-bottom: 0;">
+            <div class="card-header">
+                <h3>{{ _('Camera sign-in details') }}</h3>
+                <p class="description">
+                    {{ _('Cameras ask for a username and password before they will show a picture. These are stored encrypted on the router and are never shown again once saved.') }}
+                </p>
+            </div>
+            <form class="form-grid" id="cameras-cred-form" autocomplete="off">
+                <label class="full-width">
+                    <span>{{ _('Hardware address') }}</span>
+                    <input type="text" id="cameras-cred-mac" autocomplete="off" spellcheck="false"
+                           placeholder="aa:bb:cc:dd:ee:ff" pattern="^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$" required>
+                </label>
+                <label>
+                    <span>{{ _('Camera username') }}</span>
+                    <input type="text" id="cameras-cred-user" autocomplete="off" spellcheck="false" required>
+                </label>
+                <label>
+                    <span>{{ _('Password') }}</span>
+                    <input type="password" id="cameras-cred-pass" autocomplete="new-password" required>
+                </label>
+            </form>
+            <div class="form-actions cameras-actions">
+                <button type="submit" form="cameras-cred-form" id="cameras-cred-save" class="btn btn-primary">{{ _('Save') }}</button>
+                <button type="button" id="cameras-cred-delete" class="btn btn-secondary" disabled>{{ _('Remove saved sign-in') }}</button>
+                <span id="cameras-cred-result" class="description" role="status" aria-live="polite"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-glass">
+        <div class="card-header">
+            <h3>{{ _('Devices') }}</h3>
+            <p class="description">
+                {{ _('Assign each device a camera or recorder role. Multiple recorders are supported. Assignment status is not an online check; IP addresses use DHCP lease data when available.') }}
+            </p>
+        </div>
+        <ul id="cameras-discovery-results" class="cameras-discovery-results" hidden></ul>
+        <div class="cameras-actions">
+            <button type="button" id="cameras-discover-btn" class="btn btn-secondary">
+                {{ _('Search for cameras') }}
+            </button>
+            <span id="cameras-discover-result" class="description" role="status" aria-live="polite"></span>
+        </div>
+        <div class="table-responsive">
+            <table class="admin-table" id="cameras-devices-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _('Device') }}</th>
+                        <th scope="col">{{ _('Recognition') }}</th>
+                        <th scope="col">{{ _('Zone') }}</th>
+                        <th scope="col">{{ _('IP address') }}</th>
+                        <th scope="col">{{ _('Zone internet setting') }}</th>
+                        <th scope="col" class="cameras-col-flag">{{ _('Camera role') }}</th>
+                        <th scope="col" class="cameras-col-flag">{{ _('My recorder') }}</th>
+                        <th scope="col" class="cameras-col-action">{{ _('Action') }}</th>
+                    </tr>
+                </thead>
+                <tbody id="cameras-devices-body">
+                    <tr>
+                        <td colspan="8">
+                            <div class="skeleton-card-content">
+                                <div class="skeleton skeleton-text"></div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card card-glass" id="cameras-grid-section" hidden>
+        <div class="card-header">
+            <h3>{{ _('What the cameras see') }}</h3>
+            <p class="description">
+                {{ _('Snapshots refresh at the configured interval while this page is visible. Preview connections use camera resources alongside your recorder. A snapshot sequence is not a full video stream.') }}
+            </p>
+        </div>
+        <p class="description" id="cameras-truncated" hidden>
+            {{ _('More cameras are marked than this page shows at once.') }}
+        </p>
+
+        <div id="cameras-live-panel" class="cameras-live-panel" hidden>
+            <div class="cameras-live-header">
+                <strong id="cameras-live-label"></strong>
+                <button type="button" id="cameras-live-close" class="btn btn-secondary btn-sm">
+                    {{ _('Stop watching') }}
+                </button>
+            </div>
+            <img id="cameras-live-image" class="cameras-live-image" alt="{{ _('Live view') }}">
+        </div>
+
+        <div id="cameras-grid" class="cameras-grid"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin-cameras.js?v={{ asset_version }}" nonce="{{ csp_nonce }}" defer></script>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% if show_theme_toggle | default(true) %}
+<button class="theme-toggle-btn portal-theme-toggle" id="themeToggle" type="button" aria-label="{{ _('Toggle theme') }}" title="{{ _('Toggle light/dark mode') }}">
+    <img class="sun-icon icon-png" src="/static/images/icons/24/sun.png" alt="" width="20" height="20">
+    <img class="moon-icon icon-png" src="/static/images/icons/24/moon.png" alt="" width="20" height="20">
+</button>
+{% endif %}

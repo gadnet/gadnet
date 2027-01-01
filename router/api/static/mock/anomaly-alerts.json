@@ -1,0 +1,99 @@
+[
+    {
+        "id": "alert-001",
+        "type": "c2_beacon",
+        "severity": "critical",
+        "confidence": 0.93,
+        "source": "AA:BB:CC:DD:EE:19",
+        "detected_at": "2025-01-15T09:50:00Z",
+        "resolved": false,
+        "metadata": {
+            "domain": "suspicious-c2.example",
+            "beacon_interval_s": 60
+        }
+    },
+    {
+        "id": "alert-002",
+        "type": "port_scan",
+        "severity": "high",
+        "confidence": 0.81,
+        "source": "AA:BB:CC:DD:EE:15",
+        "detected_at": "2025-01-15T08:30:00Z",
+        "resolved": false,
+        "metadata": {
+            "ports_scanned": 42
+        }
+    },
+    {
+        "id": "alert-003",
+        "type": "data_exfiltration",
+        "severity": "high",
+        "confidence": 0.77,
+        "source": "AA:BB:CC:DD:EE:13",
+        "detected_at": "2025-01-14T22:10:00Z",
+        "resolved": true,
+        "resolved_at": "2025-01-15T07:00:00Z",
+        "metadata": {
+            "bytes_out": 524288000
+        }
+    },
+    {
+        "id": "alert-004",
+        "type": "dns_tunneling",
+        "severity": "medium",
+        "confidence": 0.64,
+        "source": "AA:BB:CC:DD:EE:05",
+        "detected_at": "2025-01-15T06:05:00Z",
+        "resolved": false,
+        "metadata": {
+            "nxdomain_ratio": 0.6
+        }
+    },
+    {
+        "id": "alert-005",
+        "type": "unusual_traffic",
+        "severity": "low",
+        "confidence": 0.55,
+        "source": "AA:BB:CC:DD:EE:08",
+        "detected_at": "2025-01-15T03:00:00Z",
+        "resolved": true,
+        "resolved_at": "2025-01-15T05:30:00Z",
+        "metadata": {}
+    },
+    {
+        "id": "alert-006",
+        "type": "new_device",
+        "severity": "medium",
+        "confidence": 0.6,
+        "source": "AA:BB:CC:DD:EE:19",
+        "detected_at": "2025-01-15T09:48:00Z",
+        "resolved": false,
+        "metadata": {}
+    },
+    {
+        "id": "tier2_ml_network_anomaly_1737020000",
+        "type": "network_anomaly",
+        "severity": "high",
+        "confidence": 0.05,
+        "description": "ML anomaly in network_anomaly: unusual bandwidth, connections, latency (score -0.42)",
+        "source": "tier2_ml",
+        "detected_at": "2025-01-15T09:55:00Z",
+        "resolved": false,
+        "metadata": {
+            "anomaly_score": -0.42,
+            "model_version": "v3.0",
+            "features_used": 16,
+            "feature_drivers": ["bandwidth", "connections", "latency"],
+            "tier1_confirmation": false,
+            "technique_id": "T1071",
+            "tactic": "Command and Control",
+            "event": {
+                "event_type": "network_anomaly",
+                "metric_name": "bandwidth",
+                "value": 512.0,
+                "zone": "isolation",
+                "timestamp": "2025-01-15T09:55:00Z"
+            }
+        }
+    }
+]

@@ -1,0 +1,1164 @@
+#!/sbin/openrc-run
+
+description="Configure basic iptables firewall rules (pre-gadnet)"
+
+WAN_IFACE="${WAN_IFACE:-eth0}"
+NETWORK_INTERFACES_CONF="/etc/gadnet/network-interfaces.conf"
+
+BR_LAN_NAME="${BR_LAN_NAME:-br-lan}"
+
+POLICY_INPUT="${POLICY_INPUT:-DROP}"
+POLICY_FORWARD="${POLICY_FORWARD:-DROP}"
+POLICY_OUTPUT="${POLICY_OUTPUT:-ACCEPT}"
+
+SSH_PORT="${SSH_PORT:-22}"
+HTTP_PORT="${HTTP_PORT:-80}"
+HTTPS_PORT="${HTTPS_PORT:-443}"
+GADNET_API_PORT="${GADNET_API_PORT:-8443}"
+DNS_PORT="${DNS_PORT:-53}"
+DOH_SERVER_PORT="${DOH_SERVER_PORT:-443}"
+DOQ_SERVER_PORT="${DOQ_SERVER_PORT:-853}"
+
+IPTABLES_DIR="/etc/iptables"
+IPTABLES_RULES="${IPTABLES_DIR}/rules-save"
+IPTABLES_BACKUP="${IPTABLES_DIR}/rules-save.backup"
+
+ENABLE_LOGGING="${ENABLE_LOGGING:-false}"
+LOG_PREFIX="${LOG_PREFIX:-[IPTABLES-BASE] }"
+LOG_LEVEL="${LOG_LEVEL:-warning}"
+
+if [ -f /opt/gadnet/scripts/lib/load-system-conf.sh ]; then
+    . /opt/gadnet/scripts/lib/load-system-conf.sh
+    load_system_conf 2>/dev/null || :
+fi
+CERT_PROBE_PORT="${CERT_PROBE_PORT:-8444}"
+BROWSER_API_PORT="${BROWSER_API_PORT:-8445}"
+BROWSER_GATEWAY_PORT="${BROWSER_GATEWAY_PORT:-8446}"
+EST_PORT="${EST_PORT:-8447}"
+BROWSER_TURN_PORT="${BROWSER_TURN_PORT:-3478}"
+
+household_zone_bridges() {
+    for _hzb in /sys/class/net/br-*; do
+        _hzb="${_hzb##*/}"
+        case "$_hzb" in
+            'br-*'|br-lan|br-setup|br-zprobe|"$WAN_IFACE") continue ;;
+        esac
+        echo "$_hzb"
+    done
+}
+
+_ib_dns_client_ifaces() {
+    local dir="${ZONES_CONFIG_DIR:-/etc/gadnet/zones}" file iface
+    {
+        for iface in "$BR_LAN_NAME" "${ADMIN_BRIDGE:-br-admin}" \
+            "${TRUSTED_BRIDGE:-br-trusted}" "${GUEST_BRIDGE:-br-guest}" \
+            "${IOT_BRIDGE:-br-iot}" "${ISOLATION_BRIDGE:-br-isolation}"; do
+            case "$iface" in ""|*[!a-zA-Z0-9_.-]*) continue ;; esac
+            printf '%s\n' "$iface"
+        done
+        if command -v jq >/dev/null 2>&1; then
+            for file in "$dir"/*.json; do
+                [ -f "$file" ] || continue
+                jq -r '.bridge_name // empty | select(type == "string") | select(test("[^a-zA-Z0-9_.-]") | not)' "$file" 2>/dev/null
+            done
+        fi
+    } | awk '!seen[$0]++' | while IFS= read -r iface; do
+        case "$iface" in ""|*[!a-zA-Z0-9_.-]*) continue ;; esac
+        [ "${#iface}" -le 15 ] || continue
+        case " $WAN_IFACE ${WAN_RAW_IFACE:-} ${WAN_STANDBY_DEVS:-} " in
+            *" $iface "*) continue ;;
+        esac
+        printf '%s\n' "$iface"
+    done
+}
+
+zone_arp_guards() {
+    _zag_dir="${ZONES_CONFIG_DIR:-/etc/gadnet/zones}"
+    {
+        if [ -d "$_zag_dir" ] && ls "$_zag_dir"/*.json >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+            for _zag_f in "$_zag_dir"/*.json; do
+                [ -f "$_zag_f" ] || continue
+                jq -r '"\(.bridge_name // "") \(.default_gateway // "")"' "$_zag_f" 2>/dev/null
+            done
+        else
+            echo "br-admin ${ADMIN_GATEWAY:-}"
+            echo "br-trusted ${TRUSTED_GATEWAY:-}"
+            echo "br-guest ${GUEST_GATEWAY:-}"
+            echo "br-iot ${IOT_GATEWAY:-}"
+            echo "br-isolation ${ISOLATION_GATEWAY:-}"
+        fi
+        household_zone_bridges
+    } | awk 'NF && !seen[$1]++' | while read -r _zag_br _zag_ip; do
+        printf '%s' "$_zag_br" | grep -Eq '^[A-Za-z0-9_.-]{1,15}$' || continue
+        case "$_zag_br" in
+            br-lan|"$BR_LAN_NAME"|br-setup|br-zprobe|"$WAN_IFACE") continue ;;
+        esac
+        _zag_mac=""
+        if [ -e "/sys/class/net/$_zag_br" ]; then
+            _zag_live=$(ip -4 addr show "$_zag_br" 2>/dev/null | awk '/inet /{print $2; exit}' | cut -d/ -f1)
+            [ -n "$_zag_live" ] && _zag_ip="$_zag_live"
+            _zag_mac=$(ip link show "$_zag_br" 2>/dev/null | awk '/link\/ether/ {print $2}')
+        fi
+        printf '%s' "$_zag_ip" | grep -Eq '^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$' || continue
+        [ "$_zag_ip" = "${1:-}" ] && continue
+        printf '%s' "$_zag_mac" | grep -Eq '^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$' || _zag_mac="-"
+        echo "$_zag_br $_zag_ip $_zag_mac"
+    done
+}
+
+ARP_REQUEST_RATE="${ARP_REQUEST_RATE:-10/sec}"
+ARP_REQUEST_BURST="${ARP_REQUEST_BURST:-30}"
+ARP_REPLY_RATE="${ARP_REPLY_RATE:-5/sec}"
+ARP_REPLY_BURST="${ARP_REPLY_BURST:-20}"
+ARP_FORWARD_RATE="${ARP_FORWARD_RATE:-10/sec}"
+ARP_FORWARD_BURST="${ARP_FORWARD_BURST:-30}"
+BRIDGE_DROP_TAGGED_FRAMES="${BRIDGE_DROP_TAGGED_FRAMES:-true}"
+
+SSH_BRUTE_RATE="${SSH_BRUTE_RATE:-10/min}"
+SSH_BRUTE_BURST="${SSH_BRUTE_BURST:-5}"
+LOG_RATE_LIMIT="${FW_LOG_RATE:-${LOG_RATE_LIMIT:-5/min}}"
+LOG_RATE_BURST="${FW_LOG_BURST:-${LOG_RATE_BURST:-10}}"
+IB_BOGONS_V4="100.64.0.0/10,169.254.0.0/16,0.0.0.0/8,240.0.0.0/4,192.0.0.0/24,192.0.2.0/24,198.18.0.0/15,198.51.100.0/24,203.0.113.0/24"
+DDOS_ICMP_RATE="${DDOS_ICMP_RATE:-50/s}"
+DDOS_ICMP_BURST="${DDOS_ICMP_BURST:-100}"
+DDOS_DNS_RATE="${DDOS_DNS_RATE:-200/sec}"
+DDOS_DNS_BURST="${DDOS_DNS_BURST:-300}"
+DDOS_DNS_TCP_RATE="${DDOS_DNS_TCP_RATE:-200/sec}"
+DDOS_DNS_TCP_BURST="${DDOS_DNS_TCP_BURST:-300}"
+DDOS_FWD_DNS_RATE="${DDOS_FWD_DNS_RATE:-200/sec}"
+DDOS_FWD_DNS_BURST="${DDOS_FWD_DNS_BURST:-300}"
+DDOS_NDP_RATE="${DDOS_NDP_RATE:-30/s}"
+DDOS_NDP_BURST="${DDOS_NDP_BURST:-60}"
+DDOS_DHCPV6_RATE="${DDOS_DHCPV6_RATE:-30/s}"
+DDOS_DHCPV6_BURST="${DDOS_DHCPV6_BURST:-60}"
+
+DDOS_ICMP_MAX_PAYLOAD="${DDOS_ICMP_MAX_PAYLOAD:-1472}"
+_icmp_oversize_range="$((DDOS_ICMP_MAX_PAYLOAD + 1)):65535"
+
+CONNTRACK_MAX="${CONNTRACK_MAX:-131072}"
+CONNTRACK_BUCKETS="${CONNTRACK_BUCKETS:-32768}"
+CONNTRACK_TCP_TIMEOUT="${CONNTRACK_TCP_TIMEOUT:-7440}"
+CONNTRACK_TCP_TIMEWAIT_TIMEOUT="${CONNTRACK_TCP_TIMEWAIT_TIMEOUT:-60}"
+CONNTRACK_TCP_CLOSEWAIT_TIMEOUT="${CONNTRACK_TCP_CLOSEWAIT_TIMEOUT:-240}"
+CONNTRACK_UDP_TIMEOUT="${CONNTRACK_UDP_TIMEOUT:-120}"
+CONNTRACK_UDP_STREAM_TIMEOUT="${CONNTRACK_UDP_STREAM_TIMEOUT:-300}"
+CONNTRACK_ICMP_TIMEOUT="${CONNTRACK_ICMP_TIMEOUT:-60}"
+IP4_FRAG_HIGH_THRESH="${IP4_FRAG_HIGH_THRESH:-262144}"
+IP4_FRAG_LOW_THRESH="${IP4_FRAG_LOW_THRESH:-196608}"
+IP4_FRAG_TIME="${IP4_FRAG_TIME:-20}"
+IP6_FRAG_HIGH_THRESH="${IP6_FRAG_HIGH_THRESH:-262144}"
+IP6_FRAG_LOW_THRESH="${IP6_FRAG_LOW_THRESH:-196608}"
+IP6_FRAG_TIME="${IP6_FRAG_TIME:-20}"
+TCP_MAX_SYN_BACKLOG="${TCP_MAX_SYN_BACKLOG:-4096}"
+TCP_SYN_RETRIES="${TCP_SYN_RETRIES:-7}"
+TCP_SYNACK_RETRIES="${TCP_SYNACK_RETRIES:-2}"
+
+[ -f /etc/conf.d/iptables-base.local ] && . /etc/conf.d/iptables-base.local 2>/dev/null || true
+
+if [ -f /opt/gadnet/scripts/lib/iptables-common.sh ]; then
+    . /opt/gadnet/scripts/lib/iptables-common.sh
+else
+    FW_BACKUP_DIR="${FW_BACKUP_DIR:-/run/gadnet}"
+    log_timing()  { logger -t "${RC_SVCNAME:-iptables-base}" "$1: $2" 2>/dev/null; einfo "[$1] $2"; }
+    _fw_snapshot() { :; }
+    _fw_rollback() { :; }
+    iptables_base_forget_applied() { :; }
+    iptables_base_record_applied() { :; }
+fi
+if ! command -v is_setup_complete >/dev/null 2>&1; then
+    is_setup_complete() { [ -f "${SETUP_COMPLETE_MARKER:-/etc/gadnet/.setup-complete}" ]; }
+fi
+FW_BACKUP_PREFIX="${FW_BACKUP_DIR}/iptables-base.pre"
+
+_ib_priority_tags() {
+    if [ -f /opt/gadnet/scripts/network/priority-tags.py ] && command -v python3 >/dev/null 2>&1; then
+        python3 -I /opt/gadnet/scripts/network/priority-tags.py \
+            || ewarn "VID 0 ingress normalization unavailable; unnormalized tags remain blocked"
+    fi
+}
+
+apply_conntrack_sysctls() {
+    sysctl -w "net.netfilter.nf_conntrack_max=$CONNTRACK_MAX" >/dev/null 2>&1 || :
+    sysctl -w "net.netfilter.nf_conntrack_buckets=$CONNTRACK_BUCKETS" >/dev/null 2>&1 || :
+    sysctl -w "net.netfilter.nf_conntrack_acct=${CONNTRACK_ACCT:-1}" >/dev/null 2>&1 || :
+    sysctl -w "net.netfilter.nf_conntrack_tcp_timeout_established=$CONNTRACK_TCP_TIMEOUT" >/dev/null 2>&1 || :
+    sysctl -w "net.netfilter.nf_conntrack_tcp_timeout_time_wait=$CONNTRACK_TCP_TIMEWAIT_TIMEOUT" >/dev/null 2>&1 || :
+    sysctl -w "net.netfilter.nf_conntrack_tcp_timeout_close_wait=$CONNTRACK_TCP_CLOSEWAIT_TIMEOUT" >/dev/null 2>&1 || :
+    sysctl -w "net.netfilter.nf_conntrack_udp_timeout=$CONNTRACK_UDP_TIMEOUT" >/dev/null 2>&1 || :
+    sysctl -w "net.netfilter.nf_conntrack_udp_timeout_stream=$CONNTRACK_UDP_STREAM_TIMEOUT" >/dev/null 2>&1 || :
+    sysctl -w "net.netfilter.nf_conntrack_icmp_timeout=$CONNTRACK_ICMP_TIMEOUT" >/dev/null 2>&1 || :
+    sysctl -w "net.ipv4.ipfrag_high_thresh=$IP4_FRAG_HIGH_THRESH" >/dev/null 2>&1 || :
+    sysctl -w "net.ipv4.ipfrag_low_thresh=$IP4_FRAG_LOW_THRESH" >/dev/null 2>&1 || :
+    sysctl -w "net.ipv4.ipfrag_time=$IP4_FRAG_TIME" >/dev/null 2>&1 || :
+    sysctl -w "net.ipv6.ip6frag_high_thresh=$IP6_FRAG_HIGH_THRESH" >/dev/null 2>&1 || :
+    sysctl -w "net.ipv6.ip6frag_low_thresh=$IP6_FRAG_LOW_THRESH" >/dev/null 2>&1 || :
+    sysctl -w "net.ipv6.ip6frag_time=$IP6_FRAG_TIME" >/dev/null 2>&1 || :
+    sysctl -w "net.ipv4.tcp_max_syn_backlog=$TCP_MAX_SYN_BACKLOG" >/dev/null 2>&1 || :
+    sysctl -w "net.ipv4.tcp_syn_retries=$TCP_SYN_RETRIES" >/dev/null 2>&1 || :
+    sysctl -w "net.ipv4.tcp_synack_retries=$TCP_SYNACK_RETRIES" >/dev/null 2>&1 || :
+    einfo "  [OK] Conntrack/fragment/TCP sysctls applied (max=$CONNTRACK_MAX buckets=$CONNTRACK_BUCKETS)"
+}
+
+depend() {
+    need overlay-loaded
+    after bridge-interfaces
+    use redis
+    before gadnet dnsmasq iptables-zones
+
+    keyword -shutdown
+}
+
+start_pre() {
+    if [ -f /run/gadnet-overlay-degraded ]; then
+        eerror "overlay degraded ($(cat /run/gadnet-overlay-degraded 2>/dev/null)) - refusing to start"
+        eerror "evidence: SD .gadnet-logs/ and /var/lib/gadnet/boot-stages.log"
+        return 1
+    fi
+    return 0
+}
+
+_ib_bounded() {
+    _ibb_t="$1"; shift
+    if command -v timeout >/dev/null 2>&1; then
+        timeout --kill-after=5 "$_ibb_t" "$@"
+    else
+        "$@"
+    fi
+}
+
+_ib_emit_event() {
+    [ -p /run/gadnet/events.fifo ] || return 0
+    _ib_bounded 1 sh -c 'echo "$1" > /run/gadnet/events.fifo' _ "$1" 2>/dev/null || true
+}
+
+if [ -f /opt/gadnet/scripts/lib/nft-common.sh ]; then
+    . /opt/gadnet/scripts/lib/nft-common.sh
+fi
+
+_ib_decide_engine() {
+    if ! command -v firewall_backend_decide >/dev/null 2>&1; then
+        eerror "nft-common.sh not found - cannot start nftables firewall" >&2
+        return 1
+    fi
+    firewall_backend_decide
+}
+
+_ib_record_engine() {
+    if command -v firewall_backend_record >/dev/null 2>&1; then
+        firewall_backend_record "$1" && return 0
+    else
+        _ibr_t=$(mktemp /run/.gadnet-firewall-backend.XXXXXX 2>/dev/null) \
+            && printf '%s\n' "$1" > "$_ibr_t" && chmod 0644 "$_ibr_t" \
+            && [ ! -L /run/gadnet-firewall-backend ] \
+            && mv -f "$_ibr_t" /run/gadnet-firewall-backend && return 0
+        [ -z "${_ibr_t:-}" ] || rm -f "$_ibr_t"
+    fi
+    ewarn "could not record the firewall engine ($1)" >&2
+    return 1
+}
+
+_IB_NFT_MODULES="nf_tables nf_conntrack nf_nat nf_log_syslog nft_ct nft_limit nft_log nft_reject nft_reject_inet nft_nat nft_masq nft_redir nft_chain_nat nft_connlimit nft_fib nft_fib_inet nft_meta_bridge"
+_ib_nft_modprobe() {
+    _ibm_missing=""
+    for _ibm in $_IB_NFT_MODULES; do
+        modprobe "$_ibm" 2>/dev/null || _ibm_missing="$_ibm_missing $_ibm"
+    done
+    for _ibm in nf_tables_bridge nft_reject_bridge nft_set_hash nft_set_rbtree; do
+        modprobe "$_ibm" 2>/dev/null || :
+    done
+    [ -z "$_ibm_missing" ] || einfo "  modules not loadable (built in, or autoloaded later):$_ibm_missing"
+    unset _ibm _ibm_missing
+}
+
+_ibn_rate() {
+    nft_rate "$1" 2>/dev/null && return 0
+    ewarn "  rate '$1' is not valid - using $2" >&2
+    nft_rate "$2"
+}
+_ibn_uint() {
+    nft_uint "$1" 2>/dev/null && return 0
+    ewarn "  value '$1' is not a number - using $2" >&2
+    printf '%s' "$2"
+}
+_ibn_port() {
+    nft_portspec "$1" 2>/dev/null && return 0
+    ewarn "  port '$1' is not valid - using $2" >&2
+    nft_portspec "$2"
+}
+
+_ibn_rule() {
+    _ibr_chain="$1"
+    shift
+    printf 'add rule inet gadnet %s %s\n' "$_ibr_chain" "$*" >> "$_IBN_OUT"
+}
+_ibn4() { _ibn_rule "$1" "meta nfproto ipv4 $3 counter $4 comment \"gadnet:fw:base:$2\""; }
+_ibn6() { _ibn_rule "$1" "meta nfproto ipv6 $3 counter $4 comment \"gadnet:fw:base:$2\""; }
+_ibn_br() { printf 'add rule bridge gadnet_br GADNET_BR_BASE %s counter %s comment "gadnet:fw:base:%s"\n' "$2" "$3" "$1" >> "$_IBN_OUT"; }
+_ibn_arp() { printf 'add rule arp gadnet_arp GADNET_ARP_BASE %s counter %s comment "gadnet:fw:base:%s"\n' "$2" "$3" "$1" >> "$_IBN_OUT"; }
+
+_ib_dns_guard_nft() {
+    local chain=GADNET_DNS_GUARD dev port proto family key rate burst
+    echo "flush chain inet gadnet $chain" >> "$_IBN_OUT"
+    _ibn_rule "$chain" 'iifname "lo" return'
+    _ibn_rule "$chain" 'ct direction reply return'
+    local plain front
+    plain=$(_ibn_port "${DNS_PORT:-53}" 53)
+    front=$(_ibn_port "${UNBOUND_FRONT_PORT:-5335}" 5335)
+    for dev in "$WAN_IFACE" "${WAN_RAW_IFACE:-}" ${WAN_STANDBY_DEVS:-}; do
+        [ -n "$dev" ] || continue
+        nft_ifname_ok "$dev" || return 1
+        for proto in udp tcp; do
+            _ibn_rule "$chain" "iifname \"$dev\" $proto dport { $plain, $front } counter drop"
+        done
+    done
+    for port in "$plain" "$front"; do
+        for proto in udp tcp; do
+            if [ "$port" = "$front" ]; then
+                rate=$(_ibn_rate "${DNS_FRONT_INPUT_RATE:-200/sec}" 200/sec)
+                burst=$(_ibn_uint "${DNS_FRONT_INPUT_BURST:-300}" 300)
+            elif [ "$proto" = tcp ]; then
+                rate=$(_ibn_rate "$DDOS_DNS_TCP_RATE" 200/sec)
+                burst=$(_ibn_uint "$DDOS_DNS_TCP_BURST" 300)
+            else
+                rate=$(_ibn_rate "$DDOS_DNS_RATE" 200/sec)
+                burst=$(_ibn_uint "$DDOS_DNS_BURST" 300)
+            fi
+            for family in 4 6; do
+                key=ip
+                [ "$family" = 4 ] || key=ip6
+                _ibn_rule "$chain" "$proto dport $port meter dns_guard_${family}_${proto}_${port} size 65535 { $key saddr timeout 30s limit rate over $rate burst $burst packets } counter drop"
+            done
+        done
+    done
+}
+
+_ib_nft_render() {
+    _IBN_OUT="$1"
+    : > "$_IBN_OUT" || return 1
+    local stage="$2"
+    local I=GADNET_BASE_INPUT F=GADNET_BASE_FORWARD FP=GADNET_BASE_FORWARD
+    if grep -q '^add chain inet gadnet GADNET_BASE_FORWARD_PRE$' "$NFT_SKELETON" 2>/dev/null; then
+        FP=GADNET_BASE_FORWARD_PRE
+    fi
+    local MC="$FP"
+    if grep -q '^add chain inet gadnet GADNET_MSS_CLAMP$' "$NFT_SKELETON" 2>/dev/null; then
+        MC=GADNET_MSS_CLAMP
+    fi
+    local W="\"$WAN_IFACE\"" L="\"$BR_LAN_NAME\""
+    local ssh_rate ssh_burst log_rate log_burst icmp_rate icmp_burst
+    local dns_rate dns_burst dnst_rate dnst_burst fdns_rate fdns_burst
+    local ndp_rate ndp_burst d6_rate d6_burst
+    ssh_rate=$(_ibn_rate "$SSH_BRUTE_RATE" 10/min)
+    ssh_burst=$(_ibn_uint "$SSH_BRUTE_BURST" 5)
+    log_rate=$(_ibn_rate "$LOG_RATE_LIMIT" 5/min)
+    log_burst=$(_ibn_uint "$LOG_RATE_BURST" 10)
+    icmp_rate=$(_ibn_rate "$DDOS_ICMP_RATE" 50/s)
+    icmp_burst=$(_ibn_uint "$DDOS_ICMP_BURST" 100)
+    dns_rate=$(_ibn_rate "$DDOS_DNS_RATE" 200/sec)
+    dns_burst=$(_ibn_uint "$DDOS_DNS_BURST" 300)
+    dnst_rate=$(_ibn_rate "$DDOS_DNS_TCP_RATE" 200/sec)
+    dnst_burst=$(_ibn_uint "$DDOS_DNS_TCP_BURST" 300)
+    fdns_rate=$(_ibn_rate "$DDOS_FWD_DNS_RATE" 200/sec)
+    fdns_burst=$(_ibn_uint "$DDOS_FWD_DNS_BURST" 300)
+    ndp_rate=$(_ibn_rate "$DDOS_NDP_RATE" 30/s)
+    ndp_burst=$(_ibn_uint "$DDOS_NDP_BURST" 60)
+    d6_rate=$(_ibn_rate "$DDOS_DHCPV6_RATE" 30/s)
+    d6_burst=$(_ibn_uint "$DDOS_DHCPV6_BURST" 60)
+    local icmp_max doh doq probe api gw turn ipp dhcp dhcp6
+    icmp_max=$(_ibn_uint "$DDOS_ICMP_MAX_PAYLOAD" 1472)
+    doh=$(_ibn_port "$DOH_SERVER_PORT" 443)
+    doq=$(_ibn_port "$DOQ_SERVER_PORT" 853)
+    probe=$(nft_portspec "$CERT_PROBE_PORT" 2>/dev/null) || {
+        ewarn "  CERT_PROBE_PORT '$CERT_PROBE_PORT' is not valid - probe port not opened" >&2
+        probe=""
+    }
+    api=$(_ibn_port "$BROWSER_API_PORT" 8445)
+    gw=$(_ibn_port "$BROWSER_GATEWAY_PORT" 8446)
+    turn=$(_ibn_port "$BROWSER_TURN_PORT" 3478)
+    ipp=$(_ibn_port "${IPP_LISTEN_PORT:-8631}" 8631)
+    dhcp=$(_ibn_port "${DHCP_EXEMPT_UDP_PORTS:-67:68}" 67:68)
+    dhcp6=$(_ibn_port "${DHCPV6_EXEMPT_UDP_PORTS:-546:547}" 546:547)
+
+    local admin_src="" portal_src=""
+    if [ "$stage" = post_admin ]; then
+        if nft_is_ipv4 "${FLAT_ADMIN_IP_START:-}" && nft_is_ipv4 "${FLAT_ADMIN_IP_END:-}"; then
+            admin_src="ip saddr ${FLAT_ADMIN_IP_START}-${FLAT_ADMIN_IP_END}"
+        fi
+        if nft_is_ipv4 "${FLAT_ISOLATION_IP_START:-}" && nft_is_ipv4 "${FLAT_ISOLATION_IP_END:-}"; then
+            portal_src="ip saddr ${FLAT_ISOLATION_IP_START}-${FLAT_ISOLATION_IP_END}"
+        fi
+    fi
+
+    local c
+    for c in GADNET_BASE_INPUT GADNET_BASE_FORWARD GADNET_BASE_OUTPUT LOG_DROP LOG_FORWARD_DROP; do
+        echo "flush chain inet gadnet $c" >> "$_IBN_OUT"
+    done
+    [ "$FP" = "$F" ] || echo "flush chain inet gadnet $FP" >> "$_IBN_OUT"
+    [ "$MC" = "$FP" ] || echo "flush chain inet gadnet $MC" >> "$_IBN_OUT"
+    echo "flush chain bridge gadnet_br GADNET_BR_BASE" >> "$_IBN_OUT"
+    echo "flush chain arp gadnet_arp GADNET_ARP_BASE" >> "$_IBN_OUT"
+    _ib_dns_guard_nft || return 1
+    local dns_ifaces dns_set="" dns_dev
+    dns_ifaces=$(_ib_dns_client_ifaces | tr '\n' ' ')
+    for dns_dev in $dns_ifaces; do
+        dns_set="${dns_set:+$dns_set, }\"$dns_dev\""
+    done
+
+    if [ -n "${WAN_RAW_IFACE:-}" ] && [ "$WAN_RAW_IFACE" != "$WAN_IFACE" ]; then
+        _ibn4 $I wanraw_in4 "iifname \"$WAN_RAW_IFACE\"" drop
+        _ibn6 $I wanraw_in6 "iifname \"$WAN_RAW_IFACE\"" drop
+        _ibn4 $FP wanraw_fwd4 "iifname \"$WAN_RAW_IFACE\"" drop
+        _ibn6 $FP wanraw_fwd6 "iifname \"$WAN_RAW_IFACE\"" drop
+    fi
+    local sd
+    for sd in ${WAN_STANDBY_DEVS:-}; do
+        _ibn4 $I wanstby_est4 "iifname \"$sd\" ct state established,related" accept
+        _ibn6 $I wanstby_est6 "iifname \"$sd\" ct state established,related" accept
+        _ibn4 $I wanstby_in4 "iifname \"$sd\"" drop
+        _ibn6 $I wanstby_in6 "iifname \"$sd\"" drop
+        _ibn4 $FP wanstby_fwd4 "iifname \"$sd\"" drop
+        _ibn6 $FP wanstby_fwd6 "iifname \"$sd\"" drop
+    done
+    local p cap_ports="80 8443"
+    [ "$stage" = post_admin ] || cap_ports="$cap_ports $probe"
+    for p in $cap_ports; do
+        _ibn4 $I "captive_$p" "iifname $L tcp dport $p $portal_src" accept
+    done
+    _ibn4 $I v4in_001 'iifname "lo"' accept
+    _ibn4 $I v4in_002 'ip saddr 127.0.0.0/8 iifname != "lo"' drop
+    _ibn4 $I v4in_003 'ip frag-off & 0x1fff != 0' drop
+    if [ "$icmp_max" -lt 65535 ]; then
+        _ibn4 $I v4in_004 "icmp type echo-request meta length $((icmp_max + 1))-65535" drop
+    fi
+    _ibn4 $I v4in_005 'tcp flags & (fin|syn|rst|psh|ack|urg) == fin|syn|rst|psh|ack|urg' drop
+    _ibn4 $I v4in_006 'tcp flags & (fin|syn|rst|psh|ack|urg) == 0x0' drop
+    _ibn4 $I v4in_007 'tcp flags & (fin|syn) == fin|syn' drop
+    local zb
+    if [ -n "$admin_src" ] && [ -n "$portal_src" ]; then
+        _ibn4 $I v4in_008 "iifname $L tcp dport 8443 $admin_src" accept
+        _ibn4 $I v4in_008p "iifname $L tcp dport { 80, 8443 } $portal_src" accept
+        for zb in "$BR_LAN_NAME" $(household_zone_bridges); do
+            nft_ifname_ok "$zb" || continue
+            _ibn4 $I v4in_008b "iifname \"$zb\" tcp dport $api" accept
+        done
+        for zb in "$BR_LAN_NAME" $(household_zone_bridges); do
+            nft_ifname_ok "$zb" || continue
+            _ibn4 $I v4in_008c "iifname \"$zb\" tcp dport $gw" accept
+            _ibn4 $I v4in_008e "iifname \"$zb\" udp dport $turn" accept
+        done
+        for zb in "$BR_LAN_NAME" $(household_zone_bridges); do
+            nft_ifname_ok "$zb" || continue
+            _ibn4 $I v4in_008d "iifname \"$zb\" tcp dport 80" accept
+        done
+    else
+        _ibn4 $I v4in_008 "iifname $L tcp dport $(nft_portset "80,8443,$probe")" accept
+    fi
+    _ibn4 $I v4in_009 "iifname $L udp dport 67" accept
+    case " $dns_ifaces " in
+        *" $BR_LAN_NAME "*)
+            _ibn4 $I v4in_010 "iifname $L udp dport 53" accept
+            _ibn4 $I v4in_010 "iifname $L tcp dport 53" accept
+            ;;
+    esac
+    _ibn4 $I v4in_011 "iifname $L icmp type echo-request" accept
+    _ibn4 $I v4in_012 "iifname $L icmp type echo-reply" accept
+    _ibn4 $I v4in_013 "iifname $L icmp type destination-unreachable" accept
+    _ibn4 $I v4in_014 "iifname $L icmp type time-exceeded" accept
+    if [ "$stage" != post_admin ]; then
+        _ibn4 $I v4in_015 "iifname $L tcp dport $doh" "reject with tcp reset"
+        _ibn4 $I v4in_016 "iifname $L tcp dport 853" "reject with tcp reset"
+        _ibn4 $I v4in_017 "udp dport $doq" "reject with icmp port-unreachable"
+    fi
+    _ibn4 $I v4in_018 'ct state invalid' drop
+    _ibn4 $I v4in_019 'ct state established,related' accept
+    local wan_ip wan_is_private=0
+    wan_ip=$(ip -4 addr show "$WAN_IFACE" 2>/dev/null | awk '/inet /{print $2; exit}' | cut -d/ -f1)
+    case "$wan_ip" in
+        10.*|192.168.*) wan_is_private=1 ;;
+        172.1[6-9].*|172.2[0-9].*|172.3[01].*) wan_is_private=1 ;;
+    esac
+    local bogons_set rfc1918_set="{ 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 }"
+    bogons_set="{ $(printf '%s' "$IB_BOGONS_V4" | sed 's/,/, /g') }"
+    if [ "$wan_is_private" = "0" ]; then
+        _ibn4 $I v4in_063 "iifname $W ip saddr $rfc1918_set limit rate $log_rate burst $log_burst packets" 'log prefix "IPT-BOGON-DROP: " level debug'
+        _ibn4 $I v4in_020 "iifname $W ip saddr 10.0.0.0/8" drop
+        _ibn4 $I v4in_021 "iifname $W ip saddr 172.16.0.0/12" drop
+        _ibn4 $I v4in_022 "iifname $W ip saddr 192.168.0.0/16" drop
+    fi
+    _ibn4 $I v4in_064 "iifname $W ip saddr $bogons_set limit rate $log_rate burst $log_burst packets" 'log prefix "IPT-BOGON-DROP: " level debug'
+    _ibn4 $I v4in_023 "iifname $W ip saddr 100.64.0.0/10" drop
+    _ibn4 $I v4in_024 "iifname $W ip saddr 169.254.0.0/16" drop
+    _ibn4 $I v4in_025 "iifname $W ip saddr 0.0.0.0/8" drop
+    _ibn4 $I v4in_026 "iifname $W ip saddr 240.0.0.0/4" drop
+    _ibn4 $I v4in_027 "iifname $W ip saddr 192.0.0.0/24" drop
+    _ibn4 $I v4in_028 "iifname $W ip saddr 192.0.2.0/24" drop
+    _ibn4 $I v4in_029 "iifname $W ip saddr 198.18.0.0/15" drop
+    _ibn4 $I v4in_030 "iifname $W ip saddr 198.51.100.0/24" drop
+    _ibn4 $I v4in_031 "iifname $W ip saddr 203.0.113.0/24" drop
+    _ibn4 $I v4in_032 "iifname != $W tcp dport 22 $admin_src meter ssh_brute size 65535 { ip saddr timeout 60s limit rate $ssh_rate burst $ssh_burst packets }" accept
+    _ibn4 $I v4in_033 'tcp dport 22' drop
+    _ibn4 $I v4in_034 "udp dport $dhcp" accept
+    _ibn4 $I v4in_035 'udp dport 161-162' drop
+    _ibn4 $I v4in_036 'tcp dport 161-162' drop
+    _ibn4 $I v4in_037 'icmp type 13' drop
+    _ibn4 $I v4in_038 'icmp type 14' drop
+    _ibn4 $I v4in_039 'icmp type 17' drop
+    _ibn4 $I v4in_040 'icmp type 18' drop
+    _ibn4 $I v4in_041 'icmp type echo-reply' accept
+    _ibn4 $I v4in_042 'icmp type destination-unreachable' accept
+    _ibn4 $I v4in_043 'icmp type time-exceeded' accept
+    _ibn4 $I v4in_044 "icmp type echo-request limit rate $icmp_rate burst $icmp_burst packets" accept
+    _ibn4 $I v4in_045 'icmp type echo-request' drop
+    _ibn4 $I v4in_046 'tcp dport 853' "reject with tcp reset"
+    _ibn4 $I v4in_049 "udp dport $doq" "reject with icmp port-unreachable"
+    _ibn4 $I v4in_050 "iifname $W udp dport 5353" "reject with icmp port-unreachable"
+    _ibn4 $I v4in_052 'udp dport 5353' "reject with icmp port-unreachable"
+    _ibn4 $I v4in_053 "iifname $W tcp dport $(nft_portset "631,9100,$ipp")" "reject with icmp port-unreachable"
+    if [ -n "$dns_set" ]; then
+        _ibn4 $I v4in_054 "iifname { $dns_set } udp dport 53 meter dns_query size 65535 { ip saddr timeout 30s limit rate $dns_rate burst $dns_burst packets }" accept
+    fi
+    _ibn4 $I v4in_055 'udp dport 53' drop
+    if [ -n "$dns_set" ]; then
+        _ibn4 $I v4in_056 "iifname { $dns_set } tcp dport 53 meter dns_tcp size 65535 { ip saddr timeout 30s limit rate $dnst_rate burst $dnst_burst packets }" accept
+    fi
+    _ibn4 $I v4in_057 'tcp dport 53' drop
+    _ibn4 $I v4in_058 "iifname $L tcp dport 80 $portal_src" accept
+    _ibn4 $I v4in_060 "iifname $L tcp dport 8443 $admin_src" accept
+    if [ -n "$portal_src" ]; then
+        _ibn4 $I v4in_060p "iifname $L tcp dport 8443 $portal_src" accept
+    fi
+    if [ "${SETUP_AP_MODE:-bridged}" = "isolated" ] && nft_is_ipv4_cidr "${SETUP_AP_SUBNET:-}"; then
+        for p in 80 8080 8443 $probe; do
+            _ibn4 $I v4in_061 "ip saddr $SETUP_AP_SUBNET tcp dport $p" accept
+        done
+    fi
+    _ibn4 $I v4in_062 '' 'jump LOG_DROP'
+
+    _ibn4 $FP v4fwd_020 "oifname $W ip daddr 169.254.0.0/16" drop
+    local br_ip
+    br_ip=$(ip -4 addr show "$BR_LAN_NAME" 2>/dev/null | awk '/inet /{print $2; exit}' | cut -d/ -f1)
+    if [ -n "$br_ip" ]; then
+        if [ "$stage" != post_admin ]; then
+            _ibn_rule $FP "meta nfproto ipv4 iifname $L ip daddr != $br_ip udp dport 853 counter reject with icmpx type port-unreachable comment \"gadnet:setup_mode:fwd_reject\""
+            _ibn_rule $FP "meta nfproto ipv4 iifname $L ip daddr != $br_ip udp dport 443 ip saddr != @G_SETUP_PIN counter reject with icmpx type port-unreachable comment \"gadnet:setup_mode:fwd_reject\""
+            _ibn_rule $FP "meta nfproto ipv4 iifname $L ip daddr != $br_ip tcp dport 853 counter reject with tcp reset comment \"gadnet:setup_mode:fwd_reject\""
+            _ibn_rule $FP "meta nfproto ipv4 iifname $L ip daddr != $br_ip tcp dport 443 ip saddr != @G_SETUP_PIN counter reject with tcp reset comment \"gadnet:setup_mode:fwd_reject\""
+            _ibn_rule $FP "meta nfproto ipv4 iifname $L counter accept comment \"gadnet:first_boot:lan_permissive\""
+        else
+            _ibn_rule $FP "meta nfproto ipv4 iifname $L counter accept comment \"gadnet:post_admin:boot_window_permit\""
+        fi
+    fi
+    if [ -n "$br_ip" ] && [ "$stage" != post_admin ]; then
+        _ibn_rule $FP "ip daddr $br_ip counter accept comment \"gadnet:first_boot:gw_accept\""
+        _ibn_rule $FP "ip saddr $br_ip counter accept comment \"gadnet:first_boot:gw_accept\""
+    fi
+    _ibn4 $FP v4fwd_019 'ct state invalid limit rate 5/minute burst 10 packets' 'log prefix "IPT-FORWARD-INVALID: " level debug'
+    _ibn4 $FP v4fwd_001 'ct state invalid' drop
+    _ibn4 $FP v4fwd_002 'ct state established,related' accept
+    if [ "$wan_is_private" = "0" ]; then
+        _ibn4 $FP v4fwd_021 "iifname $W ip saddr $rfc1918_set limit rate $log_rate burst $log_burst packets" 'log prefix "IPT-BOGON-DROP: " level debug'
+        _ibn4 $FP v4fwd_003 "iifname $W ip saddr 10.0.0.0/8" drop
+        _ibn4 $FP v4fwd_004 "iifname $W ip saddr 172.16.0.0/12" drop
+        _ibn4 $FP v4fwd_005 "iifname $W ip saddr 192.168.0.0/16" drop
+    fi
+    _ibn4 $FP v4fwd_022 "iifname $W ip saddr $bogons_set limit rate $log_rate burst $log_burst packets" 'log prefix "IPT-BOGON-DROP: " level debug'
+    _ibn4 $FP v4fwd_006 "iifname $W ip saddr 100.64.0.0/10" drop
+    _ibn4 $FP v4fwd_007 "iifname $W ip saddr 169.254.0.0/16" drop
+    _ibn4 $FP v4fwd_008 "iifname $W ip saddr 0.0.0.0/8" drop
+    _ibn4 $FP v4fwd_009 "iifname $W ip saddr 240.0.0.0/4" drop
+    _ibn4 $FP v4fwd_010 "iifname $W ip saddr 192.0.0.0/24" drop
+    _ibn4 $FP v4fwd_011 "iifname $W ip saddr 192.0.2.0/24" drop
+    _ibn4 $FP v4fwd_012 "iifname $W ip saddr 198.18.0.0/15" drop
+    _ibn4 $FP v4fwd_013 "iifname $W ip saddr 198.51.100.0/24" drop
+    _ibn4 $FP v4fwd_014 "iifname $W ip saddr 203.0.113.0/24" drop
+    _ibn4 $MC v4fwd_015 'tcp flags & (syn|rst) == syn' 'tcp option maxseg size set rt mtu'
+    _ibn4 $FP v4fwd_016 "oifname $W tcp dport { 631, 9100 }" "reject with icmp port-unreachable"
+    _ibn4 $FP v4fwd_017 "udp dport 53 meter fwd_dns size 65535 { ip saddr timeout 30s limit rate over $fdns_rate burst $fdns_burst packets }" drop
+
+    _ibn6 $I v6in_001 'iifname "lo"' accept
+    local nd_kind
+    for nd_kind in 134 135 136; do
+        _ibn6 $I "v6wan_nd_$nd_kind" "iifname $W ip6 saddr fe80::/10 ip6 hoplimit 255 icmpv6 type $nd_kind meter wan_nd_$nd_kind size 65535 { ip6 saddr timeout 30s limit rate $ndp_rate burst $ndp_burst packets }" accept
+    done
+    for nd_kind in 135 136; do
+        _ibn6 $I "v6wan_ula_nd_$nd_kind" "iifname $W ip6 saddr fc00::/7 ip6 hoplimit 255 icmpv6 type $nd_kind meter wan_ula_nd_$nd_kind size 65535 { ip6 saddr timeout 30s limit rate $ndp_rate burst $ndp_burst packets }" accept
+    done
+    _ibn6 $I v6wan_dad "iifname $W ip6 saddr ::/128 ip6 hoplimit 255 icmpv6 type 135 limit rate $ndp_rate burst $ndp_burst packets" accept
+    _ibn6 $I v6wan_dhcp "iifname $W udp sport 547 udp dport 546 limit rate $d6_rate burst $d6_burst packets" accept
+    _ibn6 $I v6wan_error "iifname $W ip6 saddr fe80::/10 icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem }" accept
+    _ibn6 $I v6wan_mld "iifname $W ip6 saddr fe80::/10 ip6 hoplimit 1 icmpv6 type mld-listener-query" accept
+    _ibn6 $I v6in_002 "iifname $W ip6 saddr ::1/128" drop
+    _ibn6 $I v6in_003 "iifname $W ip6 saddr ::/128" drop
+    _ibn6 $I v6in_004 "iifname $W ip6 saddr fc00::/7" drop
+    _ibn6 $I v6in_005 "iifname $W ip6 saddr fe80::/10" drop
+    _ibn6 $I v6in_006 "iifname $W ip6 saddr 2001:db8::/32" drop
+    _ibn6 $I v6in_007 "iifname $W ip6 saddr 2001::/32" drop
+    _ibn6 $I v6in_008 "iifname $W ip6 saddr 2002::/16" drop
+    _ibn6 $I v6in_009 "iifname $W ip6 saddr 3ffe::/16" drop
+    _ibn6 $I v6in_010 "iifname $W ip6 saddr ::ffff:0:0/96" drop
+    _ibn6 $I v6in_011 'frag more-fragments 1' drop
+    _ibn6 $I v6in_012 'frag more-fragments 0' drop
+    if [ "$icmp_max" -lt 65535 ]; then
+        _ibn6 $I v6in_013 "icmpv6 type echo-request meta length $((icmp_max + 1))-65535" drop
+    fi
+    _ibn6 $I v6in_014 'ct state invalid' drop
+    _ibn6 $I v6in_015 'tcp flags & (fin|syn|rst|psh|ack|urg) == fin|syn|rst|psh|ack|urg' drop
+    _ibn6 $I v6in_016 'tcp flags & (fin|syn|rst|psh|ack|urg) == 0x0' drop
+    _ibn6 $I v6in_017 'tcp flags & (fin|syn) == fin|syn' drop
+    _ibn6 $I v6in_018 'ct state established,related' accept
+    _ibn6 $I v6in_019 'icmpv6 type destination-unreachable' accept
+    _ibn6 $I v6in_020 'icmpv6 type packet-too-big' accept
+    _ibn6 $I v6in_021 'icmpv6 type time-exceeded' accept
+    _ibn6 $I v6in_022 'icmpv6 type parameter-problem' accept
+    _ibn6 $I v6in_023 "icmpv6 type nd-router-solicit meter ndp6_rs size 65535 { ip6 saddr timeout 30s limit rate $ndp_rate burst $ndp_burst packets }" accept
+    _ibn6 $I v6in_024 "icmpv6 type nd-router-advert meter ndp6_ra size 65535 { ip6 saddr timeout 30s limit rate $ndp_rate burst $ndp_burst packets }" accept
+    _ibn6 $I v6in_025 "icmpv6 type nd-neighbor-solicit meter ndp6_ns size 65535 { ip6 saddr timeout 30s limit rate $ndp_rate burst $ndp_burst packets }" accept
+    _ibn6 $I v6in_026 "icmpv6 type nd-neighbor-advert meter ndp6_na size 65535 { ip6 saddr timeout 30s limit rate $ndp_rate burst $ndp_burst packets }" accept
+    _ibn6 $I v6in_mld "icmpv6 type { mld-listener-query, mld-listener-report, mld-listener-done, mld2-listener-report } ip6 saddr fe80::/10 ip6 hoplimit 1" accept
+    _ibn6 $I v6in_027 "icmpv6 type echo-request limit rate $icmp_rate burst $icmp_burst packets" accept
+    _ibn6 $I v6in_028 'icmpv6 type echo-reply' accept
+    _ibn6 $I v6in_029 "udp dport $dhcp6 limit rate $d6_rate burst $d6_burst packets" accept
+    _ibn6 $I v6in_030 "iifname $L tcp dport 22" drop
+    _ibn6 $I v6in_031 'tcp dport 22' drop
+    if [ -n "$dns_set" ]; then
+        _ibn6 $I v6in_032 "iifname { $dns_set } udp dport 53 meter dns_query6 size 65535 { ip6 saddr timeout 30s limit rate $dns_rate burst $dns_burst packets }" accept
+    fi
+    _ibn6 $I v6in_033 'udp dport 53' drop
+    if [ -n "$dns_set" ]; then
+        _ibn6 $I v6in_034 "iifname { $dns_set } tcp dport 53 meter dns_tcp6 size 65535 { ip6 saddr timeout 30s limit rate $dnst_rate burst $dnst_burst packets }" accept
+    fi
+    _ibn6 $I v6in_035 'tcp dport 53' drop
+    _ibn6 $I v6in_038 "udp dport $doq" "reject with icmpv6 port-unreachable"
+    _ibn6 $I v6in_039 "iifname $W udp dport 5353" "reject with icmpv6 port-unreachable"
+    _ibn6 $I v6in_041 'udp dport 5353' "reject with icmpv6 port-unreachable"
+    _ibn6 $I v6in_042 "iifname $W tcp dport $(nft_portset "631,9100,$ipp")" "reject with icmpv6 port-unreachable"
+    for zb in br-lan br-admin br-trusted; do
+        [ -e "/sys/class/net/$zb" ] || continue
+        if [ "$zb" = "br-trusted" ] && [ "$stage" = post_admin ]; then
+            continue
+        fi
+        _ibn6 $I v6in_043 "iifname \"$zb\" tcp dport 80" accept
+        if [ "$stage" != post_admin ]; then
+            _ibn6 $I v6in_044 "iifname \"$zb\" tcp dport $doh" accept
+        fi
+        _ibn6 $I v6in_045 "iifname \"$zb\" tcp dport 8080" accept
+        if [ "$zb" = "$BR_LAN_NAME" ] && [ "$stage" = post_admin ]; then
+            continue
+        fi
+        _ibn6 $I v6in_046 "iifname \"$zb\" tcp dport 8443" accept
+    done
+    for zb in br-guest br-isolation; do
+        [ -e "/sys/class/net/$zb" ] || continue
+        _ibn6 $I v6in_047 "iifname \"$zb\" tcp dport 80" accept
+        _ibn6 $I v6in_048 "iifname \"$zb\" tcp dport 8080" accept
+    done
+    if [ "$stage" = post_admin ]; then
+        for zb in br-lan $(household_zone_bridges); do
+            [ -e "/sys/class/net/$zb" ] || continue
+            nft_ifname_ok "$zb" || continue
+            _ibn6 $I v6in_049 "iifname \"$zb\" tcp dport $api" accept
+            _ibn6 $I v6in_050 "iifname \"$zb\" tcp dport $gw" accept
+            _ibn6 $I v6in_052 "iifname \"$zb\" udp dport $turn" accept
+            _ibn6 $I v6in_051 "iifname \"$zb\" tcp dport 80" accept
+        done
+    fi
+    _ibn6 $I v6in_049 '' 'jump LOG_DROP'
+
+    _ibn6 $FP v6fwd_001 "iifname $W ip6 saddr ::/128" drop
+    _ibn6 $FP v6fwd_002 "iifname $W ip6 saddr fc00::/7" drop
+    _ibn6 $FP v6fwd_003 "iifname $W ip6 saddr fe80::/10" drop
+    _ibn6 $FP v6fwd_004 "iifname $W ip6 saddr 2001:db8::/32" drop
+    _ibn6 $FP v6fwd_005 "iifname $W ip6 saddr 2001::/32" drop
+    _ibn6 $FP v6fwd_006 "iifname $W ip6 saddr 2002::/16" drop
+    _ibn6 $FP v6fwd_007 "iifname $W ip6 saddr 3ffe::/16" drop
+    _ibn6 $FP v6fwd_008 "iifname $W ip6 saddr ::ffff:0:0/96" drop
+    _ibn6 $FP v6fwd_009 'frag more-fragments 1' drop
+    _ibn6 $FP v6fwd_010 'frag more-fragments 0' drop
+    _ibn6 $FP v6fwd_011 'ct state invalid' drop
+    _ibn6 $FP v6fwd_012 'ct state established,related' accept
+    _ibn6 $FP v6fwd_013 "oifname $W tcp dport { 631, 9100 }" "reject with icmpv6 port-unreachable"
+    _ibn6 $MC v6fwd_014 'tcp flags & (syn|rst) == syn' 'tcp option maxseg size set rt mtu'
+
+    _ibn4 LOG_DROP log_v4_bcast "iifname $W meta pkttype broadcast" drop
+    _ibn4 LOG_DROP log_v4_mcast "iifname $W meta pkttype multicast" drop
+    if [ "$stage" = post_admin ]; then
+        local panel_port
+        panel_port=$(_ibn_port "${GADNET_PORT:-$GADNET_API_PORT}" 8443)
+        _ibn_rule LOG_DROP "iifname != $W tcp dport $panel_port ct original proto-dst $panel_port tcp flags & (syn|ack) == syn limit rate 20/minute burst 10 packets counter "'log prefix "GADNET_ADMIN_DROP: " level warn comment "gadnet:fw:base:admin_access_log"'
+    fi
+    if [ ! -f /etc/gadnet/.first-boot-completed ]; then
+        _ibn4 LOG_DROP log_v4_fb '' 'log prefix "IPT-INPUT-DROP-FB: " level debug'
+    fi
+    _ibn4 LOG_DROP log_v4 "limit rate $log_rate burst $log_burst packets" 'log prefix "IPT-INPUT-DROP: " level debug'
+    _ibn6 LOG_DROP log_v6 "limit rate $log_rate burst $log_burst packets" 'log prefix "IP6T-INPUT-DROP: " level debug'
+    _ibn_rule LOG_DROP 'counter drop comment "gadnet:fw:base:log_drop"'
+    if [ ! -f /etc/gadnet/.first-boot-completed ]; then
+        _ibn4 LOG_FORWARD_DROP logf_v4_fb '' 'log prefix "IPT-FORWARD-DROP-FB: " level debug'
+    fi
+    _ibn4 LOG_FORWARD_DROP logf_v4 "limit rate $log_rate burst $log_burst packets" 'log prefix "IPT-FORWARD-DROP: " level debug'
+    _ibn6 LOG_FORWARD_DROP logf_v6 "limit rate $log_rate burst $log_burst packets" 'log prefix "IP6T-FORWARD-DROP: " level debug'
+    _ibn_rule LOG_FORWARD_DROP 'counter drop comment "gadnet:fw:base:log_forward_drop"'
+
+    local arp_hdr="arp htype 1 arp hlen 6 arp plen 4"
+    _ibn_arp arp_001 "iifname $L $arp_hdr arp operation request" accept
+    local router_mac
+    router_mac=$(ip link show "$BR_LAN_NAME" 2>/dev/null | awk '/link\/ether/ {print $2}')
+    if [ -n "$br_ip" ] && nft_is_mac "$router_mac"; then
+        _ibn_arp arp_004 "iifname != $W $arp_hdr arp operation reply arp saddr ip $br_ip arp saddr ether != $router_mac" drop
+    fi
+    local _arp_br _arp_ip _arp_mac
+    while read -r _arp_br _arp_ip _arp_mac; do
+        [ -n "$_arp_br" ] || continue
+        if [ "$_arp_mac" = "-" ]; then
+            _ibn_arp "arp_004_$_arp_br" "iifname != $W $arp_hdr arp operation reply arp saddr ip $_arp_ip" drop
+        else
+            _ibn_arp "arp_004_$_arp_br" "iifname != $W $arp_hdr arp operation reply arp saddr ip $_arp_ip arp saddr ether != $_arp_mac" drop
+        fi
+    done <<ZAG
+$(zone_arp_guards "$br_ip")
+ZAG
+    _ibn_arp arp_002 "iifname != $W $arp_hdr arp operation reply" accept
+
+    # ---------------- tagged frames between bridge ports (was ebtables FORWARD) ----------------
+    if [ "$BRIDGE_DROP_TAGGED_FRAMES" != false ]; then
+        _ibn_br br_vlan "ether type { 0x8100, 0x88a8 }" drop
+    fi
+
+    # The arp INPUT hook protects the router's cache, not client caches.
+    if [ -n "$br_ip" ]; then
+        _ibn_br br_arp_gateway "ether type arp arp saddr ip $br_ip" drop
+    fi
+    while read -r _arp_br _arp_ip _arp_mac; do
+        [ -n "$_arp_br" ] || continue
+        _ibn_br "br_arp_gateway_$_arp_br" "ether type arp arp saddr ip $_arp_ip" drop
+    done <<BRZAG
+$(zone_arp_guards "$br_ip")
+BRZAG
+
+    # ---------------- rogue DHCP containment (was ebtables FORWARD) ----------------
+    if nft_is_mac "$router_mac"; then
+        _ibn_br br_001 "ether type ip ip protocol udp udp sport 67 ether saddr $router_mac" accept
+        _ibn_br br_002 "ether type ip ip protocol udp udp sport 67" drop
+        _ibn_br br_003 "ether type ip6 meta l4proto udp udp sport 547 ether saddr $router_mac" accept
+        _ibn_br br_004 "ether type ip6 meta l4proto udp udp sport 547" drop
+    else
+        einfo "  [SKIP] Cannot read $BR_LAN_NAME MAC - rogue-DHCP containment not installed"
+    fi
+    return 0
+}
+
+_ib_emergency_lan_ifaces() {
+    local iface
+    for iface in "$BR_LAN_NAME" "${ADMIN_BRIDGE:-br-admin}"; do
+        printf '%s' "$iface" | grep -Eq '^[A-Za-z0-9_.-]{1,15}$' || continue
+        case " $WAN_IFACE ${WAN_RAW_IFACE:-} ${WAN_STANDBY_DEVS:-} " in
+            *" $iface "*) continue ;;
+        esac
+        printf '%s\n' "$iface"
+    done | awk '!seen[$0]++'
+}
+
+_ib_nft_emergency() {
+    _ibe_f=$(nft_tmpfile iptables-base.emergency) || {
+        _ib_nft_emergency_standalone "$1"
+        return $?
+    }
+    {
+        for _ibe_c in GADNET_BASE_INPUT GADNET_BASE_FORWARD GADNET_BASE_OUTPUT LOG_DROP LOG_FORWARD_DROP; do
+            echo "flush chain inet gadnet $_ibe_c"
+        done
+        echo 'add rule inet gadnet GADNET_BASE_INPUT iifname "lo" accept comment "gadnet:fw:base:emergency"'
+        echo 'add rule inet gadnet GADNET_BASE_INPUT ct state established,related accept comment "gadnet:fw:base:emergency"'
+        for _ibe_lan in $(_ib_emergency_lan_ifaces); do
+            echo "add rule inet gadnet GADNET_BASE_INPUT iifname \"$_ibe_lan\" accept comment \"gadnet:fw:base:emergency\""
+        done
+        echo 'add rule inet gadnet GADNET_BASE_INPUT counter drop comment "gadnet:fw:base:emergency"'
+        echo 'add rule inet gadnet GADNET_BASE_FORWARD ct state established,related accept comment "gadnet:fw:base:emergency"'
+        if [ "$1" != post_admin ]; then
+            for _ibe_lan in $(_ib_emergency_lan_ifaces); do
+                [ "$_ibe_lan" = "$BR_LAN_NAME" ] || continue
+                echo "add rule inet gadnet GADNET_BASE_FORWARD iifname \"$_ibe_lan\" accept comment \"gadnet:fw:base:emergency\""
+            done
+            ! nft_ifname_ok "$WAN_IFACE" ||
+                echo "add rule inet gadnet postrouting oifname \"$WAN_IFACE\" masquerade comment \"gadnet:fw:base:emergency\""
+        fi
+    } > "$_ibe_f"
+    cat "$NFT_SKELETON" "$_ibe_f" | nft -f -
+    _ibe_rc=$?
+    rm -f "$_ibe_f"
+    unset _ibe_f _ibe_c
+    if [ "$_ibe_rc" -ne 0 ]; then
+        ewarn "nft: skeleton-based emergency ruleset failed - loading the standalone one"
+        _ib_nft_emergency_standalone "$1"
+        _ibe_rc=$?
+    fi
+    return $_ibe_rc
+}
+
+_ib_nft_emergency_standalone() {
+    {
+        echo 'add table inet gadnet'
+        echo 'delete table inet gadnet'
+        echo 'add table inet gadnet'
+        echo 'add chain inet gadnet input { type filter hook input priority filter; policy drop; }'
+        echo 'add chain inet gadnet forward { type filter hook forward priority filter; policy drop; }'
+        echo 'add chain inet gadnet output { type filter hook output priority filter; policy accept; }'
+        echo 'add rule inet gadnet input iifname "lo" accept comment "gadnet:fw:base:emergency"'
+        echo 'add rule inet gadnet input ct state established,related accept comment "gadnet:fw:base:emergency"'
+        for _ibx_lan in $(_ib_emergency_lan_ifaces); do
+            echo "add rule inet gadnet input iifname \"$_ibx_lan\" accept comment \"gadnet:fw:base:emergency\""
+        done
+        echo 'add rule inet gadnet forward ct state established,related accept comment "gadnet:fw:base:emergency"'
+        if [ "$1" != post_admin ]; then
+            for _ibx_lan in $(_ib_emergency_lan_ifaces); do
+                [ "$_ibx_lan" = "$BR_LAN_NAME" ] || continue
+                echo "add rule inet gadnet forward iifname \"$_ibx_lan\" accept comment \"gadnet:fw:base:emergency\""
+            done
+            echo 'add chain inet gadnet postrouting { type nat hook postrouting priority srcnat; policy accept; }'
+            ! nft_ifname_ok "$WAN_IFACE" ||
+                echo "add rule inet gadnet postrouting oifname \"$WAN_IFACE\" masquerade comment \"gadnet:fw:base:emergency\""
+        fi
+    } | nft -f -
+}
+
+_ib_no_firewall() {
+    echo 0 > /proc/sys/net/ipv4/ip_forward
+    echo 0 > /proc/sys/net/ipv6/conf/all/forwarding
+    _ib_load_ifaces || :
+    for _ibd in $( { printf '%s\n' $WAN_IFACE $WAN_RAW_IFACE $WAN_STANDBY_DEVS
+                     ip -o -4 route show default; ip -o -6 route show default; } 2>/dev/null |
+                   awk 'NF == 1 { print; next } { for (i = 1; i < NF; i++) if ($i == "dev") print $(i + 1) }' | sort -u); do
+        case "$_ibd" in lo|"$BR_LAN_NAME") continue ;; esac
+        ip link set dev "$_ibd" down 2>/dev/null && eerror "uplink $_ibd taken down - no firewall could be loaded"
+    done
+    log_timing "START" "no firewall loaded - forwarding off, uplinks down"
+}
+
+_ib_first_boot_pending() {
+    [ ! -f /etc/gadnet/.first-boot-completed ] && [ ! -f /var/lib/gadnet/.stage2-attempted ]
+}
+
+_ib_fail_closed() {
+    eerror "$1"
+    log_timing "START" "base ruleset not loaded: $1"
+    ! _ib_first_boot_pending || return 1
+    _ib_load_ifaces || :
+    if nft list chain inet gadnet GADNET_BASE_INPUT 2>/dev/null |
+        grep 'gadnet:fw:base:' | grep -qv 'gadnet:fw:base:emergency'; then
+        ewarn "previous ruleset kept"
+        firewall_degraded_add previous
+    elif _ib_nft_emergency "$(is_setup_complete && echo post_admin || echo pre_admin)"; then
+        ewarn "emergency ruleset loaded: WAN closed, panel reachable from the LAN"
+        firewall_degraded_add emergency
+    else
+        _ib_no_firewall
+        return 1
+    fi
+    nft_drop_iptables_tables
+    sysctl -w net.ipv4.ip_unprivileged_port_start=80 >/dev/null 2>&1
+    _ib_emit_event "firewall.base.degraded"
+    return 0
+}
+
+_ib_enable_forwarding() {
+    [ ! -e /etc/gadnet/wireguard/policy.json ] || return 0
+    echo 1 > /proc/sys/net/ipv4/ip_forward
+    echo 1 > /proc/sys/net/ipv6/conf/all/forwarding
+    einfo "  [OK] IP forwarding enabled (IPv4 + IPv6)"
+}
+
+_ib_load_ifaces() {
+    WAN_IFACE="${WAN_IFACE:-eth0}"
+    if [ -f /etc/gadnet/network-interfaces.conf ]; then
+        if ! command -v load_role_conf >/dev/null 2>&1 &&
+            [ -r /opt/gadnet/scripts/lib/load-system-conf.sh ]; then
+            . /opt/gadnet/scripts/lib/load-system-conf.sh
+        fi
+        load_role_conf /etc/gadnet/network-interfaces.conf || true
+        for _ib_rk in ${ROLE_CONF_REFUSED:-}; do
+            case "$_ib_rk" in
+                WAN_IFACE|WAN_L3_IFACE|STANDBY_WAN_IFACE|STANDBY_WAN_L3_IFACE)
+                    WAN_IFACE=""
+                    eerror "$_ib_rk in network-interfaces.conf is not an interface name"
+                    return 1 ;;
+            esac
+        done
+        einfo "Loaded WAN interface: $WAN_IFACE"
+    else
+        ewarn "Network interfaces config not found, using WAN: $WAN_IFACE"
+    fi
+    if [ -z "${WAN_IFACE:-}" ]; then
+        WAN_IFACE="eth0"
+        einfo "No uplink in this topology (${IFACE_TOPOLOGY:-unknown}) - WAN rules are inert placeholders"
+    fi
+
+    WAN_RAW_IFACE="$WAN_IFACE"
+    if [ -n "${WAN_L3_IFACE:-}" ]; then
+        WAN_IFACE="$WAN_L3_IFACE"
+        einfo "WAN carried by $WAN_IFACE on port $WAN_RAW_IFACE"
+    fi
+    WAN_STANDBY_DEVS=""
+    for _ib_sd in ${STANDBY_WAN_IFACE:-} ${STANDBY_WAN_L3_IFACE:-}; do
+        case " $WAN_STANDBY_DEVS " in *" $_ib_sd "*) continue ;; esac
+        WAN_STANDBY_DEVS="${WAN_STANDBY_DEVS:+$WAN_STANDBY_DEVS }$_ib_sd"
+    done
+    for _ib_sd in $WAN_STANDBY_DEVS; do
+        nft_ifname_ok "$_ib_sd" || { eerror "standby WAN '$_ib_sd' is not an interface name"; return 1; }
+    done
+    if ! nft_ifname_ok "$WAN_IFACE" || ! nft_ifname_ok "$WAN_RAW_IFACE" || ! nft_ifname_ok "$BR_LAN_NAME"; then
+        eerror "WAN_IFACE '$WAN_IFACE' / BR_LAN_NAME '$BR_LAN_NAME' is not an interface name"
+        return 1
+    fi
+}
+
+_ib_start_nft() {
+    if is_setup_complete; then
+        _ib_applied_mode="post_admin"
+    else
+        _ib_applied_mode="pre_admin"
+    fi
+    iptables_base_forget_applied
+
+    if ! _ib_load_ifaces; then
+        _ib_fail_closed "invalid interface name in the network configuration" || { eend 1 "Invalid interface name"; return 1; }
+        FW_START_OK=1
+        eend 0 "Invalid interface name - running on the fallback ruleset"
+        return 0
+    fi
+
+    einfo "Loading netfilter kernel modules (nftables)..."
+    _ib_nft_modprobe
+    apply_conntrack_sysctls
+
+    if _ib_first_boot_pending; then
+        ewarn "First boot detected - deferring to Stage 2 (br-lan not yet created)"
+        eend 1 "Deferred to Stage 2"
+        return 1
+    fi
+    if ! ip link show "$BR_LAN_NAME" 2>/dev/null | head -1 | grep -qE "<[^>]*UP[^>]*>"; then
+        _ib_fail_closed "$BR_LAN_NAME interface not found or not administratively UP" || :
+        eend 1 "br-lan not up"
+        return 1
+    fi
+    if ! ip addr show "$BR_LAN_NAME" 2>/dev/null | grep -q "inet "; then
+        _ib_fail_closed "$BR_LAN_NAME has no IP address" || :
+        eend 1 "br-lan has no IP"
+        return 1
+    fi
+
+    _ibs_why=""
+    if ! _ibs_rules=$(nft_tmpfile iptables-base.rules); then
+        _ibs_why="no safe nft staging directory ($NFT_STATE_DIR)"
+    elif ! _ib_nft_render "$_ibs_rules" "$_ib_applied_mode"; then
+        _ibs_why="cannot render the nft ruleset"
+    elif ! nft_apply_with_skeleton iptables-base "$_ibs_rules"; then
+        _ibs_why="nft rejected the base ruleset"
+    fi
+    if [ -n "$_ibs_why" ]; then
+        [ -z "$_ibs_rules" ] || rm -f "$_ibs_rules"
+        if ! _ib_fail_closed "$_ibs_why"; then
+            eend 1 "$_ibs_why"
+            return 1
+        fi
+        _ib_enable_forwarding
+        FW_START_OK=1
+        eend 0 "$_ibs_why - running on the fallback ruleset"
+        unset _ib_applied_mode _ibs_rules _ibs_why
+        return 0
+    fi
+    _ibs_count=$(grep -c '^add rule ' "$_ibs_rules")
+    rm -f "$_ibs_rules"
+    nft_drop_iptables_tables
+    _ib_enable_forwarding
+    if ! dnsmasq_has_nftset; then
+        ewarn "dnsmasq is built without nftset - rules that match a domain do nothing"
+        firewall_degraded_add dnsmasq_no_nftset
+    fi
+    for _ibs_zc in GADNET_ZONES_INPUT GADNET_ZONES_FORWARD GADNET_ZONES_FORWARD_LATE; do
+        _ibs_fs=$(nft_delete_rules_by_comment inet gadnet "$_ibs_zc" '^gadnet:iptables_zones:base_absent_failsafe$')
+        [ "${_ibs_fs:-0}" -eq 0 ] || einfo "  [OK] removed $_ibs_fs iptables-zones failsafe rule(s) from $_ibs_zc"
+    done
+    unset _ibs_zc _ibs_fs
+    einfo "  [OK] nft base ruleset applied ($_ibs_count rules, ${_ib_applied_mode})"
+
+    sysctl -w net.ipv4.ip_unprivileged_port_start=80 >/dev/null 2>&1
+    einfo "  [OK] Unprivileged port binding enabled (start=80)"
+
+    FW_START_OK=1
+    _ib_priority_tags
+    iptables_base_record_applied "$_ib_applied_mode"
+    unset _ib_applied_mode _ibs_rules _ibs_count _ibs_why
+    _ib_emit_event "firewall.base.reset"
+    log_timing "START" "Service started successfully - nft base ruleset loaded"
+    eend 0
+}
+
+_ib_status_nft() {
+    ebegin "Checking iptables-base firewall rules (nftables)"
+    local base out n ok=true
+    base=$(nft list chain inet gadnet input 2>/dev/null)
+    if [ -z "$base" ]; then
+        eerror "Table inet gadnet / chain input not loaded"
+        eend 1
+        return 1
+    fi
+    einfo "Default policies: input=$(echo "$base" | sed -n 's/.*policy \([a-z]*\);.*/\1/p') forward=$(nft list chain inet gadnet forward 2>/dev/null | sed -n 's/.*policy \([a-z]*\);.*/\1/p')"
+    out=$(nft list chain inet gadnet GADNET_BASE_INPUT 2>/dev/null)
+    n=$(echo "$out" | grep -c 'comment "gadnet:')
+    einfo "GADNET_BASE_INPUT: $n rule(s)"
+    if echo "$out" | grep -q 'gadnet:fw:base:v4in_001'; then
+        einfo "Loopback rule: OK"
+    else
+        ewarn "Loopback ACCEPT rule not found"
+        ok=false
+    fi
+    if echo "$out" | grep -q 'ct state established,related .*gadnet:fw:base:v4in_019'; then
+        einfo "Established connections rule: OK"
+    else
+        ewarn "ESTABLISHED connections rule not found"
+        ok=false
+    fi
+    if ! { nft list chain inet gadnet GADNET_BASE_FORWARD_PRE 2>/dev/null
+           nft list chain inet gadnet GADNET_BASE_FORWARD 2>/dev/null; } | grep -q 'gadnet:fw:base:'; then
+        ewarn "GADNET_BASE_FORWARD(_PRE) is empty"
+        ok=false
+    fi
+    if [ "$ok" = "true" ]; then
+        eend 0
+        return 0
+    fi
+    ewarn "Some critical firewall rules are missing"
+    eend 1
+    return 1
+}
+
+_ib_guard_wireguard_output() {
+    local uplinks bridge_links iface
+    uplinks=$(ip -o -4 route show default && ip -o -6 route show default) || uplinks=UNKNOWN
+    bridge_links=$(ip -o link show type bridge) || bridge_links=""
+    {
+            echo 'add table inet gadnet_wg_boot'
+            echo 'add chain inet gadnet_wg_boot G_WG_BOOT_OUTPUT { type filter hook output priority -151; policy accept; }'
+            echo 'flush chain inet gadnet_wg_boot G_WG_BOOT_OUTPUT'
+            echo 'add rule inet gadnet_wg_boot G_WG_BOOT_OUTPUT oifname "lo" counter return'
+            if [ "$uplinks" != UNKNOWN ]; then
+                for iface in $(printf '%s\n' "$bridge_links" | awk '{ sub(/:$/, "", $2); print $2 }'); do
+                    case "$iface" in ''|*[!a-zA-Z0-9_.:-]*) continue ;; esac
+                    [ "$iface" != "$WAN_IFACE" ] || continue
+                    printf '%s\n' "$uplinks" | awk -v dev="$iface" '
+                        { for (i=1; i<NF; i++) if ($i == "dev" && $(i+1) == dev) found=1 }
+                        END { exit !found }' && continue
+                    echo "add rule inet gadnet_wg_boot G_WG_BOOT_OUTPUT oifname \"$iface\" counter return"
+                done
+            fi
+            echo 'add rule inet gadnet_wg_boot G_WG_BOOT_OUTPUT counter drop'
+    } | nft -f -
+}
+
+_ib_restore_wireguard() {
+    [ -e /etc/gadnet/wireguard/policy.json ] || return 0
+    if ! /bin/sh /opt/gadnet/scripts/network/wireguard-launch.sh --boot >/dev/null; then
+        echo 0 > /proc/sys/net/ipv4/ip_forward
+        echo 0 > /proc/sys/net/ipv6/conf/all/forwarding
+        eerror "WireGuard protection could not be restored; forwarding remains disabled"
+        return 1
+    fi
+    echo 1 > /proc/sys/net/ipv4/ip_forward
+    echo 1 > /proc/sys/net/ipv6/conf/all/forwarding
+}
+
+_ib_restore_direct_vpn() {
+    [ -e /etc/gadnet/wireguard/server.json ] || [ -e /etc/gadnet/wireguard/server-pending.json ] || return 0
+    if ! /bin/sh /opt/gadnet/scripts/network/wireguard-launch.sh --server-boot >/dev/null; then
+        if [ -e /etc/gadnet/wireguard/server-owned ]; then
+            ip link set dev gdnwgs0 down 2>/dev/null || :
+        fi
+        eerror "Direct VPN could not be restored; remote access remains unavailable"
+    fi
+    return 0
+}
+
+_ib_ipsec_configured() {
+    [ -e /etc/gadnet-ikev2.json ] || [ -L /etc/gadnet-ikev2.json ] ||
+        { [ -f /etc/gadnet/ikev2.json ] && [ ! -L /etc/gadnet/ikev2.json ] && [ -O /etc/gadnet/ikev2.json ]; }
+}
+
+_ib_guard_ipsec() {
+    _ib_ipsec_configured || return 0
+    if ! /opt/gadnet/venv/bin/python3 -I /opt/gadnet/scripts/network/ikev2-helper.py --guard; then
+        echo 0 > /proc/sys/net/ipv4/ip_forward
+        eerror "Cannot restore the IKEv2 routing guard; IPv4 forwarding is disabled"
+        return 1
+    fi
+}
+
+_ib_restore_ipsec() {
+    _ib_ipsec_configured || return 0
+    if [ "$1" != nftables ]; then
+        ewarn "IKEv2 requires native nftables; the partner route remains blocked"
+    elif ! /opt/gadnet/venv/bin/python3 -I /opt/gadnet/scripts/network/ikev2-helper.py --apply "$WAN_IFACE" "$BR_LAN_NAME"; then
+        eerror "IKEv2 could not be restored; the partner route remains blocked"
+    fi
+}
+
+start() {
+    log_timing "START" "Service starting (pid=$$)"
+    firewall_degraded_clear 2>/dev/null || :
+    if ! _ib_guard_ipsec; then
+        _ib_fail_closed "IKEv2 routing guard not restored" || :
+        return 1
+    fi
+    if [ -e /etc/gadnet/wireguard/policy.json ]; then
+        echo 0 > /proc/sys/net/ipv4/ip_forward
+        echo 0 > /proc/sys/net/ipv6/conf/all/forwarding
+        if ! _ib_guard_wireguard_output; then
+            _ib_fail_closed "cannot install the WireGuard boot OUTPUT guard" || :
+            return 1
+        fi
+    fi
+    local engine
+    if ! engine=$(_ib_decide_engine); then
+        _ib_first_boot_pending || _ib_no_firewall
+        eend 1 "nftables unavailable"
+        return 1
+    fi
+    _ib_record_engine "$engine" || :
+    ebegin "Configuring basic firewall rules (nftables)"
+    _ib_start_nft
+    local _wg_base_rc=$?
+    [ "$_wg_base_rc" -eq 0 ] || return "$_wg_base_rc"
+    _ib_restore_wireguard || return 1
+    _ib_restore_direct_vpn
+    _ib_restore_ipsec "$engine"
+    return 0
+}
+
+stop() {
+    log_timing "STOP" "Service stopping"
+    ebegin "Stopping iptables-base (rules remain active)"
+    einfo "Base firewall rules remain active (not cleared)"
+    log_timing "STOP" "Service stopped (rules remain active for security)"
+    eend 0
+}
+
+status() {
+    if _ib_ipsec_configured; then
+        local ipsec_status
+        if ipsec_status=$(/opt/gadnet/venv/bin/python3 -I /opt/gadnet/scripts/network/ikev2-helper.py --status 2>&1); then
+            einfo "$ipsec_status"
+        else
+            ewarn "$ipsec_status"
+        fi
+    fi
+    if command -v firewall_backend_configured >/dev/null 2>&1; then
+        einfo "Firewall engine: configured=$(firewall_backend_configured) effective=$(firewall_backend 2>/dev/null) (marker $(firewall_backend_marker_path))"
+    fi
+    _ib_status_nft
+    return $?
+}
+
+restart() {
+    ebegin "Restarting base firewall configuration"
+    start
+    eend $?
+}

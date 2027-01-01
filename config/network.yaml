@@ -1,0 +1,194 @@
+interfaces:
+  wan:
+    interface: "eth0"
+    type: "dhcp"
+    description: "WAN interface (Internet connection)"
+
+  lan:
+    interface: "eth1"
+    ip: "192.168.1.1"
+    netmask: "255.255.255.0"
+    description: "Management LAN interface"
+
+zones:
+  management:
+    network: "192.168.1.0/24"
+    gateway: "192.168.1.1"
+    dns: ["192.168.1.1"]
+    description: "Management and admin access"
+    internet_access: true
+    inter_zone_access: ["trusted"]
+
+  isolation:
+    network: "192.168.10.0/24"
+    gateway: "192.168.10.1"
+    dns: ["192.168.10.1"]
+    description: "Quarantine zone for new devices"
+    internet_access: false
+    inter_zone_access: []
+
+  trusted:
+    network: "192.168.20.0/24"
+    gateway: "192.168.20.1"
+    dns: ["192.168.20.1", "8.8.8.8", "1.1.1.1"]
+    description: "Authorized devices with full access"
+    internet_access: true
+    inter_zone_access: ["iot"]
+
+  iot:
+    network: "192.168.30.0/24"
+    gateway: "192.168.30.1"
+    dns: ["192.168.30.1"]
+    description: "IoT devices with limited access"
+    internet_access: true
+    inter_zone_access: []
+
+  guest:
+    network: "192.168.25.0/24"
+    gateway: "192.168.25.1"
+    dns: ["192.168.25.1", "8.8.8.8"]
+    description: "Guest network with internet only"
+    internet_access: true
+    inter_zone_access: []
+
+dhcp:
+  management:
+    enabled: true
+    range_start: "192.168.1.10"
+    range_end: "192.168.1.50"
+    lease_time: 86400
+
+  isolation:
+    enabled: true
+    range_start: "192.168.10.10"
+    range_end: "192.168.10.100"
+    lease_time: 3600
+
+  trusted:
+    enabled: true
+    range_start: "192.168.20.10"
+    range_end: "192.168.20.200"
+    lease_time: 86400
+
+  iot:
+    enabled: true
+    range_start: "192.168.30.10"
+    range_end: "192.168.30.100"
+    lease_time: 86400
+
+  guest:
+    enabled: true
+    range_start: "192.168.25.10"
+    range_end: "192.168.25.50"
+    lease_time: 3600
+
+dns:
+  enabled: true
+  port: 53
+  upstream_servers:
+    - "8.8.8.8"
+    - "1.1.1.1"
+    - "9.9.9.9"
+
+  filtering:
+    enabled: true
+    blocklists:
+      - "https://someonewhocares.org/hosts/zero/hosts"
+      - "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+
+  local_domains:
+    "gadnet": "192.168.1.1"
+    "admin.gadnet": "192.168.1.1"
+    "router.gadnet": "192.168.1.1"
+
+firewall:
+  default_policy: "DROP"
+
+  allow_rules:
+    - source: "192.168.1.0/24"
+      destination: "any"
+      protocol: "any"
+      description: "Management zone full access"
+
+    - source: "192.168.20.0/24"
+      destination: "any"
+      protocol: "any"
+      description: "Trusted devices full access"
+
+    - source: "192.168.30.0/24"
+      destination: "internet"
+      protocol: "tcp"
+      ports: [80, 443]
+      description: "IoT HTTP/HTTPS only"
+
+    - source: "192.168.25.0/24"
+      destination: "internet"
+      protocol: "any"
+      description: "Guest internet access"
+
+  block_rules:
+    - source: "192.168.10.0/24"
+      destination: "any"
+      protocol: "any"
+      description: "Block quarantined devices"
+
+    - source: "192.168.30.0/24"  # IoT
+      destination: "192.168.20.0/24"  # Trusted
+      protocol: "any"
+      description: "Block IoT to trusted"
+
+qos:
+  enabled: true
+
+  classes:
+    high:
+      priority: 1
+      bandwidth: "50%"
+      protocols: ["icmp", "dns"]
+
+    normal:
+      priority: 2
+      bandwidth: "30%"
+      protocols: ["http", "https"]
+
+    low:
+      priority: 3
+      bandwidth: "20%"
+      protocols: ["ftp", "torrent"]
+
+vpn:
+  wireguard:
+    enabled: false
+    port: 51820
+    private_key_path: "/etc/gadnet/wireguard/private.key"
+    public_key_path: "/etc/gadnet/wireguard/public.key"
+
+  openvpn:
+    enabled: false
+    port: 1194
+    protocol: "udp"
+    config_path: "/etc/gadnet/openvpn/"
+
+monitoring:
+  bandwidth_monitoring: true
+  connection_tracking: true
+  intrusion_detection: true
+
+  thresholds:
+    bandwidth_alert: "80%"
+    connection_limit: 1000
+    suspicious_activity_threshold: 10
+
+security:
+  ddos_protection:
+    enabled: true
+    connection_limit: 100
+    rate_limit: "50/second"
+
+  port_scan_detection:
+    enabled: true
+    threshold: 20
+
+  mac_filtering:
+    enabled: false
+    whitelist: []

@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+{% set current_page = 'ai-access' %}
+
+{% block title %}{{ _('AI Access') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Which AI services each zone, role, person and device may reach') }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/dns-filter.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/css/ai-access.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header">
+        <h1>{{ _('AI Access') }}</h1>
+        {% include 'partials/page_freshness.html' %}
+        <p class="description">{{ _("Decide which AI assistants, model APIs and AI tools each zone, role, person and device may reach. Everything not allowed is refused by the router's DNS, in the GADNET Browser and in its gateway.") }}</p>
+    </div>
+
+    <div class="page-actions">
+        <div class="btn-group">
+            <button type="button" class="btn btn-primary" id="btn-add-ai-rule" aria-haspopup="dialog">
+                <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Add Rule') }}
+            </button>
+            <button type="button" class="btn-refresh" id="btn-refresh-ai" aria-label="{{ _('Refresh') }}">
+                <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Refresh') }}
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-grid" id="ai-stats">
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="ai-stat-default">-</div>
+            <div class="stat-label">{{ _('Default for everyone') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="ai-stat-rules">-</div>
+            <div class="stat-label">{{ _('Active rules') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="ai-stat-services">-</div>
+            <div class="stat-label">{{ _('Services in the catalogue') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="ai-stat-applied">-</div>
+            <div class="stat-label">{{ _('Last applied') }}</div>
+        </div>
+    </div>
+
+    <div class="card card-glass tabs-container">
+        <nav class="tab-nav" role="tablist" aria-label="{{ _('AI access sections') }}">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" tabindex="0" aria-controls="ai-tab-dashboard" id="ai-tab-btn-dashboard" data-tab="dashboard">
+                <img src="/static/images/icons/18/activity.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Dashboard') }}
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" aria-controls="ai-tab-rules" id="ai-tab-btn-rules" data-tab="rules">
+                <img src="/static/images/icons/18/shield.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Rules') }}
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" aria-controls="ai-tab-preview" id="ai-tab-btn-preview" data-tab="preview">
+                <img src="/static/images/icons/18/eye.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Check access') }}
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" aria-controls="ai-tab-services" id="ai-tab-btn-services" data-tab="services">
+                <img src="/static/images/icons/18/cpu.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Services') }}
+            </button>
+        </nav>
+
+        <div class="tab-content active" role="tabpanel" id="ai-tab-dashboard" aria-labelledby="ai-tab-btn-dashboard" tabindex="-1"
+             data-label-bar="{{ _('{time}: {queries} queries, {blocked} refused') }}">
+            <div class="tab-actions ai-dashboard-actions">
+                <p class="qstats-note" id="ai-usage-note" role="status" aria-live="polite"></p>
+                <div class="ai-dashboard-controls">
+                    <label for="ai-usage-days" class="sr-only">{{ _('Period') }}</label>
+                    <select id="ai-usage-days" class="form-select-sm">
+                        <option value="1">{{ _('Today') }}</option>
+                        <option value="7" selected>{{ _('Last 7 days') }}</option>
+                        <option value="30">{{ _('Last 30 days') }}</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="ai-usage-disabled" class="empty-state hidden" role="status">
+                <img src="/static/images/icons/32/alert-circle.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                <h3>{{ _('Usage counting is off') }}</h3>
+                <p>{{ _('Set AI_ACCESS_USAGE_ENABLED to true in system.conf to see which AI services devices ask for.') }}</p>
+            </div>
+
+            <div id="ai-usage-body">
+                <div class="qstats-kpis">
+                    <div class="qstats-kpi">
+                        <div class="qstats-kpi-value" id="ai-kpi-queries">-</div>
+                        <div class="qstats-kpi-label">{{ _('AI queries') }}</div>
+                    </div>
+                    <div class="qstats-kpi">
+                        <div class="qstats-kpi-value qstats-blocked" id="ai-kpi-blocked">-</div>
+                        <div class="qstats-kpi-label">{{ _('Refused') }}</div>
+                    </div>
+                    <div class="qstats-kpi">
+                        <div class="qstats-kpi-value qstats-blocked" id="ai-kpi-rate">-</div>
+                        <div class="qstats-kpi-label">{{ _('Refusal rate') }}</div>
+                    </div>
+                    <div class="qstats-kpi">
+                        <div class="qstats-kpi-value" id="ai-kpi-services">-</div>
+                        <div class="qstats-kpi-label">{{ _('AI services used') }}</div>
+                    </div>
+                    <div class="qstats-kpi">
+                        <div class="qstats-kpi-value" id="ai-kpi-devices">-</div>
+                        <div class="qstats-kpi-label">{{ _('Devices using AI') }}</div>
+                    </div>
+                </div>
+
+                <section class="qstats-section" aria-labelledby="ai-timeline-title">
+                    <div class="qstats-section-head">
+                        <h3 id="ai-timeline-title">{{ _('AI queries per day') }}</h3>
+                        <ul class="qstats-legend" aria-hidden="true">
+                            <li><span class="qstats-swatch qstats-swatch-allowed"></span>{{ _('Asked') }}</li>
+                            <li><span class="qstats-swatch qstats-swatch-blocked"></span>{{ _('Refused') }}</li>
+                        </ul>
+                    </div>
+                    <div class="qstats-chart" id="ai-timeline" role="list" aria-labelledby="ai-timeline-title"></div>
+                    <p class="qstats-empty hidden" id="ai-timeline-empty">{{ _('No device asked for an AI service in this period.') }}</p>
+                </section>
+
+                <div class="qstats-columns">
+                    <section class="qstats-section" aria-labelledby="ai-top-services-title">
+                        <h3 id="ai-top-services-title">{{ _('Most used AI services') }}</h3>
+                        <ol class="qstats-list" id="ai-top-services"></ol>
+                        <p class="qstats-empty hidden" id="ai-top-services-empty">{{ _('No AI service was used in this period.') }}</p>
+                    </section>
+                    <section class="qstats-section" aria-labelledby="ai-top-refused-title">
+                        <h3 id="ai-top-refused-title">{{ _('Most refused AI services') }}</h3>
+                        <ol class="qstats-list" id="ai-top-refused"></ol>
+                        <p class="qstats-empty hidden" id="ai-top-refused-empty">{{ _('Nothing was refused in this period.') }}</p>
+                    </section>
+                    <section class="qstats-section" aria-labelledby="ai-top-devices-title">
+                        <h3 id="ai-top-devices-title">{{ _('Most active devices') }}</h3>
+                        <ol class="qstats-list" id="ai-top-devices"></ol>
+                        <p class="qstats-empty hidden" id="ai-top-devices-empty">{{ _('No device asked for an AI service in this period.') }}</p>
+                    </section>
+                    <section class="qstats-section" aria-labelledby="ai-by-group-title">
+                        <h3 id="ai-by-group-title">{{ _('Use by kind of AI') }}</h3>
+                        <ol class="qstats-list" id="ai-by-group"></ol>
+                        <p class="qstats-empty hidden" id="ai-by-group-empty">{{ _('No AI service was used in this period.') }}</p>
+                    </section>
+                </div>
+
+                <section class="qstats-section ai-activity-section" aria-labelledby="ai-activity-title">
+                    <h3 id="ai-activity-title">{{ _('Activity per device') }}</h3>
+                    <div class="table-responsive">
+                        <table class="admin-table" id="ai-activity-table">
+                            <caption class="sr-only">{{ _('AI services each device asked for') }}</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ _('Device') }}</th>
+                                    <th scope="col">{{ _('AI service') }}</th>
+                                    <th scope="col" class="num">{{ _('Queries') }}</th>
+                                    <th scope="col" class="num">{{ _('Refused') }}</th>
+                                    <th scope="col">{{ _('Last seen') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ai-activity-tbody"></tbody>
+                        </table>
+                    </div>
+                    <p class="qstats-empty hidden" id="ai-activity-empty">{{ _('No device asked for an AI service in this period.') }}</p>
+                </section>
+                <p class="qstats-note">{{ _('Counted from the DNS queries devices send to the router, from the GADNET Browser gateway and from what the GADNET Browser refused on its own: only the AI service is recorded, never the address visited. A request can be refused by an AI rule or by another list.') }}</p>
+            </div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="ai-tab-rules" aria-labelledby="ai-tab-btn-rules" hidden tabindex="-1">
+            <div class="info-box info-box-info" role="note">
+                <strong>{{ _('The most specific rule wins') }}</strong>
+                <p class="description">{{ _("A device rule beats the rule of its owner, a person's rule beats their role, a role beats the zone, and a zone beats the rule for everyone. With no rule for everyone, AI is unrestricted. A zone whose DNS policy forbids personal overrides keeps its block even for people and devices allowed here; on an address two people share, only what both may reach is allowed.") }}</p>
+            </div>
+            <div class="table-responsive">
+                <table class="admin-table" id="ai-rules-table">
+                    <caption class="sr-only">{{ _('AI access rules') }}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Applies to') }}</th>
+                            <th scope="col">{{ _('Access') }}</th>
+                            <th scope="col">{{ _('Allowed services') }}</th>
+                            <th scope="col">{{ _('When') }}</th>
+                            <th scope="col">{{ _('Status') }}</th>
+                            <th scope="col"><span class="sr-only">{{ _('Actions') }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="ai-rules-tbody"></tbody>
+                </table>
+            </div>
+            <div id="ai-rules-empty" class="empty-state hidden">
+                <img src="/static/images/icons/32/shield.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                <h3>{{ _('No AI rules yet') }}</h3>
+                <p>{{ _('Every device may reach every AI service. Add a rule for everyone to block AI by default, then allow chosen services where they are needed.') }}</p>
+            </div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="ai-tab-preview" aria-labelledby="ai-tab-btn-preview" hidden tabindex="-1">
+            <p class="description">{{ _('Pick a zone, a person or a device to see which AI services the rules let through right now.') }}</p>
+            <form id="ai-preview-form" class="form-grid ai-preview-form">
+                <div class="form-group">
+                    <label for="ai-preview-zone">{{ _('Zone') }}</label>
+                    <select id="ai-preview-zone"><option value="">{{ _('Any') }}</option></select>
+                </div>
+                <div class="form-group">
+                    <label for="ai-preview-user">{{ _('Person') }}</label>
+                    <select id="ai-preview-user"><option value="">{{ _('Nobody signed in') }}</option></select>
+                </div>
+                <div class="form-group">
+                    <label for="ai-preview-device">{{ _('Device') }}</label>
+                    <select id="ai-preview-device"><option value="">{{ _('Any') }}</option></select>
+                </div>
+                <div class="form-group ai-preview-submit">
+                    <button type="submit" class="btn btn-primary">
+                        <img src="/static/images/icons/18/eye.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Check') }}
+                    </button>
+                </div>
+            </form>
+            <p class="qstats-note" id="ai-preview-summary" role="status" aria-live="polite"></p>
+            <div class="ai-service-grid" id="ai-preview-result"></div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="ai-tab-services" aria-labelledby="ai-tab-btn-services" hidden tabindex="-1">
+            <div class="info-box info-box-warning" role="note">
+                <strong>{{ _('What the router can and cannot see') }}</strong>
+                <p class="description">{{ _('The router decides by the name a device looks up, not by the app or account. AI built into Google and Bing search is controlled in the GADNET Browser only (its own entries in the catalogue); AI inside other shared services (Microsoft 365, Gemini in Gmail and Android, Meta AI in WhatsApp, Grok in X) is not covered without blocking the whole service. Models that already run on a device need no network. A VPN or private DNS bypasses the router: block the VPN category or use GADNET Browser only on devices where it matters.') }}</p>
+            </div>
+            <p class="qstats-note" id="ai-catalog-source"></p>
+            <div class="table-responsive">
+                <table class="admin-table" id="ai-catalog-table">
+                    <caption class="sr-only">{{ _('AI service catalogue') }}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Service') }}</th>
+                            <th scope="col">{{ _('Kind') }}</th>
+                            <th scope="col">{{ _('Host names') }}</th>
+                            <th scope="col">{{ _('Note') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ai-catalog-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="ai-error" class="info-box info-box-danger hidden" role="alert">
+        <strong>{{ _('Error loading data') }}</strong>
+        <p class="description" id="ai-error-detail"></p>
+    </div>
+</div>
+
+<dialog data-config-sheet="" id="ai-rule-modal" class="modal" aria-labelledby="ai-rule-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="ai-rule-modal-title">{{ _('Add Rule') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-ai-rule">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="ai-rule-form">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="ai-rule-scope">{{ _('Applies to') }}</label>
+                        <select id="ai-rule-scope" required>
+                            <option value="all">{{ _('Everyone') }}</option>
+                            <option value="zone">{{ _('Zone') }}</option>
+                            <option value="role">{{ _('Role') }}</option>
+                            <option value="user">{{ _('Person') }}</option>
+                            <option value="device">{{ _('Device') }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="ai-rule-target-group" hidden>
+                        <label for="ai-rule-target">{{ _('Which one') }} <span class="required" aria-hidden="true">*</span></label>
+                        <select id="ai-rule-target"></select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <span class="form-label" id="ai-rule-mode-label">{{ _('Access') }}</span>
+                    <div class="radio-group" role="radiogroup" aria-labelledby="ai-rule-mode-label">
+                        <label class="radio-option">
+                            <input type="radio" name="ai-rule-mode" value="block_all" checked>
+                            <span class="radio-option-label">
+                                <strong>{{ _('Block all AI') }}</strong>
+                                <span class="radio-option-help">{{ _('No service from the catalogue is reachable.') }}</span>
+                            </span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="ai-rule-mode" value="allow_selected">
+                            <span class="radio-option-label">
+                                <strong>{{ _('Only chosen services') }}</strong>
+                                <span class="radio-option-help">{{ _('The services ticked below are reachable, every other one is blocked.') }}</span>
+                            </span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="ai-rule-mode" value="allow_all">
+                            <span class="radio-option-label">
+                                <strong>{{ _('Allow all AI') }}</strong>
+                                <span class="radio-option-help">{{ _('Lifts the AI block of a broader rule.') }}</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <fieldset class="form-group" id="ai-rule-services-group" hidden>
+                    <legend class="form-label">{{ _('Allowed services') }}</legend>
+                    <div id="ai-rule-services" class="ai-service-picker"></div>
+                </fieldset>
+
+                <h3 class="form-section-title">{{ _('When') }}</h3>
+                <div class="form-group">
+                    <label class="checkbox-label"><input type="checkbox" id="ai-rule-scheduled" aria-describedby="ai-rule-scheduled-hint"> {{ _('Only at certain times') }}</label>
+                    <small class="form-hint" id="ai-rule-scheduled-hint">{{ _('Outside these hours the next broader rule applies. Changes take effect within a minute.') }}</small>
+                </div>
+                <div id="ai-rule-schedule-fields" hidden>
+                    <div class="checkbox-row" id="ai-rule-days">
+                        <label class="checkbox-label"><input type="checkbox" value="monday" checked> {{ _('Mon') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" value="tuesday" checked> {{ _('Tue') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" value="wednesday" checked> {{ _('Wed') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" value="thursday" checked> {{ _('Thu') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" value="friday" checked> {{ _('Fri') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" value="saturday"> {{ _('Sat') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" value="sunday"> {{ _('Sun') }}</label>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="ai-rule-start">{{ _('From') }}</label>
+                            <input type="time" id="ai-rule-start" value="16:00">
+                        </div>
+                        <div class="form-group">
+                            <label for="ai-rule-end">{{ _('To') }}</label>
+                            <input type="time" id="ai-rule-end" value="19:00">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="checkbox-label"><input type="checkbox" id="ai-rule-enabled" checked> {{ _('Rule is on') }}</label>
+                </div>
+                <p class="form-error hidden" id="ai-rule-error" role="alert"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-ai-rule">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary" id="btn-save-ai-rule">{{ _('Save') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/ai-access.js?v={{ asset_version }}"></script>
+{% endblock %}
+
+{% block footer %}
+{% include "partials/admin_footer.html" with context %}
+{% endblock %}

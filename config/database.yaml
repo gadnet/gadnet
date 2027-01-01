@@ -1,0 +1,35 @@
+redis:
+  host: "localhost"
+  port: 6379
+  db: 0
+
+  password: "${REDIS_PASSWORD}"
+
+  max_connections: 20
+  retry_on_timeout: true
+  socket_keepalive: true
+  socket_keepalive_options: {}
+
+  socket_connect_timeout: 5
+  socket_timeout: 5
+
+  decode_responses: true
+  encoding: "utf-8"
+
+sqlite:
+  database_path: "/var/lib/gadnet/gadnet.db"
+  timeout: 30
+  isolation_level: null
+  check_same_thread: false
+
+  journal_mode: "WAL"
+  synchronous: "NORMAL"
+  cache_size: "-64000"  # 64MB cache
+  temp_store: "MEMORY"
+
+  backup:
+    enabled: true
+    interval: 3600
+    retention_days: 30
+    path: "/var/backup/gadnet/db"
+

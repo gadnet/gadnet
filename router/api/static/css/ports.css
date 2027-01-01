@@ -1,0 +1,809 @@
+.ports-page [hidden] {
+    display: none !important;
+}
+
+.ports-page {
+    --port-wan: #60a5fa;
+    --port-lan: #4ade80;
+    --port-trunk: #a78bfa;
+    --port-off: #6b7280;
+    --port-new: #fbbf24;
+    --port-zone: #2dd4bf;
+    --port-wan2: #93c5fd;
+    --port-socket: #0b0f14;
+    --port-chassis: linear-gradient(180deg, #2a313b 0%, #1b2027 100%);
+}
+
+[data-theme="light"] .ports-page {
+    --port-socket: #1f2933;
+    --port-chassis: linear-gradient(180deg, #d9dee5 0%, #bfc6cf 100%);
+}
+
+.ports-live {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.ports-chassis {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 8.5rem));
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: 14px;
+    background: var(--port-chassis);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.35);
+    min-height: 9rem;
+}
+
+.ports-chassis-empty {
+    grid-column: 1 / -1;
+    align-self: center;
+    text-align: center;
+    color: var(--color-text-muted);
+}
+
+.port {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.75rem 0.5rem 0.6rem;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.18);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.ports-chassis.is-entering {
+    animation: ports-in 0.35s ease-out;
+}
+
+.port:hover,
+.port:focus-visible {
+    transform: translateY(-2px);
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.port[aria-pressed="true"] {
+    border-color: var(--accent);
+}
+
+.port.leaving {
+    animation: port-out 0.35s ease-in forwards;
+}
+
+@keyframes ports-in {
+    from { opacity: 0; transform: translateY(0.25rem); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes port-out {
+    to { opacity: 0; transform: scale(0.6); }
+}
+
+.port-socket {
+    position: relative;
+    width: 3.4rem;
+    height: 2.7rem;
+    border-radius: 4px;
+    background: var(--port-socket);
+    border: 3px solid var(--port-role, var(--port-off));
+    box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.7);
+}
+
+.port-socket::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -3px;
+    width: 1.3rem;
+    height: 0.55rem;
+    transform: translateX(-50%);
+    background: var(--port-socket);
+    border: 3px solid var(--port-role, var(--port-off));
+    border-top: 0;
+    border-radius: 0 0 3px 3px;
+}
+
+.port-socket::after {
+    content: "";
+    position: absolute;
+    top: 0.3rem;
+    left: 0.45rem;
+    right: 0.45rem;
+    height: 0.6rem;
+    background: repeating-linear-gradient(90deg, #d4a73a 0 2px, transparent 2px 0.32rem);
+    opacity: 0.85;
+}
+
+.port-leds {
+    position: absolute;
+    top: 0.8rem;
+    left: 50%;
+    width: 3.9rem;
+    transform: translateX(-50%);
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+}
+
+.ports-led {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--bg-tertiary);
+}
+
+.ports-led.on {
+    background: var(--ok-fill);
+    box-shadow: 0 0 6px #4ade80;
+}
+
+.ports-led.activity.on {
+    background: #fbbf24;
+    box-shadow: 0 0 6px #fbbf24;
+    animation: port-blink 1.2s steps(2, start) infinite;
+}
+
+@keyframes port-blink {
+    to { visibility: hidden; }
+}
+
+.port-name {
+    font-family: var(--font-family-mono, ui-monospace, monospace);
+    font-size: 0.8rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.port-role {
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    color: var(--text-primary);
+    background: var(--port-role, var(--port-off));
+}
+
+.port-speed {
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+}
+
+.port.role-wan, .ports-swatch.role-wan { --port-role: var(--port-wan); }
+.port.role-lan, .ports-swatch.role-lan { --port-role: var(--port-lan); }
+.port.role-trunk, .ports-swatch.role-trunk { --port-role: var(--port-trunk); }
+.port.role-off, .ports-swatch.role-off { --port-role: var(--port-off); }
+.port.role-new, .ports-swatch.role-new { --port-role: var(--port-new); }
+.port.role-zone, .ports-swatch.role-zone { --port-role: var(--port-zone); }
+.port.role-wan2, .ports-swatch.role-wan2 { --port-role: var(--port-wan2); }
+
+.port.role-new .port-socket {
+    animation: port-attention 1.6s ease-in-out infinite;
+}
+
+@keyframes port-attention {
+    50% { box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.7), 0 0 0 6px rgba(251, 191, 36, 0.25); }
+}
+
+.port.no-cable .port-socket {
+    opacity: 0.75;
+}
+
+.port.bus-usb::before {
+    content: "USB";
+    position: absolute;
+    top: 0.2rem;
+    right: 0.35rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ports-chassis.is-entering,
+    .port.leaving,
+    .port.role-new .port-socket,
+    .ports-led.activity.on {
+        animation: none;
+    }
+}
+
+.ports-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    list-style: none;
+    margin: 0.9rem 0 0.75rem;
+    padding: 0;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.ports-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.ports-swatch {
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 3px;
+    background: var(--port-role);
+}
+
+.ports-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.35rem 1rem;
+    margin: 0 0 1rem;
+    font-size: 0.9rem;
+}
+
+.ports-facts dt {
+    color: var(--color-text-muted);
+}
+
+.ports-facts dd {
+    margin: 0;
+    word-break: break-all;
+}
+
+.ports-roles {
+    display: grid;
+    gap: 0.5rem;
+    border: 0;
+    margin: 0 0 1rem;
+    padding: 0;
+}
+
+.ports-role-option {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    padding: 0.6rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--bento-border, color-mix(in srgb, var(--text-primary) 8%, transparent));
+    cursor: pointer;
+}
+
+.ports-role-option:has(input:checked) {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.ports-role-option small {
+    display: block;
+    color: var(--color-text-muted);
+}
+
+.ports-suggestion {
+    margin: 0 0 1rem;
+}
+
+.ports-switch-actions {
+    margin-top: 0.6rem;
+}
+
+.ports-checks,
+.ports-unsupported {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+}
+
+.ports-check {
+    display: grid;
+    grid-template-columns: 1.25rem 1fr;
+    gap: 0.5rem;
+    align-items: start;
+    font-size: 0.9rem;
+}
+
+.ports-check img {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0.1rem;
+}
+
+.ports-check-ref {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+}
+
+.ports-check.sev-critical { color: var(--bento-danger, #f87171); }
+.ports-check.sev-warning { color: var(--bento-warning, #fbbf24); }
+
+.ports-settings {
+    margin-top: 1.25rem;
+    border-top: 1px solid var(--bento-border, color-mix(in srgb, var(--text-primary) 8%, transparent));
+    padding-top: 0.75rem;
+}
+
+.ports-settings summary {
+    cursor: pointer;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+}
+
+.ports-setting {
+    display: grid;
+    min-width: 0;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+}
+
+.ports-page .form-input,
+.ports-page .form-select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--border-color, color-mix(in srgb, var(--text-primary) 18%, transparent));
+    border-radius: 10px;
+    background-color: var(--bg-secondary, #151b29);
+    color: var(--text-primary, #f9fafb);
+    font: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ports-page .form-select {
+    padding-right: 2.5rem;
+}
+
+.ports-page .form-input::placeholder {
+    color: var(--color-text-muted, #9ca3af);
+}
+
+.ports-page .form-input:focus,
+.ports-page .form-select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(17, 157, 164, 0.22);
+}
+
+.ports-page .form-input:disabled,
+.ports-page .form-select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.ports-page input[type="checkbox"],
+.ports-page input[type="radio"] {
+    accent-color: var(--color-action);
+}
+
+.ports-setting small {
+    color: var(--color-text-muted);
+}
+
+.ports-trunk {
+    margin: 0 0 1rem;
+}
+
+.ports-trunk-row {
+    display: grid;
+    grid-template-columns: 1fr auto 6rem;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.25rem 0;
+}
+
+.ports-trunk-vid-label {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.port.role-orphan { --port-role: var(--port-new); }
+
+.switches-mode:empty {
+    display: none;
+}
+
+.switch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.switches-toolbar {
+    margin: 0 0 1rem;
+}
+
+.switches-list {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.ports-workspace {
+    display: grid;
+    gap: 1.25rem;
+    margin-block-end: clamp(1.75rem, 4vw, 3rem);
+}
+
+.ports-topology {
+    min-width: 0;
+}
+
+.ports-topology .card-title {
+    margin-block: 0 0.75rem;
+}
+
+.ports-topology-node {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid var(--border-primary, #374151);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.ports-topology-node:hover,
+.ports-topology-node:focus-visible {
+    border-color: var(--accent);
+    background: var(--bg-tertiary);
+    text-decoration: underline;
+}
+
+.ports-topology-node strong,
+.ports-topology-node small {
+    display: block;
+}
+
+.ports-topology-node small,
+.ports-topology-branch-label {
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+}
+
+.ports-topology-icon {
+    flex: 0 0 1rem;
+    block-size: 1rem;
+    background: currentColor;
+    -webkit-mask: var(--topology-icon) center / contain no-repeat;
+    mask: var(--topology-icon) center / contain no-repeat;
+}
+
+.ports-topology-router { --topology-icon: url("/static/images/icons/16/router.png"); }
+.ports-topology-switch { --topology-icon: url("/static/images/icons/16/network.png"); }
+
+.ports-topology-tree,
+.ports-topology-switches,
+.ports-topology-unknown {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ports-topology-tree {
+    margin-inline-start: 0.95rem;
+    padding: 0.55rem 0 0.15rem;
+    padding-inline-start: 0.8rem;
+    border-inline-start: 1px solid var(--border-primary, #374151);
+}
+
+.ports-topology-tree > li {
+    position: relative;
+}
+
+.ports-topology-tree > li::before {
+    position: absolute;
+    inset-block-start: 0.65rem;
+    inset-inline-start: -0.8rem;
+    inline-size: 0.6rem;
+    border-block-start: 1px solid var(--border-primary, #374151);
+    content: "";
+}
+
+.ports-topology-unknown {
+    margin-block-start: 0.75rem;
+}
+
+.ports-topology-branch-label {
+    display: block;
+    margin-block-end: 0.25rem;
+}
+
+@media (min-width: 1024px) {
+    .ports-workspace {
+        grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
+        align-items: start;
+    }
+
+    .ports-devices {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .ports-topology {
+        position: sticky;
+        inset-block-start: 1rem;
+        grid-column: 2;
+        grid-row: 1;
+        max-block-size: calc(100vh - 2rem);
+        max-block-size: calc(100dvh - 2rem);
+        overflow: auto;
+    }
+}
+
+.ports-devices {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.ports-device {
+    min-width: 0;
+    padding: 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-primary, #374151);
+    scroll-margin-block-start: 4rem;
+}
+
+.ports-device.is-topology-target {
+    border-color: var(--accent);
+}
+
+.ports-device-detail:not(:empty) {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--bento-border, color-mix(in srgb, var(--text-primary) 8%, transparent));
+}
+
+.switch-unit-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.switch-unit-title {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.switch-unit-sub {
+    margin: 0.2rem 0 0;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+}
+
+.switch-badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    color: var(--text-primary);
+    background: var(--port-off);
+}
+
+.switch-badge.on {
+    background: var(--port-lan);
+}
+
+.switch-checks {
+    margin-bottom: 0.75rem;
+}
+
+.switch-chassis {
+    min-height: 0;
+}
+
+.switch-uplink-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+}
+
+.switch-uplink-choice .ports-setting {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.port-detail {
+    display: grid;
+    gap: 0.85rem;
+    container-type: inline-size;
+}
+
+.port-diagram {
+    display: grid;
+    grid-template-areas: "link link" "start end";
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+}
+
+.port-diagram-link,
+.port-diagram-side {
+    min-width: 0;
+    padding: 0.8rem;
+    border: 1px solid var(--border-primary, #374151);
+    border-radius: 10px;
+    background: var(--bg-secondary);
+}
+
+.port-diagram-link {
+    grid-area: link;
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.35rem;
+    text-align: center;
+}
+
+.port-diagram-link .port-socket {
+    --port-role: var(--port-off);
+}
+
+.port-diagram-link.is-up .port-socket {
+    --port-role: var(--port-lan);
+}
+
+.port-interface-name {
+    overflow-wrap: anywhere;
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+}
+
+.port-diagram-side-start { grid-area: start; }
+.port-diagram-side-end { grid-area: end; }
+
+.port-diagram.is-directional > .port-diagram-side-start {
+    border-block-start-color: var(--port-wan);
+}
+
+.port-diagram.is-directional > .port-diagram-side-end {
+    border-block-start-color: var(--port-trunk);
+}
+
+.router-port-summary {
+    margin-block-end: 1rem;
+}
+
+.port-detail h4,
+.port-detail h5 {
+    margin: 0;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.port-traffic-metrics,
+.port-setting-grid {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0.65rem 0 0;
+}
+
+.port-traffic-metric,
+.port-setting {
+    min-width: 0;
+    display: grid;
+    gap: 0.18rem;
+    overflow-wrap: anywhere;
+}
+
+.port-traffic-metric + .port-traffic-metric {
+    padding-block-start: 0.55rem;
+    border-block-start: 1px solid var(--border-primary, #374151);
+}
+
+.port-traffic-metric dd,
+.port-setting dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.port-traffic-metric dt,
+.port-setting dt,
+.port-traffic .description {
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+}
+
+.port-setting-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+}
+
+.port-setting {
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--border-primary, #374151);
+    border-radius: 8px;
+}
+
+.port-diagram-arrow {
+    display: none;
+}
+
+@container (min-width: 32rem) {
+    .port-diagram {
+        grid-template-areas: "start link end";
+        grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 0.65fr) minmax(0, 1fr);
+    }
+
+    .port-diagram-arrow {
+        position: absolute;
+        display: block;
+        inset-block-start: 50%;
+        transform: translateY(-50%);
+        color: var(--color-text-muted);
+    }
+
+    .port-diagram-arrow-in { inset-inline-start: -0.95rem; }
+    .port-diagram-arrow-out { inset-inline-end: -0.95rem; }
+}
+
+.switch-vlans {
+    overflow-x: auto;
+}
+
+.switch-vlan-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.switch-vlan-table th,
+.switch-vlan-table td {
+    text-align: left;
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--bento-border, color-mix(in srgb, var(--text-primary) 8%, transparent));
+}
+
+.switch-vlan-table th {
+    color: var(--color-text-muted);
+    font-weight: 600;
+}
+
+dialog.switch-dialog:focus {
+    outline: none;
+}
+
+dialog.modal.switch-dialog .switch-form :is(input.form-input, select.form-select):focus {
+    outline: none;
+    box-shadow: none;
+    border-color: var(--accent);
+}
+
+.switch-form .modal-body {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.switch-form-error {
+    margin: 0;
+    color: var(--bento-danger, #f87171);
+}

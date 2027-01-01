@@ -1,0 +1,33 @@
+{
+    "status": "healthy",
+    "certificates": [
+        {
+            "name": "admin.gadnet",
+            "type": "server",
+            "status": "valid",
+            "days_until_expiry": 90,
+            "severity": "medium"
+        },
+        {
+            "name": "admin-pq.gadnet",
+            "type": "server",
+            "status": "valid",
+            "days_until_expiry": 88,
+            "severity": "medium"
+        },
+        {
+            "name": "printer.lan",
+            "type": "local_server",
+            "status": "valid",
+            "days_until_expiry": 36,
+            "severity": "high"
+        },
+        {
+            "name": "GADNET Intermediate CA",
+            "type": "intermediate",
+            "status": "valid",
+            "days_until_expiry": 1810,
+            "severity": "low"
+        }
+    ]
+}

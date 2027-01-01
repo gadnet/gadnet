@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% set current_page = 'printing' %}
+{% set breadcrumb = _('Printer Management') %}
+
+{% block title %}{{ _('Printer Management') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Dual-mode printer feature: privacy (reflector + per-MAC firewall pinhole) or audit (GADNET as IPP proxy).') }}{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/js/printing.js?v={{ asset_version }}" as="script">
+{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/printing.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content network-page bg-dark-gradient printing-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header">
+        <div class="printing-heading network-heading">
+            <h1>{{ _('Printer Management') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+            <p class="description sh-prose">
+                {{ _('Pick the mode that fits your privacy/audit trade-off. Privacy keeps the printer reachable directly with only connection metadata logged. Audit puts GADNET in between for full job lifecycle visibility (user, document hash, pages, bytes) at the cost of PII retention on the device.') }}
+            </p>
+        </div>
+        <button type="button" class="btn btn-secondary network-refresh" id="printing-refresh">{{ _('Refresh') }}</button>
+    </div>
+
+
+    <div id="printing-error" class="info-box info-box-danger hidden" role="alert" style="margin-bottom: 1.5rem;">
+        <strong>{{ _('Error loading data') }}</strong>
+        <p class="description" id="printing-error-detail"></p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card card-glass"
+             id="printing-mode-card"
+             data-state="loading"
+             role="region"
+             aria-live="polite">
+            <div class="stat-label">{{ _('Configured print mode') }}</div>
+            <div class="pqc-verdict-row">
+                <span class="verdict-dot" id="printing-mode-dot" aria-hidden="true"></span>
+                <span class="pqc-verdict-headline" id="printing-mode-headline">{{ _('Checking…') }}</span>
+            </div>
+            <div class="description" id="printing-mode-source">-</div>
+        </div>
+
+        <div class="stat-card card-glass">
+            <div class="stat-label">{{ _('Configured printers') }}</div>
+            <div class="stat-value" id="printing-target-count">-</div>
+            <div class="description">{{ _('Devices marked as printer_target (the printer itself).') }}</div>
+        </div>
+
+        <div class="stat-card card-glass">
+            <div class="stat-label">{{ _('Configured consumers') }}</div>
+            <div class="stat-value" id="printing-consumer-count">-</div>
+            <div class="description">{{ _('Devices marked as printer_consumer (allowed to print).') }}</div>
+        </div>
+
+        <div class="stat-card card-glass">
+            <div class="stat-label">{{ _('In-flight jobs') }}</div>
+            <div class="stat-value" id="printing-in-flight">-</div>
+            <div class="description">{{ _('Audit-mode jobs currently being parsed or forwarded.') }}</div>
+        </div>
+    </div>
+
+    <p class="description">{{ _('The mode and device counts describe configuration. They do not confirm printer reachability or the health of discovery, proxy and firewall services. Counts include inactive assignments; disabled mode does not share printers.') }}</p>
+    <p id="printing-feedback" class="description" role="status" aria-live="polite"></p>
+
+    <div class="bento-2-col">
+        <div class="card card-glass" style="margin-bottom: 0;">
+            <div class="card-header">
+                <h3>{{ _('Mode') }}</h3>
+                <p class="description">
+                    {{ _('Recommended: Privacy. Audit only if you genuinely need a log of who printed what (regulatory, family print station, etc.).') }}
+                </p>
+            </div>
+            <div class="mode-radio-group" role="radiogroup" aria-label="{{ _('Print mode') }}">
+                <label class="mode-radio-card" data-mode="privacy">
+                    <input type="radio" name="print_mode" value="privacy" id="mode-privacy">
+                    <strong>{{ _('Privacy (recommended)') }}</strong>
+                    <p>{{ _('Reflector + per-MAC firewall pinhole. iPhone/Android/laptop print natively to the real printer. GADNET sees only connection metadata.') }}</p>
+                </label>
+                <label class="mode-radio-card" data-mode="audit">
+                    <input type="radio" name="print_mode" value="audit" id="mode-audit">
+                    <strong>{{ _('Audit') }}</strong>
+                    <p>{{ _('GADNET as IPP proxy. Full job lifecycle audit (user, document hash, pages). Jobs persisted AES-GCM for the retention window. PII implications.') }}</p>
+                </label>
+                <label class="mode-radio-card" data-mode="disabled">
+                    <input type="radio" name="print_mode" value="disabled" id="mode-disabled">
+                    <strong>{{ _('Disabled') }}</strong>
+                    <p>{{ _('No reflector, no proxy, no firewall pinhole. Default state - printer not shared.') }}</p>
+                </label>
+            </div>
+            <button class="btn btn-primary" id="printing-mode-apply" disabled>
+                {{ _('Apply mode change') }}
+            </button>
+        </div>
+
+        <div class="card card-glass" id="printing-config-card" style="margin-bottom: 0;">
+            <div class="card-header">
+                <h3>{{ _('Retention & quotas (audit mode)') }}</h3>
+                <p class="description">
+                    {{ _('Live-editable. Lower retention = stronger GDPR data minimisation. Quota=0 means unlimited.') }}
+                </p>
+            </div>
+            <div class="form-grid">
+                <label>
+                    <span>{{ _('Retention (hours)') }}</span>
+                    <input type="number" id="cfg-retention" min="1" max="168" step="1" required>
+                </label>
+                <label>
+                    <span>{{ _('Daily page quota (per MAC)') }}</span>
+                    <input type="number" id="cfg-pages" min="0" max="100000" step="1" required>
+                </label>
+                <label>
+                    <span>{{ _('Daily byte quota (per MAC, bytes)') }}</span>
+                    <input type="number" id="cfg-bytes" min="0" max="5368709120" step="1" required>
+                </label>
+                <label>
+                    <span>{{ _('Drain timeout (seconds)') }}</span>
+                    <input type="number" id="cfg-drain" min="5" max="900" step="1" required>
+                </label>
+                <label class="full-width" style="grid-column: 1 / -1;">
+                    <span>{{ _('AirPrint advertised name') }}</span>
+                    <input type="text" id="cfg-airprint-name" maxlength="63">
+                </label>
+            </div>
+            <button class="btn btn-secondary" id="printing-config-apply" disabled style="margin-top: var(--space-4);">
+                {{ _('Save quotas & retention') }}
+            </button>
+        </div>
+    </div>
+
+    <div class="card card-glass">
+        <div class="card-header">
+            <h3>{{ _('Printers and consumers') }}</h3>
+            <p class="description">
+                {{ _('Mark the printer in iot as printer_target. Trusted devices that should be able to print get printer_consumer. Reapply happens automatically after every change.') }}
+            </p>
+        </div>
+        <div class="table-responsive">
+            <table class="admin-table" id="printing-devices">
+                <thead>
+                    <tr>
+                        <th>{{ _('MAC') }}</th>
+                        <th>{{ _('Name') }}</th>
+                        <th>{{ _('Zone') }}</th>
+                        <th>{{ _('IP') }}</th>
+                        <th>{{ _('Active') }}</th>
+                        <th>{{ _('Target') }}</th>
+                        <th>{{ _('Consumer') }}</th>
+                    </tr>
+                </thead>
+                <tbody id="printing-devices-body">
+                    <tr>
+                        <td colspan="7">
+                            <div class="skeleton-card-content">
+                                <div class="skeleton skeleton-text"></div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card card-glass" id="printing-jobs-card" hidden>
+        <div class="card-header">
+            <h3>{{ _('Recent audit jobs') }}</h3>
+            <p class="description">
+                {{ _('Audit mode only. Job bodies live AES-GCM-encrypted in /data/encrypted/print-jobs/ and are purged at the retention window above.') }}
+            </p>
+        </div>
+        <div class="table-responsive">
+            <table class="admin-table" id="printing-jobs">
+                <thead>
+                    <tr>
+                        <th>{{ _('Job ID') }}</th>
+                        <th>{{ _('Owner MAC') }}</th>
+                        <th>{{ _('Printer MAC') }}</th>
+                        <th>{{ _('Bytes') }}</th>
+                        <th>{{ _('Pages') }}</th>
+                        <th>{{ _('State') }}</th>
+                        <th>{{ _('Created') }}</th>
+                        <th>{{ _('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody id="printing-jobs-body">
+                    <tr><td colspan="8">{{ _('No jobs.') }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script id="printing-initial-payload" type="application/json">
+{{ initial_payload_json | safe }}
+</script>
+<script defer src="/static/js/printing.js?v={{ asset_version }}"></script>
+{% endblock %}

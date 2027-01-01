@@ -1,0 +1,30 @@
+{
+  "kind": "security",
+  "summary": "Internet access rules per zone and device, a blocklist of known malicious addresses, call protection, network segments on ports, a history view for people, devices and zones, and rules that follow a device when it is renamed, merged or removed.",
+  "summary_pl": "Reguły dostępu do internetu dla strefy i urządzenia, blokada znanych złośliwych adresów, ochrona podczas rozmów, segmenty sieci na portach, historia osób, urządzeń i stref oraz reguły, które idą za urządzeniem przy scaleniu lub usunięciu.",
+  "fix": [
+    "New Internet Access page: let a zone or a single device reach only the servers you allow (domains, address ranges, ports, or your Domain Filtering lists), or nothing at all, on a schedule if you like",
+    "Connections to bare IP addresses no longer bypass your rules, and open connections are cut when a rule becomes stricter",
+    "Internet access rules also apply to pages and calls in the GADNET Browser, and can be set for a person or a household role",
+    "The zone card shows whether its internet is on, off, limited to allowed destinations, or blocked by a rule",
+    "Optionally, the router suggests the destinations a device actually uses, so an allow list can be built with one click (off by default)",
+    "Addresses on public lists of known malware servers are blocked for every device",
+    "Better detection of devices that call home to attacker servers, including on every network bridge and over long intervals",
+    "Call protection: when a person is on a phone call and opens their bank on any of their devices, the household is warned (needs the GADNET Browser on that phone)",
+    "Ports page: create a new network segment with its own VLAN and address range straight from a port",
+    "A device behind a VLAN switch stays in the zone of its port and no longer drops off every two minutes",
+    "Tagged VLAN frames can no longer cross the home network unfiltered",
+    "A new network port stays disconnected until you approve it, also on a router set up over Wi-Fi only, and a managed switch is never changed without your consent",
+    "The internet port comes back by itself when its USB adapter is plugged in again",
+    "History: see sign-ins, zone and address changes of a person, a device or a zone, newest first",
+    "Deleting a zone, device, person or role also removes the filtering, AI and internet rules that named it",
+    "Merging two records of the same device keeps its owner, rules and GADNET Browser setting",
+    "DNS rules follow the address a device has now, right after it gets a new one",
+    "A device waiting for approval is recognised by its address and its hardware address",
+    "The GADNET Browser loads its policy and pages faster, and the router does less work per page",
+    "Add an administrator passkey to another of your own devices with a QR code from the Credentials page",
+    "Right after a restart the dashboard says it is collecting data instead of showing No internet or failing checks"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": true
+}

@@ -1,0 +1,448 @@
+{% extends "base.html" %}
+{% set current_page = 'internet-access' %}
+{% set breadcrumb = _('Internet Access') %}
+
+{% block title %}{{ _('Internet Access') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('What each zone and device may reach on the internet') }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/dns-filter.css?v={{ asset_version }}-policy-flow">
+<link rel="stylesheet" href="/static/css/ai-access.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/css/internet-access.css?v={{ asset_version }}-destination-check">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient internet-access-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header">
+        <h1>{{ _('Internet Access') }}</h1>
+        {% include 'partials/page_freshness.html' %}
+        <p class="description">{{ _('Decide what each zone, role, person and device may reach on the internet: everything, only the destinations of chosen profiles (for example the update and cloud servers of a manufacturer), or nothing. Refused connections are rejected at once and shown here as suggestions.') }}</p>
+    </div>
+
+    <div class="page-actions">
+        <div class="btn-group">
+            <button type="button" class="btn btn-primary" id="btn-add-inet-rule" aria-haspopup="dialog">
+                <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Add Rule') }}
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-add-inet-profile" aria-haspopup="dialog">
+                <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Add Profile') }}
+            </button>
+            <button type="button" class="btn-refresh" id="btn-refresh-inet" aria-label="{{ _('Refresh') }}">
+                <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Refresh') }}
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-grid" id="inet-stats">
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="inet-stat-rules">-</div>
+            <div class="stat-label">{{ _('Active rules') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="inet-stat-profiles">-</div>
+            <div class="stat-label">{{ _('Profiles') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="inet-stat-applied">-</div>
+            <div class="stat-label">{{ _('Last applied') }}</div>
+        </div>
+    </div>
+
+    <section class="card card-glass inet-check" id="inet-check" aria-labelledby="inet-check-title">
+        <h2 class="inet-check-title" id="inet-check-title">{{ _('Who decides now') }}</h2>
+        <p class="description">{{ _('Pick a device to see which rule gives it internet at this moment. Add the person signed in to its GADNET Browser to include their own and their roles\' rules.') }}</p>
+        <div class="form-grid inet-check-form">
+            <div class="form-group">
+                <label for="inet-check-device">{{ _('Device') }}</label>
+                <select id="inet-check-device"></select>
+            </div>
+            <div class="form-group">
+                <label for="inet-check-zone">{{ _('Zone') }}</label>
+                <select id="inet-check-zone" aria-describedby="inet-check-zone-hint"></select>
+                <small class="form-hint" id="inet-check-zone-hint">{{ _('Filled in from the device. A zone alone shows what its devices without a rule of their own get.') }}</small>
+            </div>
+            <div class="form-group">
+                <label for="inet-check-user">{{ _('Signed in to the GADNET Browser') }}</label>
+                <select id="inet-check-user"></select>
+            </div>
+        </div>
+        <div class="inet-check-result" id="inet-check-result" aria-live="polite" hidden></div>
+        {% include 'partials/connection_policy_flow.html' %}
+        <form id="inet-destination-form" class="inet-destination-form"
+              data-label-choose-zone="{{ _('Choose a zone to check the connection.') }}"
+              data-label-empty="{{ _('Enter a domain, a public IPv4 address, or both.') }}"
+              data-label-missing-port="{{ _('Enter both the destination IPv4 and port.') }}"
+              data-label-checking="{{ _('Checking DNS and Internet Access…') }}"
+              data-label-error="{{ _('Could not complete this check.') }}">
+            <h3 class="form-section-title">{{ _('Check a destination') }}</h3>
+            <p class="form-hint">{{ _('Use the device and zone selected above. Enter a domain to check DNS. Enter the public IPv4 and TCP or UDP port used by the device to check Internet Access.') }}</p>
+            <div class="form-grid inet-check-form">
+                <div class="form-group">
+                    <label for="inet-destination-domain">{{ _('Domain (optional)') }}</label>
+                    <input type="text" id="inet-destination-domain" maxlength="253" placeholder="{{ _('example.com') }}" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="form-group">
+                    <label for="inet-destination-ip">{{ _('Public IPv4 (optional)') }}</label>
+                    <input type="text" id="inet-destination-ip" maxlength="15" inputmode="decimal" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="inet-destination-port">{{ _('Destination port') }}</label>
+                    <input type="number" id="inet-destination-port" min="1" max="65535" value="443">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-secondary" id="btn-check-inet-destination">{{ _('Check destination') }}</button>
+            <p id="inet-destination-status" class="form-hint" role="status"></p>
+            <dl class="inet-destination-results" id="inet-destination-results" aria-live="polite" hidden>
+                <div id="inet-destination-dns-row" hidden>
+                    <dt>{{ _('Domain Filtering') }}</dt>
+                    <dd id="inet-destination-dns"
+                        data-blocked="{{ _('Blocked by DNS policy') }}"
+                        data-allowed="{{ _('Allowed by a DNS exception') }}"
+                        data-no-match="{{ _('No block in DNS lists or categories') }}"></dd>
+                </div>
+                <div id="inet-destination-firewall-row" hidden>
+                    <dt>{{ _('Internet Access') }}</dt>
+                    <dd id="inet-destination-firewall"
+                        data-zone-off="{{ _('Blocked by the zone setting') }}"
+                        data-rule-blocks="{{ _('Blocked by an Internet Access rule') }}"
+                        data-profile-matches="{{ _('Allowed by an Internet Access profile') }}"
+                        data-outside-profiles="{{ _('Blocked because the address or port is outside the allowed profiles') }}"
+                        data-no-restriction="{{ _('Allowed by the Internet Access policy') }}"
+                        data-unavailable="{{ _('The applied policy or address set could not be verified') }}"></dd>
+                </div>
+            </dl>
+            <p class="form-hint">{{ _('This checks rules without opening a connection. The IPv4 result covers Internet Access for forwarded traffic. Geo-blocking, TLS, conditional rules and other protections can still affect the result.') }}</p>
+        </form>
+    </section>
+
+    <div class="card card-glass tabs-container" id="inet-tabs">
+        <nav class="tab-nav" role="tablist" aria-label="{{ _('Internet access sections') }}">
+            <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="inet-tab-rules" id="inet-tab-btn-rules" data-tab="rules">
+                <img src="/static/images/icons/18/shield.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Rules') }}
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="inet-tab-zones" id="inet-tab-btn-zones" data-tab="zones" tabindex="-1">
+                <img src="/static/images/icons/18/network.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Zones') }}
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="inet-tab-profiles" id="inet-tab-btn-profiles" data-tab="profiles" tabindex="-1">
+                <img src="/static/images/icons/18/globe.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Profiles') }}
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="inet-tab-wireguard" id="inet-tab-btn-wireguard" data-tab="wireguard" tabindex="-1">
+                <img src="/static/images/icons/18/shield.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Outgoing VPN') }}
+            </button>
+        </nav>
+
+        <div class="tab-content" role="tabpanel" id="inet-tab-wireguard" aria-labelledby="inet-tab-btn-wireguard" hidden tabindex="-1">
+            {% include 'partials/wireguard.html' %}
+        </div>
+
+        <div class="tab-content active" role="tabpanel" id="inet-tab-rules" aria-labelledby="inet-tab-btn-rules">
+            <div class="info-box info-box-info inet-rules-notice" role="note">
+                <strong>{{ _('The most specific rule decides: device, then person, then role, then zone') }}</strong>
+                <p class="description">{{ _('With no rule, a zone keeps its own internet setting from the Zones page. A rule can narrow the internet of a zone, never open a zone that has no internet access. Only IPv4 destinations can be allowed: zones do not forward IPv6 to the internet.') }} <a class="inet-zones-link" href="/admin/zones">{{ _('Open Zones') }}</a></p>
+                <p class="description">{{ _('Rules also apply to pages opened in the GADNET Browser and to its calls through the router relay: a person or role rule follows the person to any device they sign in on, and with several rules the strictest applies.') }}</p>
+            </div>
+            <div class="table-responsive" data-has-stacked>
+                <table class="admin-table" id="inet-rules-table" data-stacked>
+                    <caption class="sr-only">{{ _('Internet access rules') }}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Applies to') }}</th>
+                            <th scope="col">{{ _('Internet') }}</th>
+                            <th scope="col">{{ _('Services and profiles') }}</th>
+                            <th scope="col">{{ _('When') }}</th>
+                            <th scope="col">{{ _('Status') }}</th>
+                            <th scope="col"><span class="sr-only">{{ _('Actions') }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="inet-rules-tbody"></tbody>
+                </table>
+            </div>
+            <div id="inet-rules-empty" class="empty-state hidden">
+                <img src="/static/images/icons/32/shield.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                <h3>{{ _('No internet rules yet') }}</h3>
+                <p>{{ _('Every zone with internet access reaches every public destination. Add a profile with the servers a device needs, then a rule that allows only that profile.') }}</p>
+            </div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="inet-tab-zones" aria-labelledby="inet-tab-btn-zones" hidden tabindex="-1">
+            <p class="description">{{ _('What the devices of each zone get from the internet right now, before any device, person or role rule. Those can only narrow it for single devices.') }}</p>
+            <div class="table-responsive">
+                <table class="admin-table" id="inet-zones-table">
+                    <caption class="sr-only">{{ _('Internet access per zone') }}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Zone') }}</th>
+                            <th scope="col">{{ _('Internet now') }}</th>
+                            <th scope="col">{{ _('Decided by') }}</th>
+                            <th scope="col"><span class="sr-only">{{ _('Actions') }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="inet-zones-tbody"></tbody>
+                </table>
+            </div>
+            <div id="inet-zones-empty" class="empty-state hidden">
+                <img src="/static/images/icons/32/network.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                <h3>{{ _('No zones') }}</h3>
+                <p>{{ _('Zones are created on the Zones page.') }}</p>
+            </div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="inet-tab-profiles" aria-labelledby="inet-tab-btn-profiles" hidden tabindex="-1">
+            <div class="table-responsive">
+                <table class="admin-table" id="inet-profiles-table">
+                    <caption class="sr-only">{{ _('Internet access profiles') }}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Profile') }}</th>
+                            <th scope="col">{{ _('Destinations') }}</th>
+                            <th scope="col">{{ _('Ports') }}</th>
+                            <th scope="col">{{ _('Used by') }}</th>
+                            <th scope="col"><span class="sr-only">{{ _('Actions') }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="inet-profiles-tbody"></tbody>
+                </table>
+            </div>
+            <div id="inet-profiles-empty" class="empty-state hidden">
+                <img src="/static/images/icons/32/shield.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                <h3>{{ _('No profiles yet') }}</h3>
+                <p>{{ _('A profile names the servers a group of devices may reach. Start from a template or from what a device asked for.') }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="inet-error" class="info-box info-box-danger hidden" role="alert">
+        <strong>{{ _('Error loading data') }}</strong>
+        <p class="description" id="inet-error-detail"></p>
+    </div>
+</div>
+
+<dialog data-config-sheet="wide" id="inet-rule-modal" class="modal" aria-labelledby="inet-rule-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="inet-rule-modal-title">{{ _('Add Rule') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-inet-rule">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="inet-rule-form">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="inet-rule-scope">{{ _('Applies to') }}</label>
+                        <select id="inet-rule-scope" required>
+                            <option value="zone">{{ _('Zone') }}</option>
+                            <option value="role">{{ _('Role') }}</option>
+                            <option value="user">{{ _('Person') }}</option>
+                            <option value="device">{{ _('Device') }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="inet-rule-target">{{ _('Which one') }} <span class="required" aria-hidden="true">*</span></label>
+                        <select id="inet-rule-target" required></select>
+                    </div>
+                </div>
+                <small class="form-hint" id="inet-rule-scope-hint" hidden>{{ _('Applies to the devices this person owns (for a role: its members own) and to their GADNET Browser on any device. A device rule still wins; with several roles the strictest applies.') }}</small>
+
+                <div class="form-group">
+                    <span class="form-label" id="inet-rule-mode-label">{{ _('Internet') }}</span>
+                    <div class="radio-group" role="radiogroup" aria-labelledby="inet-rule-mode-label">
+                        <label class="radio-option" id="inet-games-vod-option" hidden>
+                            <input type="radio" name="inet-rule-mode" value="games_vod">
+                            <span class="radio-option-label">
+                                <strong>{{ _('Games and VOD (child console or TV)') }}</strong>
+                                <span class="radio-option-help">{{ _('Choose gaming and video services below. Other internet destinations are blocked. Assigning this device to a child does not enable GADNET Browser only. A browser can still reach allowed destinations.') }}</span>
+                            </span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="inet-rule-mode" value="allowlist" checked>
+                            <span class="radio-option-label">
+                                <strong>{{ _('Only allowed destinations') }}</strong>
+                                <span class="radio-option-help">{{ _('The destinations of the profiles ticked below pass; every other connection to the internet is refused.') }}</span>
+                            </span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="inet-rule-mode" value="block_all">
+                            <span class="radio-option-label">
+                                <strong>{{ _('No internet') }}</strong>
+                                <span class="radio-option-help">{{ _('Devices still reach the router and the zones they are allowed to reach.') }}</span>
+                            </span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="inet-rule-mode" value="allow_all">
+                            <span class="radio-option-label">
+                                <strong>{{ _('Full internet') }}</strong>
+                                <span class="radio-option-help">{{ _('Lifts a broader rule (for a device: its person, role and zone rules). Never opens a zone that has no internet access.') }}</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <fieldset class="form-group" id="inet-rule-services-group" hidden>
+                    <legend class="form-label">{{ _('Allowed services') }}</legend>
+                    <label class="sr-only" for="inet-service-search">{{ _('Search services') }}</label>
+                    <input type="search" id="inet-service-search" placeholder="{{ _('Search services, for example Xbox or Netflix') }}" autocomplete="off">
+                    <div id="inet-rule-services"></div>
+                    <p class="form-hint" id="inet-games-vod-hint">{{ _('Tick the services this device may use. Connectivity checks and time servers are included automatically. Availability depends on the device, region and subscription. Individual game servers and direct connections between players may need additional rules.') }}</p>
+                </fieldset>
+                <details id="inet-rule-custom-profiles" class="admin-disclosure" open>
+                    <summary id="inet-rule-custom-summary" hidden>{{ _('Additional custom profiles (optional)') }}</summary>
+                    <fieldset class="form-group" id="inet-rule-profiles-group">
+                        <legend class="form-label">{{ _('Allowed profiles') }}</legend>
+                        <div id="inet-rule-profiles" class="ai-service-picker"></div>
+                        <p class="form-hint hidden" id="inet-rule-no-profiles">{{ _('Create a profile first (Add Profile).') }}</p>
+                    </fieldset>
+                </details>
+
+                <h3 class="form-section-title">{{ _('When') }}</h3>
+                <div class="form-group">
+                    <label class="checkbox-label"><input type="checkbox" id="inet-rule-scheduled" aria-describedby="inet-rule-scheduled-hint"> {{ _('Only at certain times') }}</label>
+                    <small class="form-hint" id="inet-rule-scheduled-hint">{{ _('Outside these hours the next broader rule (person, role, zone) or the zone setting applies. Changes take effect within a minute.') }}</small>
+                </div>
+                <div id="inet-rule-schedule-fields" hidden>
+                    <p class="form-hint" id="inet-rule-timezone"></p>
+                    <p class="info-box info-box-warning hidden" id="inet-rule-schedule-mixed" role="note">{{ _('This rule has different hours on different days. Leave the days and hours untouched to keep them; changing them sets the hours below on every ticked day.') }}</p>
+                    <div class="checkbox-row" id="inet-rule-days">
+                        <label class="checkbox-label"><input type="checkbox" value="monday" checked> {{ _('Mon') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" value="tuesday" checked> {{ _('Tue') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" value="wednesday" checked> {{ _('Wed') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" value="thursday" checked> {{ _('Thu') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" value="friday" checked> {{ _('Fri') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" value="saturday"> {{ _('Sat') }}</label>
+                        <label class="checkbox-label"><input type="checkbox" value="sunday"> {{ _('Sun') }}</label>
+                    </div>
+                    <div class="inet-ranges" id="inet-rule-ranges"></div>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btn-add-inet-range">
+                        <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Add hours') }}
+                    </button>
+                    <small class="form-hint">{{ _('The same hours apply on every ticked day. For hours past midnight add two ranges, for example 22:00-23:59 and 00:00-06:00.') }}</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="checkbox-label"><input type="checkbox" id="inet-rule-learn" aria-describedby="inet-rule-learn-hint"> {{ _('Collect suggestions') }}</label>
+                    <small class="form-hint" id="inet-rule-learn-hint">{{ _('Off by default. When on, the router keeps for %(days)s days the full name of every domain these devices look up and every destination they were refused (encrypted), so you can add them to a profile. Turning it off deletes what was collected. Nothing is kept for other devices.') % {'days': learn_days} }}</small>
+                </div>
+                <div class="form-group">
+                    <label for="inet-rule-note">{{ _('Note') }}</label>
+                    <input type="text" id="inet-rule-note" maxlength="200">
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label"><input type="checkbox" id="inet-rule-enabled" checked> {{ _('Rule is on') }}</label>
+                </div>
+                <p class="form-error hidden" id="inet-rule-error" role="alert"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-inet-rule">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary" id="btn-save-inet-rule">{{ _('Save') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="wide" id="inet-profile-modal" class="modal" aria-labelledby="inet-profile-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="inet-profile-modal-title">{{ _('Add Profile') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-inet-profile">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="inet-profile-form">
+            <div class="modal-body">
+                <p class="form-hint">{{ _('A profile lists allowed destinations. Saving a new profile does not grant internet access by itself: select it in a rule. For Games and VOD, choose built-in services directly in the rule.') }}</p>
+                <div class="form-group" id="inet-profile-template-group">
+                    <label for="inet-profile-template">{{ _('Start from a template') }}</label>
+                    <select id="inet-profile-template"></select>
+                </div>
+                <div class="form-group">
+                    <label for="inet-profile-name">{{ _('Name') }} <span class="required" aria-hidden="true">*</span></label>
+                    <input type="text" id="inet-profile-name" maxlength="64" required placeholder="{{ _('e.g. Robot vacuum cloud') }}">
+                </div>
+                <div class="form-group">
+                    <label for="inet-profile-description">{{ _('Description') }}</label>
+                    <input type="text" id="inet-profile-description" maxlength="300">
+                </div>
+                <div class="form-group">
+                    <label for="inet-profile-domains">{{ _('Domains') }}</label>
+                    <textarea id="inet-profile-domains" rows="5" placeholder="{{ _('One per line, e.g. update.vendor.com') }}"></textarea>
+                    <small class="form-hint">{{ _('Each domain includes its subdomains. A device that needs the time also needs a time server (see the Time servers template).') }}</small>
+                </div>
+                <fieldset class="form-group" id="inet-profile-lists-group">
+                    <legend class="form-label">{{ _('Domain lists from Domain Filtering') }}</legend>
+                    <div id="inet-profile-lists" class="checkbox-row"></div>
+                    <small class="form-hint">{{ _('Every selected list adds allowed destinations to this profile, including lists used for blocking in DNS. DNS assignments still apply. Editing the list in Domain Filtering updates this profile within a minute.') }} <a href="/admin/dns-filter?tab=custom">{{ _('Domain Filtering') }}</a></small>
+                </fieldset>
+                <div class="form-group">
+                    <label for="inet-profile-cidrs">{{ _('IP addresses or networks') }}</label>
+                    <textarea id="inet-profile-cidrs" rows="2" placeholder="{{ _('One per line: an address, or a network such as 1.2.3.0/24') }}"></textarea>
+                    <small class="form-hint">{{ _('Public IPv4 only, for devices that connect to an address without a name.') }}</small>
+                </div>
+                <div class="form-group">
+                    <label for="inet-profile-ports">{{ _('Ports') }}</label>
+                    <input type="text" id="inet-profile-ports" placeholder="{{ _('e.g. 443, 8883 - empty means any port') }}">
+                </div>
+                <p class="form-error hidden" id="inet-profile-error" role="alert"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-inet-profile">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary" id="btn-save-inet-profile">{{ _('Save') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="wide" id="inet-suggest-modal" class="modal" aria-labelledby="inet-suggest-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="inet-suggest-modal-title">{{ _('Suggestions') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" id="btn-close-inet-suggest">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <p class="description" id="inet-suggest-target"></p>
+            <h3 class="form-section-title">{{ _('Domains looked up') }}</h3>
+            <ul class="inet-suggest-list" id="inet-suggest-domains"></ul>
+            <p class="qstats-empty hidden" id="inet-suggest-domains-empty">{{ _('Nothing recorded yet. Use the device for a while, then come back.') }}</p>
+            <h3 class="form-section-title">{{ _('Refused destinations') }}</h3>
+            <ul class="inet-suggest-list" id="inet-suggest-refused"></ul>
+            <p class="qstats-empty hidden" id="inet-suggest-refused-empty">{{ _('Nothing was refused.') }}</p>
+            <div class="form-grid inet-suggest-add">
+                <div class="form-group">
+                    <label for="inet-suggest-profile">{{ _('Add the ticked entries to') }}</label>
+                    <select id="inet-suggest-profile"></select>
+                </div>
+            </div>
+            <p class="form-error hidden" id="inet-suggest-error" role="alert"></p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-cancel-inet-suggest">{{ _('Close') }}</button>
+            <button type="button" class="btn btn-primary" id="btn-add-inet-suggest">{{ _('Add to profile') }}</button>
+        </div>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/wireguard.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/internet-access.js?v={{ asset_version }}-destination-check"></script>
+{% endblock %}
+
+{% block footer %}
+{% include "partials/admin_footer.html" with context %}
+{% endblock %}

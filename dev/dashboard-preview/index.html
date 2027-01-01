@@ -1,0 +1,135 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GADNET — Podgląd domu</title>
+<link rel="stylesheet" href="/api/static/css/design-system.css"><link rel="stylesheet" href="/api/static/css/framework.css"><link rel="stylesheet" href="/api/static/css/main.css"><link rel="stylesheet" href="/api/static/css/admin-header.css"><link rel="stylesheet" href="/api/static/css/admin-pages.css"><link rel="stylesheet" href="/api/static/css/dashboard-home.css"><link rel="stylesheet" href="/api/static/css/dashboard-preview.css"><link rel="stylesheet" href="/api/static/css/security-news.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080d1a;color:#e2edf8;font:13px/1.5 "Segoe UI",system-ui,sans-serif}header.top{height:58px;padding:0 24px;border-bottom:1px solid #34536b;display:flex;align-items:center;justify-content:space-between;background:#14243a}.demo{color:#b3c5d7;font-size:12px}main{padding:16px 24px;max-width:1600px;margin:auto}.preview-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.preview-toolbar h1{font-size:21px;margin:0}.gn-home button,.gn-home select{font:inherit;background:#102034;color:#e2edf8;border:1px solid #34536b;border-radius:7px;padding:7px 10px;cursor:pointer}.gn-home button:hover{border-color:#77e0d4}#verdict{margin-bottom:12px}#verdict h2{font-size:16px;margin:0 0 3px}#verdict p{margin:0;color:#b3c5d7}.gn-home p{margin:4px 0 8px}#attention button{margin-top:8px!important}.preview-person{flex:1 1 170px}.preview-person span{display:block}.preview-person strong{font-size:13px}.preview-person small{font-size:12px}dialog{max-width:500px;background:#14243a;color:#e2edf8;border:1px solid #34536b;border-radius:12px;padding:20px}dialog::backdrop{background:#050c19bb}.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #304860}summary{cursor:pointer}button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #77e0d4;outline-offset:3px}@media(max-width:600px){main{padding:12px}.preview-toolbar{flex-wrap:wrap}header.top{padding:10px 12px;height:auto;gap:8px;flex-wrap:wrap}}
+
+#person-layout.selected{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}#person-info{border-left:1px solid #34536b;padding-left:14px}#person-info h3{font-size:15px;margin:0 0 8px}.person-fact{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #304860}.person-fact span{color:#b3c5d7}.preview-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}.preview-table th{font-weight:400;color:#b3c5d7}.preview-table :is(th,td){padding:9px 5px;border-bottom:1px solid #304860}.preview-table td:first-child{display:flex;align-items:center;gap:8px}.preview-table img{width:26px;height:26px}.heading-icon{width:24px;height:24px;vertical-align:middle;margin-right:8px}.gn-person[aria-pressed=true]{background:#23565b!important;border-color:#77e0d4!important}.person-fact strong{font-weight:500;text-align:right}.preview-state{color:#4cf3a6}.preview-state.warning{color:#ffd000}.preview-state.unknown{color:#c7d7e7}.gn-home [hidden]{display:none!important}@media(max-width:700px){#person-layout.selected{grid-template-columns:1fr}#person-info{padding:12px 0 0;border-left:0;border-top:1px solid #34536b}}
+#policy-dialog{width:min(760px,95vw);max-width:760px;max-height:90vh;overflow:auto}#policy-dialog h2{margin:0}#policy-editor{display:grid;grid-template-columns:1fr 1fr;gap:10px}#policy-editor label{display:grid;gap:4px}#policy-editor input{min-width:0;background:#102034;color:#e2edf8;border:1px solid #34536b;border-radius:7px;padding:8px;font:inherit}.policy-rule{padding:10px 0;border-bottom:1px solid #34536b}.policy-rule p{margin:3px 0}.policy-rule small{color:#b3c5d7}.policy-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}#policy-error{color:#ff647c}#policy-error,#policy-feedback{grid-column:1/-1}.policy-open{margin-top:10px}@media(max-width:600px){#policy-editor{grid-template-columns:1fr}}
+#agent-form{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#agent-input{background:#102034;border:1px solid #34536b;color:#e2edf8;border-radius:7px;padding:8px;min-width:160px;font:inherit}.agent-label{color:#b3c5d7}.preview-scenarios{margin:0 0 10px;text-align:right;font-size:12px}dialog.gn-system-drawer{max-width:560px;width:min(100%,560px);border-radius:0;padding:20px}.system-tabs{display:flex;gap:8px;margin-bottom:18px}.system-tabs [aria-selected=true]{background:#23565b;border-color:#77e0d4}#agent-result{color:#b3c5d7}#system-open{display:flex;align-items:center;gap:7px}
+#person-info{display:flex;flex-direction:column}#person-info .policy-open{align-self:flex-end;margin-top:auto}#person-info .person-fact:last-of-type{margin-bottom:12px}.gn-home a.person-fact{color:inherit;text-decoration:none}.gn-home a.person-fact:hover{background:#1c334a;color:#8ae5d9}.person-fact strong::after{content:" ›";color:#8ae5d9}#person-info h3 a{text-decoration:none}
+#person-info a.person-fact{padding:8px 10px;border-radius:6px}.gn-aside .gn-links a{padding:10px;border-radius:6px}.gn-aside .gn-links a:hover{background:#1c334a}#dashboard .overview-header{display:flex;align-items:center;justify-content:space-between}#overview-title{margin:0}#gn-inventory-state{font-size:12px}.gn-home .gn-card{margin-bottom:0}#gn-system-drawer [hidden]{display:none!important}#policy-dialog .policy-rule{padding:12px;border:1px solid #34536b;border-radius:9px;background:#102034;margin:10px 0}#policy-dialog .policy-rule>strong{font-size:14px}.policy-definition{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;margin:10px 0;padding:10px 0;border-top:1px solid #304860;border-bottom:1px solid #304860}.policy-definition dt{color:#b3c5d7}.policy-definition dd{margin:0;overflow-wrap:anywhere}#policy-dialog .policy-actions{padding-top:6px}#policy-dialog details>summary{padding:10px 12px;background:#102034;border:1px solid #34536b;border-radius:7px;margin:12px 0}#policy-dialog details[open]>summary{border-color:#77e0d4}@media(max-width:500px){.policy-definition{grid-template-columns:1fr}.policy-definition dd{margin-bottom:5px}}
+.home-event{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #304860}.home-event time{color:#b3c5d7;font-size:12px}.home-event strong{font-size:13px}.home-event p{margin:3px 0!important;color:#b3c5d7;font-size:12px}.home-event .gn-status-badge{font-size:11px;margin-right:6px}@media(max-width:600px){.home-event{grid-template-columns:38px minmax(0,1fr)}.home-event button{grid-column:2;justify-self:start}}
+</style>
+<header class="top"><strong>GADNET <span class="demo"> / Dom i bezpieczeństwo</span></strong><span class="demo">Podgląd lokalny · dane przykładowe</span></header>
+<main id="dashboard" class="gn-dashboard"><div class="gn-home"><div class="gn-home gn-topbar">
+    <div class="gn-toolbar">
+        <div class="gn-toolbar-left">
+            <p id="gn-inventory-state" role="status">Loading device information…</p>
+            <div class="gn-telemetry-bar" id="gn-telemetry-bar" role="status" aria-label="System Telemetry"></div>
+        </div>
+        <button type="button" class="btn btn-secondary" id="gn-system-open" aria-haspopup="dialog" aria-controls="gn-system-drawer">
+            <img src="/api/static/images/gadnet-home/gadnet-cpu.svg?v=home-20261106-7" alt="" width="22" height="22">
+            <span data-gn-copy="system">System and logs</span>
+        </button>
+    </div>
+            <p id="gn-data-state" class="gn-panel-age" role="status" hidden></p>
+        </div>
+
+        <section id="overview" class="overview-card" data-verdict-state="loading" aria-labelledby="overview-title">
+            <div class="overview-header">
+                <h2 id="overview-title" class="bento-title overview-title">Przegląd</h2>
+
+
+                <form id="gnVoiceBar" class="" data-assistant-enabled="" data-language="" data-recorder-worklet="/api/static/js/voice-recorder-worklet.js?v=-voice-20261114-2">
+                    <fieldset id="voiceControls">
+                        <legend class="sr-only">AI assistant</legend>
+                        <label class="sr-only" for="voiceCommandInput">Voice command</label>
+                        <input id="voiceCommandInput" type="text" maxlength="1024" autocomplete="off" required>
+                        <button type="button" id="micBtn" title="Microphone" aria-label="Microphone"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
+                        <button type="submit" id="voiceSubmit">Send</button>
+                        <button type="button" id="voiceHelp" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg></button>
+                        <details id="voiceHistoryMenu" class="voice-history-menu">
+                            <summary title="Historia" aria-label="Historia"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7M12 7v5l3 2"/></svg></summary>
+                            <div class="voice-history-panel">
+                                <div class="voice-history-heading"><strong id="voiceHistoryTitle">Last 10 queries</strong><button id="voiceHistoryClear" type="button">Wyczyść</button></div>
+                                <ol id="voiceHistoryList"></ol>
+                                <p id="voiceModelState" class="voice-capture-note"></p>
+                                <p id="voiceSafetyNote">This assistant handles specific router commands, not open-ended conversations. For security, only explicitly supported actions are allowed. All actions are recorded in the audit log.</p>
+                            </div>
+                        </details>
+                    </fieldset>
+                    <p id="voiceResult" class="sr-only" role="status"></p>
+                    <a hidden id="voiceSettings" href="/admin/settings" hidden title="Włącz w Ustawieniach" aria-label="AI assistant — Włącz w Ustawieniach">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg>
+                    </a>
+                </form>
+                </div><div class="overview-verdict">
+                <div class="overview-verdict-status">
+                <div class="overview-verdict-main">
+                    <img src="/api/static/images/gadnet-home/gadnet-home-protection.svg" alt="" width="42" height="42"><span id="verdict-dot" class="verdict-dot" aria-hidden="true"></span>
+                    <div>
+                        <div class="overview-kicker">Bezpieczeństwo sieci</div>
+                        <div id="verdict-headline" class="overview-headline">Sprawdzanie sieci…</div>
+                        <div id="verdict-detail" class="overview-detail" hidden></div>
+                        <div id="verdict-warmup" class="overview-warmup" hidden></div>
+                        <div id="verdict-secondary" class="overview-secondary"></div>
+                    </div>
+                </div>
+                <a id="verdict-cta" href="#" class="btn btn-primary btn-sm hidden">Akcja</a>
+                </div>
+
+            <section class="gn-security-news" id="gn-security-news" aria-label="Wiadomości ze świata bezpieczeństwa">
+        <div class="news-toolbar"><span class="news-label">Ze świata bezpieczeństwa</span><div class="news-controls" aria-label="Wybór wiadomości"><button type="button" id="gn-news-prev" aria-label="Poprzednia wiadomość">‹</button><span id="gn-news-position">0 / 0</span><button type="button" id="gn-news-next" aria-label="Następna wiadomość">›</button></div></div>
+        <article class="news-item" id="gn-news-item" hidden>
+          <h4><a id="gn-news-link" href="#" data-router-skip></a></h4>
+          <p class="news-meta"><span class="news-category" id="gn-news-category">Phishing</span><span id="gn-news-source"></span><span aria-hidden="true">·</span><time id="gn-news-date"></time><span class="news-audience" id="gn-news-audience">Dla domowników</span></p>
+        </article>
+        <p id="gn-news-empty" class="news-empty" hidden></p>
+        <div class="news-bottom-bar"><p id="gn-news-fetch-status" class="source-hint" role="status"></p><div class="news-actions"><button class="news-menu-toggle" id="gn-news-read" type="button" title="Oznacz jako przeczytane" aria-label="Oznacz jako przeczytane" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m8 12 3 3 5-6"/></svg></button><button class="news-menu-toggle" id="gn-news-delete" type="button" title="Usuń wiadomość" aria-label="Usuń wiadomość"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M7 6l1 15h8l1-15M10 10v7M14 10v7"/></svg></button><div class="news-menu-wrap">
+          <button type="button" class="news-menu-toggle" id="gn-news-menu-toggle" aria-label="Źródła wiadomości" title="Źródła wiadomości" aria-haspopup="dialog" aria-expanded="false" aria-controls="gn-news-source-menu"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          <div class="news-source-menu" id="gn-news-source-menu" role="dialog" aria-labelledby="gn-news-menu-title" hidden>
+            <div class="source-menu-heading"><h4 id="gn-news-menu-title">Źródła wiadomości</h4><button type="button" id="gn-news-menu-close" class="news-menu-close" aria-label="Zamknij menu źródeł"><img src="/api/static/images/gadnet-home/gadnet-x.svg" alt="" width="17" height="17"></button></div>
+            <section id="gn-news-package-setting" class="news-package-setting" hidden><label for="gn-news-package">News source package</label><select id="gn-news-package"><option value="english">English starter pack</option><option value="polish">Keep Polish sources</option></select><p>Saved for the English interface only. Headlines stay in the publisher’s language.</p></section>
+            <div class="source-picker"><div class="sources-heading"><span>Widoczne serwisy</span><button type="button" class="text-button" id="gn-sources-all">Wyłącz wszystkie</button></div><div class="source-icons" id="gn-source-icons" role="group" aria-label="Włączanie źródeł wiadomości"></div><p class="source-hint">Podświetlona ikona: włączone. Wygaszona: wiadomości ukryte.</p></div>
+            <section class="news-bulk-actions" aria-label="Wiadomości"><button type="button" class="text-button" id="gn-news-read-all">Oznacz wszystkie jako przeczytane</button><button type="button" class="text-button" id="gn-news-delete-all">Usuń wszystkie z listy</button><button type="button" class="text-button" id="gn-news-restore">Przywróć usunięte</button><p>Usuwanie dotyczy wyłącznie Twojej listy w tej przeglądarce.</p></section>
+      <section id="gn-source-editor" class="source-editor" aria-labelledby="gn-source-editor-title" hidden>
+        <div class="sources-heading"><h4 id="gn-source-editor-title">Dodaj własne źródło</h4><button type="button" class="text-button" id="gn-source-editor-close">Zamknij</button></div>
+        <form id="gn-source-form"><label>Nazwa (opcjonalnie)<input id="gn-source-name" maxlength="40" placeholder="np. Blog producenta"></label><label>Adres strony lub kanału RSS<input type="url" id="gn-source-url" required placeholder="https://example.org/feed/" maxlength="2048" aria-describedby="gn-source-form-help"></label><button class="add-source-submit" type="submit">Dodaj źródło</button></form>
+        <p id="gn-source-form-help" class="source-hint">Publiczny adres HTTPS. Jeśli strona udostępnia RSS lub Atom, podgląd spróbuje znaleźć kanał. Wybór źródeł zapisuje się tylko w tej przeglądarce.</p><p id="gn-source-form-error" class="source-error" role="alert" hidden></p><div id="gn-custom-source-list"></div>
+      </section>
+          </div>
+        </div></div></div>
+        <div class="news-feedback" id="gn-news-feedback" role="status" hidden><span id="gn-news-feedback-text"></span><button type="button" class="text-button" id="gn-news-undo">Cofnij</button></div>
+        <span class="sr-only" role="status" id="gn-news-announcement"></span>
+      </section>
+</div>
+
+            </section><div class="preview-scenarios"><label>Dane przykładowe: <select id="scenario"><option value="ok">Ochrona działa</option><option value="request">Prośba dziecka</option><option value="senior">Ochrona seniorki</option><option value="failure">Awaria filtrowania</option><option value="stale">Nieaktualne dane</option></select></label></div>
+
+<div class="gn-summary"><div class="gn-stat"><img src="/api/static/images/gadnet-home/gadnet-users.svg" alt=""><div><strong>3</strong><span>Domownicy</span></div></div><div class="gn-stat"><img src="/api/static/images/gadnet-home/gadnet-network.svg" alt=""><div><strong>4</strong><span>Urządzenia w sieci</span></div></div><div class="gn-stat"><img src="/api/static/images/gadnet-home/gadnet-attention.svg" alt=""><div><strong>0</strong><span>Nieznane urządzenia</span></div></div><div class="gn-stat"><img src="/api/static/images/gadnet-home/gadnet-web-protection.svg" alt=""><div><strong>128</strong><span>Blokady filtrów · 24 h</span></div></div></div>
+<div class="gn-columns"><div class="gn-primary">
+<section class="gn-card"><header class="gn-heading"><h2><img class="heading-icon" src="/api/static/images/gadnet-home/gadnet-users.svg" alt="">Domownicy i ich ochrona</h2><span class="gn-note">Wybierz osobę, aby filtrować urządzenia</span></header><div id="people" class="gn-members"></div></section>
+<section class="gn-card"><header class="gn-heading"><h2><img class="heading-icon" src="/api/static/images/gadnet-home/gadnet-network.svg" alt="">Urządzenia w domu</h2><button id="clear-person" hidden>Pokaż wszystkich</button></header><div id="person-layout"><div id="devices" class="gn-device-list"></div><section id="person-info" hidden aria-live="polite"></section></div></section>
+<section class="gn-card"><header class="gn-heading"><h2><img class="heading-icon" src="/api/static/images/gadnet-home/gadnet-home-protection.svg" alt="">Bezpieczeństwo domu</h2><span class="gn-note">Ostatnie 24 godziny</span></header><div class="gn-protection-grid"><article class="gn-protection-card" data-tone="blocked"><header><img src="/api/static/images/gadnet-home/gadnet-web-protection.svg" alt=""><h3>Filtry stron i połączeń</h3></header><dl><div class="gn-metric"><dt>Zablokowane zapytania</dt><dd>128</dd></div></dl><details><summary>Co oznacza ten wynik?</summary><p>To zapytania o adresy, nie liczba ataków. Blokady mogą dotyczyć również reklam.</p></details></article><article class="gn-protection-card" data-tone="ok"><header><img src="/api/static/images/gadnet-home/gadnet-attention.svg" alt=""><h3>Wykrywanie zagrożeń</h3></header><dl><div class="gn-metric"><dt>Otwarte alerty</dt><dd>0</dd></div></dl><p>Brak otwartych alertów w przykładowym odczycie.</p></article><article class="gn-protection-card" data-tone="blocked"><header><img src="/api/static/images/gadnet-home/gadnet-ai-services.svg" alt=""><h3>Dostęp do usług AI</h3></header><dl><div class="gn-metric"><dt>Odmowy dostępu dzisiaj</dt><dd>3</dd></div></dl><p>Według ustawionych zasad domowników.</p></article></div></section>
+<section class="gn-card" aria-labelledby="home-events-title"><header class="gn-heading"><h2 id="home-events-title"><img class="heading-icon" src="/api/static/images/gadnet-home/gadnet-logs.svg" alt="">Ostatnie ważne zdarzenia w domu</h2><span class="gn-note" id="home-events-scope">Wszyscy domownicy</span></header><div id="home-events" aria-live="polite"></div><nav class="gn-links"><a href="https://admin.gadnet.lan:8443/admin/audit-logs" target="_blank" rel="noopener">Zobacz wszystkie w dzienniku panelu ↗</a></nav><p class="gn-note">Przykładowe zdarzenia podglądu. Dziennik panelu otwiera się w nowej karcie.</p></section></div><aside class="gn-aside">
+            <div id="gn-attention-slot"><section class="gn-card"><h2>Co zrobić teraz</h2><div id="attention" aria-live="polite"></div></section></div>
+            <section class="gn-card gn-signin-card" aria-labelledby="gn-signin-title">
+                <h2 id="gn-signin-title" data-gn-copy="signinTitle">Gadnet sign-ins</h2>
+                <div id="gn-signin-content"></div>
+            </section>
+            <section class="gn-card" aria-labelledby="gn-rules-title">
+                <h2 id="gn-rules-title" data-gn-copy="rules">Access and rules</h2>
+                <div id="gn-zone-rules"></div>
+                <nav class="gn-links" id="gn-rule-links"></nav>
+            </section>
+            <section class="gn-card" aria-labelledby="gn-events-title">
+                <h2 id="gn-events-title" data-gn-copy="events">Activity and investigation</h2>
+                <p class="gn-note" data-gn-copy="eventsNote">Sign-ins and administrative changes have a separate history from DNS blocks and anomaly alerts.</p>
+                <div id="gn-events-severity"></div>
+                <nav class="gn-links" id="gn-event-links"></nav>
+            </section>
+        </aside></div></div>
+<dialog id="gn-system-drawer" class="gn-system-drawer" aria-labelledby="gn-system-title">
+            <header class="gn-drawer-heading"><h2 id="gn-system-title"><img src="/api/static/images/gadnet-home/gadnet-cpu.svg?v=home-20261106-7" alt="" width="24" height="24"><span id="gn-system-title-copy">System and logs</span></h2>
+                <button type="button" id="gn-system-close" class="gn-drawer-close" aria-label="Close panel"><img src="/api/static/images/gadnet-home/gadnet-x.svg" alt="" width="20" height="20"></button>
+            </header>
+            <div class="gn-drawer-tabs" role="tablist" aria-label="System and logs">
+                <button type="button" id="gn-tab-system" role="tab" aria-selected="true" aria-controls="gn-panel-system" tabindex="0" data-gn-copy="technical">System</button>
+                <button type="button" id="gn-tab-logs" role="tab" aria-selected="false" aria-controls="gn-panel-logs" tabindex="-1" data-gn-copy="logs">Logs</button>
+            </div>
+            <div id="gn-panel-system" role="tabpanel" aria-labelledby="gn-tab-system">
+
+<section id="system-panel" role="tabpanel" aria-labelledby="system-tab"><h3>Zasoby rutera</h3><div class="row">Procesor <strong>12%</strong></div><div class="row">Pamięć RAM <strong>34%</strong></div><div class="row">Miejsce na dysku <strong>21%</strong></div><h3>Sprzęt i oprogramowanie</h3><div class="row">Model <strong>Raspberry Pi 5</strong></div><div class="row">Temperatura <strong>46°C</strong></div><h3>Stan usług</h3><div class="row">Filtrowanie stron <strong id="system-filter-state">Działa</strong></div><div class="row">Zapora <strong>Działa</strong></div><div class="row">Kopia ustawień <strong>Dzisiaj, 03:00</strong></div><p class="gn-note">Parametry demonstracyjne, bez połączenia z routerem.</p></section><nav id="gn-system-links" class="gn-links"></nav></div>
+            <div id="gn-panel-logs" role="tabpanel" aria-labelledby="gn-tab-logs" hidden><section id="logs-panel" role="tabpanel" aria-labelledby="logs-tab" hidden><h3>Ostatnie logowania i zmiany</h3><div class="row"><span>10:42 · Marek</span><span>Logowanie do panelu</span></div><div class="row"><span>03:00 · System</span><span>Utworzono kopię ustawień</span></div><p class="gn-note">Przykładowa historia. Zmiany zasad w podglądzie nie są zapisywane w dzienniku routera.</p></section><nav id="gn-logs-links" class="gn-links"></nav></div>
+        </dialog>
+        <dialog id="detail"><h2 id="detail-title"></h2><p id="detail-text"></p><form method="dialog"><button>Zamknij</button></form></dialog></main><script src="policies.js?v=3"></script><script src="preview.js?v=10"></script></html>

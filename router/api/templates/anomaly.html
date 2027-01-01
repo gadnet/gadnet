@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% set current_page = 'anomaly' %}
+
+{% block title %}{{ _('Anomaly Detection') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Machine-learning behavioral anomaly detection: model health, drift signal, and recent alerts.') }}{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/js/shared-auth.js?v={{ asset_version }}" as="script">
+    <link rel="preload" href="/static/js/anomaly-page.js?v=anomaly-review-20261126-1" as="script">
+{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/anomaly-workspace.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient monitoring-page anomaly-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header monitoring-header">
+        <div class="monitoring-heading">
+            <h1>{{ _('Anomaly Detection') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+        </div>
+        <div class="page-actions monitoring-refresh">
+            <button class="btn btn-secondary" id="anomaly-refresh" type="button">
+            <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/refresh.png" alt="" class="icon-png" loading="lazy"></span>
+            {{ _('Refresh') }}
+        </button>
+        </div>
+        <p class="description monitoring-intro">
+        {{ _('Review rule-based and machine-learning alerts, then check the IPS policy before deciding whether a device should be blocked.') }}
+    </p>
+    </div>
+
+    <div id="anomaly-load-error" class="info-box info-box-danger" hidden role="alert" aria-atomic="true">
+        <strong>{{ _('Failed to load anomaly detection state.') }}</strong>
+        <p id="anomaly-load-error-detail" class="description"></p>
+    </div>
+
+    <div class="monitoring-summary" aria-label="{{ _('Monitoring status') }}">
+        <div class="stat-card card-glass"><div class="stat-label">{{ _('Active alerts') }}</div><div class="stat-value" id="monitoring-active-alerts">-</div></div>
+        <div class="stat-card card-glass"><div class="stat-label">{{ _('ML Tier 2') }}</div><div class="stat-value" id="monitoring-model-status">-</div></div>
+        <div class="stat-card card-glass"><div class="stat-label">{{ _('Enforcement mode') }}</div><div class="stat-value" id="monitoring-ips-mode">-</div><p class="description" id="monitoring-ips-note"></p></div>
+    </div>
+
+    <div class="card card-glass tabs-container">
+    <nav class="tab-nav" aria-label="{{ _('Anomaly workspace') }}">
+        <button type="button" class="tab-btn active" data-anomaly-tab="events" aria-pressed="true">{{ _('Events') }}</button>
+        <button type="button" class="tab-btn" data-anomaly-tab="settings" aria-pressed="false">{{ _('Detection settings') }}</button>
+        <button type="button" class="tab-btn" data-anomaly-tab="training" aria-pressed="false">{{ _('Model learning') }}</button>
+    </nav>
+    <div class="tab-content">
+    <div class="anomaly-context" id="anomaly-context">{{ _('A change in activity is a signal to review, not proof of an attack.') }}</div>
+    <div class="monitoring-alerts" data-anomaly-panel="events">
+        <div class="card card-glass bento-full-row" role="region" aria-labelledby="anomaly-alerts-label">
+            <div class="card-header">
+                <h3 id="anomaly-alerts-label">{{ _('Active alerts') }}</h3>
+                <p class="description">{{ _("Recent incidents are grouped by device and rule. Your assessment is recorded; it does not automatically retrain the model or release a blocked device.") }}</p>
+                <p class="description" id="anomaly-alerts-summary" aria-live="polite">-</p>
+            </div>
+
+            <div id="anomaly-alerts-loading" class="description" aria-live="polite" aria-atomic="true">
+                <div class="skeleton-card-content">
+                    <div class="skeleton skeleton-text"></div>
+                    <div class="skeleton skeleton-text"></div>
+                </div>
+            </div>
+            <div id="anomaly-alerts-empty" class="description" aria-live="polite" aria-atomic="true" hidden>{{ _('No active alerts were returned. Check model health to see whether machine-learning detection is available.') }}</div>
+            <div id="anomaly-alerts-error" class="info-box info-box-danger" hidden role="alert" aria-atomic="true">
+                <strong>{{ _('Failed to load alerts.') }}</strong>
+                <p id="anomaly-alerts-error-detail" class="description"></p>
+            </div>
+            <div id="anomaly-alerts-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+            <div class="table-responsive">
+                <table class="admin-table" id="anomaly-alerts-table" hidden>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Detected') }}</th>
+                            <th scope="col">{{ _('Subject') }}</th>
+                            <th scope="col">{{ _('Priority') }}</th>
+                            <th scope="col">{{ _('What happened and what to do') }}</th>
+                            <th scope="col">{{ _('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="anomaly-alerts-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+        <div class="card card-glass" role="region" data-anomaly-panel="events" aria-labelledby="anomaly-ips-blocked-label">
+            <div class="card-header">
+                <h3 id="anomaly-ips-blocked-label">{{ _('Auto-blocked devices') }}</h3>
+                <p class="description">{{ _('Devices the IPS gate moved to isolation with an inline DROP rule. Release lifts the block.') }}</p>
+            </div>
+
+            <div id="ips-blocked-loading" class="description" aria-live="polite">
+                <div class="skeleton-card-content">
+                    <div class="skeleton skeleton-text"></div>
+                    <div class="skeleton skeleton-text"></div>
+                </div>
+            </div>
+            <div id="ips-blocked-empty" class="description" aria-live="polite" hidden>{{ _('No devices are currently auto-blocked.') }}</div>
+            <div id="ips-blocked-error" class="info-box info-box-danger" hidden role="alert">
+                <strong>{{ _('Failed to load auto-blocked devices.') }}</strong>
+                <p id="ips-blocked-error-detail" class="description"></p>
+            </div>
+
+            <div class="table-responsive">
+                <table class="admin-table" id="ips-blocked-table" hidden>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Device') }}</th>
+                            <th scope="col">{{ _('MAC') }}</th>
+                            <th scope="col">{{ _('Blocked at') }}</th>
+                            <th scope="col">{{ _('Expires') }}</th>
+                            <th scope="col">{{ _('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ips-blocked-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+
+    {% include "partials/anomaly_settings.html" %}
+
+    <section class="anomaly-diagnostics card card-glass" data-anomaly-panel="training" id="anomaly-model-health" aria-labelledby="anomaly-diagnostics-heading">
+        <div class="anomaly-section-heading"><div><h2 id="anomaly-diagnostics-heading">{{ _("Model health and alert statistics") }}</h2><p class="description">{{ _("Learning status, recent activity and diagnostic measurements in one place.") }}</p></div></div>
+    <div class="anomaly-model-grid" role="region" aria-labelledby="anomaly-status-label">
+        <h2 id="anomaly-status-label" class="sr-only">{{ _('Model status') }}</h2>
+
+        <div class="anomaly-metric">
+            <div class="stat-label">{{ _('ML Tier 2') }}</div>
+            <div class="pqc-stat-badges">
+                <span id="anomaly-ml-enabled-badge" class="badge badge-neutral">-</span>
+                <span id="anomaly-model-trained-badge" class="badge badge-neutral">-</span>
+            </div>
+            <div class="description" id="anomaly-system-status">-</div>
+            <div class="description" id="anomaly-assessment-gaps" hidden></div>
+        </div>
+
+        <div class="anomaly-metric">
+            <div class="stat-label">{{ _('Samples seen') }}</div>
+            <div class="stat-value" id="anomaly-samples-seen">-</div>
+            <div class="description">{{ _('Historical normal samples observed; the training buffer is smaller') }}</div>
+        </div>
+
+        <div class="anomaly-metric">
+            <div class="stat-label">{{ _('Model age') }}</div>
+            <div class="stat-value" id="anomaly-model-age">-</div>
+            <div class="description">
+                <span id="anomaly-stale-badge" class="badge badge-red" hidden>{{ _('Stale') }}</span>
+                <span id="anomaly-last-update-text">-</span>
+            </div>
+        </div>
+
+        <div class="anomaly-metric">
+            <div class="stat-label">{{ _('Drift (PSI)') }}</div>
+            <div class="pqc-stat-value-mono" id="anomaly-drift-psi">-</div>
+            <div class="description">
+                <span id="anomaly-drift-badge" class="badge badge-neutral">-</span>
+                <span id="anomaly-drift-alerts-text">-</span>
+            </div>
+        </div>
+
+        <div class="anomaly-metric">
+            <div class="stat-label">{{ _('Anomaly score') }}</div>
+            <div class="pqc-stat-value-mono">
+                <span id="anomaly-score-p50">-</span> / <span id="anomaly-score-p95">-</span>
+            </div>
+            <div class="description" id="anomaly-score-description">{{ _('Median / p95 of decision_function') }}</div>
+        </div>
+
+        <div class="anomaly-metric">
+            <div class="stat-label">{{ _('False positives in operator feedback') }}</div>
+            <div class="stat-value" id="anomaly-feedback-rate">-</div>
+            <div class="description" id="anomaly-feedback-fp-count">-</div>
+        </div>
+    </div>
+
+        <div class="anomaly-counters" role="region" aria-labelledby="anomaly-counters-label">
+            <div class="card-header">
+                <h3 id="anomaly-counters-label">{{ _('Alert counters') }}</h3>
+            </div>
+            <dl class="pqc-info-list anomaly-counter-grid">
+                <div class="pqc-info-row">
+                    <dt>{{ _('Total alerts') }}</dt>
+                    <dd><span id="anomaly-total-alerts">-</span></dd>
+                </div>
+                <div class="pqc-info-row">
+                    <dt>{{ _('Active alerts') }}</dt>
+                    <dd><span id="anomaly-active-alerts">-</span></dd>
+                </div>
+                <div class="pqc-info-row">
+                    <dt>{{ _('Resolved alerts') }}</dt>
+                    <dd><span id="anomaly-resolved-alerts">-</span></dd>
+                </div>
+                <div class="pqc-info-row">
+                    <dt>{{ _('Tier 2 anomalies / normal') }}</dt>
+                    <dd><span id="anomaly-tier2-anomalies">-</span> / <span id="anomaly-tier2-normal">-</span></dd>
+                </div>
+                <div class="pqc-info-row">
+                    <dt>{{ _('Severity distribution') }}</dt>
+                    <dd id="anomaly-severity-distribution" class="pqc-stat-badges">-</dd>
+                </div>
+                <div class="pqc-info-row">
+                    <dt>{{ _('Type distribution') }}</dt>
+                    <dd id="anomaly-type-distribution" class="pqc-stat-badges">-</dd>
+                </div>
+            </dl>
+        </div>
+
+    </section>
+
+    {% include "partials/anomaly_blocking.html" %}
+
+    <div class="monitoring-blocked" data-anomaly-panel="settings">
+        <div class="card card-glass" role="region" aria-labelledby="anomaly-ips-limits-label">
+            <div class="card-header">
+                <h3 id="anomaly-ips-limits-label">{{ _('IPS auto-enforcement - limitations') }}</h3>
+                <p class="description">
+                    {{ _('The IPS gate optionally promotes detection alerts to inline isolation+DROP. The boundaries below are deliberate safety properties.') }}
+                </p>
+            </div>
+            <dl class="ips-limit-list">
+                <div class="ips-limit-row">
+                    <dt>{{ _('Default mode') }}</dt>
+                    <dd>{{ _('IPS_ENFORCEMENT_MODE=dry_run on a fresh install.') }}</dd>
+                </div>
+                <div class="ips-limit-row">
+                    <dt>{{ _('Admin-device protection') }}</dt>
+                    <dd>{{ _('Any auto-block targeting a MAC in the admin zone is downgraded to dry-run.') }}</dd>
+                </div>
+                <div class="ips-limit-row">
+                    <dt>{{ _('Tier-1 corroboration') }}</dt>
+                    <dd>{{ _('Tier-1 confirmation gates non-critical per-type opt-ins; it does not override global Auto mode.') }}</dd>
+                </div>
+                <div class="ips-limit-row">
+                    <dt>{{ _('Target kinds enforced') }}</dt>
+                    <dd>{{ _('Device isolation needs a known MAC. An IP target can be resolved through DHCP leases; unresolved IPs and domain-only alerts are not isolated.') }}</dd>
+                </div>
+                <div class="ips-limit-row">
+                    <dt>{{ _('DROP rule TTL') }}</dt>
+                    <dd>{{ _('Bounded by IPS_AUTO_EXPIRE_HOURS (1h - 168h).') }}</dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+    </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/anomaly-workspace.js?v=20261228-1"></script>
+<script defer src="/static/js/anomaly-page.js?v=anomaly-review-20261126-1"></script>
+{% endblock %}

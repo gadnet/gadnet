@@ -1,0 +1,21 @@
+{
+  "kind": "security",
+  "summary": "Improve startup and update recovery, WireGuard egress, IPv6 networking, word matching and scheduled Games/VOD controls.",
+  "summary_pl": "Poprawa startu i odzyskiwania po aktualizacji, obsługa WireGuard i IPv6, tryby dopasowania słów oraz harmonogramy Gier i VOD.",
+  "fix": [
+    "Allow explicitly selected signed offline same-version repairs while rejecting downgrades",
+    "Restore Stage 1/2 ownership and permissions after offline restore, boot and OTA restart",
+    "Remove cyclic overlay/mount ordering and require bridge prerequisites explicitly",
+    "Allow bounded initialization using monotonic uptime and a matching recovery deadline",
+    "Wait for the previous Python process to exit before retrying listener startup",
+    "Retain Alpine base startup services and dependency security corrections",
+    "Repair restored release-key and browser installer cache permissions",
+    "Add fail-closed WireGuard egress policies and preserve boot output protection",
+    "Complete IPv6 CE, dynamic hairpin and SCEP handling",
+    "Add explicit dictionary matching modes and bounded typo matching",
+    "Add scheduled Games and VOD controls and align user access dialogs",
+    "Support clean installation on new media with the Card Updater"
+  ],
+  "min_from": "0.1.53",
+  "reboot_required": true
+}

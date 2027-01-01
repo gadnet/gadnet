@@ -1,0 +1,81 @@
+{
+  "_description": "Managed switch fingerprint database for auto-discovery. MAC OUI prefixes identify manufacturer, HTTP fingerprints identify specific models.",
+  "drivers": {
+    "tplink_easy_smart": {
+      "manufacturer": "TP-Link",
+      "mac_oui": [
+        "A0:57:E3",
+        "00:1A:79",
+        "00:27:22",
+        "50:C7:BF",
+        "B0:BE:76",
+        "5C:A6:E6",
+        "AC:15:A2",
+        "98:DA:C4",
+        "30:DE:4B",
+        "EC:08:6B",
+        "CC:32:E5",
+        "14:EB:B6",
+        "D8:07:B6",
+        "6C:4C:BC"
+      ],
+      "http_fingerprints": [
+        "TL-SG105E",
+        "TL-SG108E",
+        "TL-SG116E",
+        "TL-SG1016DE",
+        "TL-SG1024DE",
+        "TL-SG105PE",
+        "TL-SG108PE",
+        "TL-SG1016PE"
+      ],
+      "http_login_path": "/logon.cgi",
+      "http_title_pattern": "TP-LINK.*(Easy Smart|Gigabit.*Switch)",
+      "http_markers": ["var logoninfo = new array(", "/logon.cgi", "tp-link corporation limited"],
+      "models": {
+        "TL-SG105E": {"ports": 5, "poe": false},
+        "TL-SG108E": {"ports": 8, "poe": false},
+        "TL-SG116E": {"ports": 16, "poe": false},
+        "TL-SG105PE": {"ports": 5, "poe": true},
+        "TL-SG108PE": {"ports": 8, "poe": true},
+        "TL-SG1016DE": {"ports": 16, "poe": false},
+        "TL-SG1016PE": {"ports": 16, "poe": true},
+        "TL-SG1024DE": {"ports": 24, "poe": false}
+      },
+      "capabilities": ["vlan_802_1q", "qos", "igmp_snooping", "loop_prevention", "port_mirror"],
+      "default_credentials": {"username": "admin", "password": "admin"},
+      "vlan_config_path": "/Vlan8021QRpm.htm",
+      "vlan_pvid_path": "/QVlanPvidRpm.htm",
+      "port_status_path": "/PortSettingRpm.htm",
+      "save_config_path": "/SystemSaveRpm.htm"
+    }
+  },
+  "switch_oui_prefixes": {
+    "_description": "MAC OUI prefixes known to belong to managed switch manufacturers. Used to prioritize HTTP fingerprints and restrict automatic credentials.",
+    "A0:57:E3": "TP-Link",
+    "00:1A:79": "TP-Link",
+    "00:27:22": "TP-Link",
+    "50:C7:BF": "TP-Link",
+    "B0:BE:76": "TP-Link",
+    "5C:A6:E6": "TP-Link",
+    "AC:15:A2": "TP-Link",
+    "98:DA:C4": "TP-Link",
+    "30:DE:4B": "TP-Link",
+    "EC:08:6B": "TP-Link",
+    "CC:32:E5": "TP-Link",
+    "14:EB:B6": "TP-Link",
+    "D8:07:B6": "TP-Link",
+    "6C:4C:BC": "TP-Link",
+    "28:84:FA": "Netgear",
+    "A0:40:A0": "Netgear",
+    "C0:FF:D4": "Netgear",
+    "44:94:FC": "Netgear",
+    "6C:B0:CE": "Netgear",
+    "20:E5:2A": "Netgear",
+    "B0:7F:B9": "D-Link",
+    "78:54:2E": "D-Link",
+    "1C:7E:E5": "D-Link",
+    "28:10:7B": "D-Link",
+    "FC:75:16": "D-Link"
+  }
+}

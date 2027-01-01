@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="{{ current_locale() }}" data-theme="{{ 'dark' if dark else 'light' }}" data-aura-theme="{{ 'cosmos' if dark else 'sand' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ _('AI assistant') }}</title>
+    <link rel="stylesheet" href="/static/css/design-system.css">
+    <link rel="stylesheet" href="/static/css/framework.css">
+    <link rel="stylesheet" href="/static/css/dashboard-home.css">
+    <link rel="stylesheet" href="/static/css/voice-results.css">
+    <link rel="stylesheet" href="/static/css/dashboard-alternative.css?v=aura-3">
+    <link rel="stylesheet" href="/dev/dashboard-preview/dashboard-agent.css">
+    <link rel="stylesheet" href="/static/css/admin-config-sheets.css">
+    <script defer src="/dev/dashboard-preview/dashboard-agent.js"></script>
+    <script defer src="/static/js/admin-dashboard-voice.js"></script>
+</head>
+<body class="aura-agent-page" data-voice-preview>
+    {% include "partials/admin_dashboard_voice.html" %}
+    <p class="aura-agent-note">
+        {% if current_locale() == 'pl' %}
+        Tutaj możesz sprawdzić stan sieci na przykładowych danych. Mikrofon i zmiana ustawień są dostępne na routerze.
+        {% else %}
+        You can check network status with sample data here. Microphone input and settings changes are available on the router.
+        {% endif %}
+    </p>
+    <a href="https://admin.gadnet.lan:8443/admin" target="_blank" rel="noopener noreferrer">
+        {{ 'Otwórz asystenta na routerze' if current_locale() == 'pl' else 'Open the assistant on the router' }}
+    </a>
+</body>
+</html>

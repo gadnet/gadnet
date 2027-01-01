@@ -1,0 +1,696 @@
+[
+  {
+    "mappings": [],
+    "scopes": [],
+    "rules": [
+      [],
+      []
+    ]
+  },
+  {
+    "mappings": [],
+    "scopes": [
+      "192.0.2.0/24"
+    ],
+    "rules": [
+      [],
+      []
+    ]
+  },
+  {
+    "mappings": [],
+    "scopes": [
+      "192.0.2.0/25",
+      "192.0.2.128/25"
+    ],
+    "rules": [
+      [],
+      []
+    ]
+  },
+  {
+    "mappings": [],
+    "scopes": [
+      "192.0.2.0/24",
+      "192.0.2.32/27",
+      "198.51.100.32/27"
+    ],
+    "rules": [
+      [],
+      []
+    ]
+  },
+  {
+    "mappings": [],
+    "scopes": [
+      "192.0.2.33/27",
+      "192.0.2.32/27"
+    ],
+    "rules": [
+      [],
+      []
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [],
+    "rules": [
+      [],
+      []
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/24"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr 192.0.2.0/24 meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.0/24 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/25",
+      "192.0.2.128/25"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr 192.0.2.0/24 meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.0/24 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/24",
+      "192.0.2.32/27",
+      "198.51.100.32/27"
+    ],
+    "rules": [
+      [
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr { 192.0.2.0/24, 198.51.100.32/27 } meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [
+      "192.0.2.33/27",
+      "192.0.2.32/27"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.32/27 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr 192.0.2.32/27 meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.32/27 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [],
+    "rules": [
+      [],
+      []
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/24"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr 192.0.2.0/24 meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.0/24 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/25",
+      "192.0.2.128/25"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr 192.0.2.0/24 meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.0/24 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/24",
+      "192.0.2.32/27",
+      "198.51.100.32/27"
+    ],
+    "rules": [
+      [
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr { 192.0.2.0/24, 198.51.100.32/27 } meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [
+      "192.0.2.33/27",
+      "192.0.2.32/27"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.32/27 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr 192.0.2.32/27 meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.32/27 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ],
+      [
+        "udp",
+        "192.0.2.11",
+        2345,
+        "203.0.113.1",
+        45001
+      ]
+    ],
+    "scopes": [],
+    "rules": [
+      [],
+      []
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ],
+      [
+        "udp",
+        "192.0.2.11",
+        2345,
+        "203.0.113.1",
+        45001
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/24"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234",
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.1 meta l4proto udp th dport 45001 counter dnat ip to 192.0.2.11:2345"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr 192.0.2.0/24 meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.11 ip daddr 192.0.2.0/24 meta l4proto udp th sport 2345 ct status dnat counter snat ip to 203.0.113.1:45001",
+        "ip saddr 192.0.2.0/24 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ],
+      [
+        "udp",
+        "192.0.2.11",
+        2345,
+        "203.0.113.1",
+        45001
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/25",
+      "192.0.2.128/25"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234",
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.1 meta l4proto udp th dport 45001 counter dnat ip to 192.0.2.11:2345"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr 192.0.2.0/24 meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.11 ip daddr 192.0.2.0/24 meta l4proto udp th sport 2345 ct status dnat counter snat ip to 203.0.113.1:45001",
+        "ip saddr 192.0.2.0/24 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ],
+      [
+        "udp",
+        "192.0.2.11",
+        2345,
+        "203.0.113.1",
+        45001
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/24",
+      "192.0.2.32/27",
+      "198.51.100.32/27"
+    ],
+    "rules": [
+      [
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234",
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ip daddr 203.0.113.1 meta l4proto udp th dport 45001 counter dnat ip to 192.0.2.11:2345"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr { 192.0.2.0/24, 198.51.100.32/27 } meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.11 ip daddr { 192.0.2.0/24, 198.51.100.32/27 } meta l4proto udp th sport 2345 ct status dnat counter snat ip to 203.0.113.1:45001",
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ],
+      [
+        "udp",
+        "192.0.2.11",
+        2345,
+        "203.0.113.1",
+        45001
+      ]
+    ],
+    "scopes": [
+      "192.0.2.33/27",
+      "192.0.2.32/27"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.32/27 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234",
+        "ip saddr 192.0.2.32/27 ip daddr 203.0.113.1 meta l4proto udp th dport 45001 counter dnat ip to 192.0.2.11:2345"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr 192.0.2.32/27 meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.11 ip daddr 192.0.2.32/27 meta l4proto udp th sport 2345 ct status dnat counter snat ip to 203.0.113.1:45001",
+        "ip saddr 192.0.2.32/27 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ],
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.2",
+        45002
+      ]
+    ],
+    "scopes": [],
+    "rules": [
+      [],
+      []
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ],
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.2",
+        45002
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/24"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234",
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.2 meta l4proto tcp th dport 45002 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.0/24 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1",
+        "ip saddr 192.0.2.0/24 ct status dnat ct original ip daddr 203.0.113.2 counter snat ip to 203.0.113.2"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ],
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.2",
+        45002
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/25",
+      "192.0.2.128/25"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234",
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.2 meta l4proto tcp th dport 45002 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.0/24 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1",
+        "ip saddr 192.0.2.0/24 ct status dnat ct original ip daddr 203.0.113.2 counter snat ip to 203.0.113.2"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ],
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.2",
+        45002
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/24",
+      "192.0.2.32/27",
+      "198.51.100.32/27"
+    ],
+    "rules": [
+      [
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234",
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ip daddr 203.0.113.2 meta l4proto tcp th dport 45002 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1",
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ct status dnat ct original ip daddr 203.0.113.2 counter snat ip to 203.0.113.2"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ],
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.2",
+        45002
+      ]
+    ],
+    "scopes": [
+      "192.0.2.33/27",
+      "192.0.2.32/27"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.32/27 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234",
+        "ip saddr 192.0.2.32/27 ip daddr 203.0.113.2 meta l4proto tcp th dport 45002 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.32/27 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1",
+        "ip saddr 192.0.2.32/27 ct status dnat ct original ip daddr 203.0.113.2 counter snat ip to 203.0.113.2"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [],
+    "rules": [
+      [],
+      []
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/24"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr 192.0.2.0/24 meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.0/24 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/25",
+      "192.0.2.128/25"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.0/24 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr 192.0.2.0/24 meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.0/24 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [
+      "192.0.2.0/24",
+      "192.0.2.32/27",
+      "198.51.100.32/27"
+    ],
+    "rules": [
+      [
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr { 192.0.2.0/24, 198.51.100.32/27 } meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr { 192.0.2.0/24, 198.51.100.32/27 } ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  },
+  {
+    "mappings": [
+      [
+        "tcp",
+        "192.0.2.10",
+        1234,
+        "203.0.113.1",
+        45000
+      ]
+    ],
+    "scopes": [
+      "192.0.2.33/27",
+      "192.0.2.32/27"
+    ],
+    "rules": [
+      [
+        "ip saddr 192.0.2.32/27 ip daddr 203.0.113.1 meta l4proto tcp th dport 45000 counter dnat ip to 192.0.2.10:1234"
+      ],
+      [
+        "ip saddr 192.0.2.10 ip daddr 192.0.2.32/27 meta l4proto tcp th sport 1234 ct status dnat counter snat ip to 203.0.113.1:45000",
+        "ip saddr 192.0.2.32/27 ct status dnat ct original ip daddr 203.0.113.1 counter snat ip to 203.0.113.1"
+      ]
+    ]
+  }
+]

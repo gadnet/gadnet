@@ -1,0 +1,128 @@
+{% extends "admin_dashboard.html" %}
+{% set copy = preview_text %}
+
+{% block styles %}
+    {{ super() }}
+    <link rel="stylesheet" href="/dev/dashboard-preview/dashboard-local.css">
+    <link rel="stylesheet" href="/dev/dashboard-preview/dashboard-views.css">
+{% endblock %}
+
+{% block content %}
+    <template id="local-dashboard-layout">
+        <nav class="local-view-switcher" aria-label="{{ copy('Dashboard layout') }}">
+            {% for view, label in [
+                ('', 'Current'),
+                ('home', 'Home'),
+                ('security', 'Security'),
+                ('devices', 'Devices'),
+                ('alternative', 'Horizon 2027'),
+            ] %}
+                <a href="/admin{{ '?view=' ~ view if view else '' }}" data-router-skip
+                   data-dashboard-view="{{ view }}">{{ copy(label) }}</a>
+            {% endfor %}
+        </nav>
+        <section class="gn-home local-dashboard" aria-label="{{ _('Overview') }}">
+            <header class="gn-card local-header">
+                <div class="local-status" role="status">
+                    <div class="local-status-card" id="local-internet" data-tone="neutral">
+                        <img src="/static/images/gadnet-home/gadnet-router.svg" alt="" width="22" height="22">
+                        <div><h3>{{ copy('Internet') }}</h3><p>{{ copy('Checking…') }}</p></div>
+                    </div>
+                    <div class="local-status-card" id="local-protection" data-tone="neutral">
+                        <img src="/static/images/gadnet-home/gadnet-home-protection.svg" alt="" width="22" height="22">
+                        <div><h3>{{ copy('Network protection') }}</h3><p>{{ copy('Checking…') }}</p></div>
+                    </div>
+                </div>
+                <div class="local-header-tools"></div>
+            </header>
+            <div class="gn-aside local-priority"></div>
+            <nav class="local-shortcuts" aria-label="{{ copy('Quick access') }}">
+                <button type="button" class="btn btn-secondary" data-jump-to="gn-devices-title">
+                    <img src="/static/images/gadnet-home/gadnet-network.svg" alt="" width="19" height="19">
+                    {{ copy('Devices') }}
+                </button>
+                <button type="button" class="btn btn-secondary" id="local-wifi-open"
+                        aria-haspopup="dialog" aria-controls="local-wifi">
+                    <img src="/static/images/gadnet-home/gadnet-wifi.svg" alt="" width="19" height="19">
+                    Wi-Fi
+                </button>
+                <button type="button" class="btn btn-secondary" data-jump-to="gn-rules-title">
+                    <img src="/static/images/gadnet-home/gadnet-web-protection.svg" alt="" width="19" height="19">
+                    {{ copy('Access rules') }}
+                </button>
+            </nav>
+        </section>
+
+        <dialog id="local-protection-info" class="modal" aria-labelledby="local-protection-info-title">
+            <div class="modal-content card-glass">
+                <div class="modal-header"><h2 id="local-protection-info-title"></h2></div>
+                <div class="modal-body" id="local-protection-info-body"></div>
+                <div class="modal-footer">
+                    <form method="dialog"><button type="submit" class="btn btn-secondary" autofocus>{{ copy('Close') }}</button></form>
+                </div>
+            </div>
+        </dialog>
+
+        <dialog id="local-wifi" class="modal" aria-labelledby="local-wifi-title">
+            <div class="modal-content card-glass">
+                <div class="modal-header">
+                    <h2 id="local-wifi-title">{{ copy('Wi-Fi networks') }}</h2>
+                </div>
+                <div class="modal-body">
+                    <p><strong>{{ copy('Wi-Fi is on' if wifi.status.service_active else 'Wi-Fi is off') }}</strong></p>
+                    <p class="text-muted">{{ copy('Sample Wi-Fi settings.') }}</p>
+                    <dl class="local-wifi-list">
+                        {% for network in wifi.networks %}
+                        <div>
+                            <dt>{{ network.ssid }}</dt>
+                            <dd>{{ copy('Devices connected') }}: {{ network.status.connected_clients }}</dd>
+                        </div>
+                        {% endfor %}
+                    </dl>
+                </div>
+                <div class="modal-footer">
+                    <form method="dialog"><button type="submit" class="btn btn-secondary" autofocus>{{ copy('Close') }}</button></form>
+                </div>
+            </div>
+        </dialog>
+    </template>
+    <template id="local-device-list-labels">
+        <div class="local-device-list-labels" aria-hidden="true">
+            <span>{{ _('Device') }}</span>
+            <span>{{ _('Connection status') }}</span>
+        </div>
+    </template>
+    <template id="local-protection-info-control">
+        <div class="local-protection-actions">
+            <button type="button" class="local-protection-info-open"
+                    title="{{ _('Details') }}" aria-haspopup="dialog" aria-controls="local-protection-info">
+                <img src="/static/images/icons/16/info-light.png" alt="" width="16" height="16">
+            </button>
+        </div>
+    </template>
+    <script type="application/json" id="local-dashboard-copy">
+        {{ {
+            'online': copy('Works'),
+            'degraded': copy('Connection problems'),
+            'offline': copy('Connection unavailable'),
+            'unknown': copy('Status unconfirmed'),
+            'healthy': copy('Basic checks passed'),
+            'attention': copy('Needs attention'),
+            'checkTitle': copy('Check router services'),
+            'checkDetail': copy('At least one router service reported a problem.'),
+            'checkAction': copy('See what needs checking'),
+            'internetTones': {
+                copy('allowed'): 'ok',
+                copy('blocked'): 'blocked',
+                copy('selected destinations only'): 'info',
+            },
+        } | tojson }}
+    </script>
+    {{ super() }}
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }}
+    <script defer src="/dev/dashboard-preview/dashboard-local.js"></script>
+    <script defer src="/dev/dashboard-preview/dashboard-views.js"></script>
+{% endblock %}

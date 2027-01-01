@@ -1,0 +1,645 @@
+#!/sbin/openrc-run
+
+description="Configure zone-specific iptables rules (post-gadnet)"
+
+rc_start_timeout=120
+
+WAN_IFACE="${WAN_IFACE:-eth0}"
+BR_LAN_NAME="${BR_LAN_NAME:-br-lan}"
+NETWORK_INTERFACES_CONF="/etc/gadnet/network-interfaces.conf"
+
+CAPTIVE_PORTAL_HTTP_PORT="${CAPTIVE_PORTAL_HTTP_PORT:-80}"
+
+ZONE_BRIDGE_TRUSTED="${ZONE_BRIDGE_TRUSTED:-br-trusted}"
+ZONE_BRIDGE_ISOLATION="${ZONE_BRIDGE_ISOLATION:-br-isolation}"
+ZONE_BRIDGE_IOT="${ZONE_BRIDGE_IOT:-br-iot}"
+
+ZONE_BRIDGE_TIMEOUT="${ZONE_BRIDGE_TIMEOUT:-60}"
+EXPECTED_ZONE_BRIDGES="$ZONE_BRIDGE_TRUSTED $ZONE_BRIDGE_ISOLATION $ZONE_BRIDGE_IOT"
+
+ENABLE_TRUSTED_NAT="${ENABLE_TRUSTED_NAT:-true}"
+ENABLE_ISOLATION_NAT="false"
+ISOLATION_ALLOW_INTERNAL="${ISOLATION_ALLOW_INTERNAL:-true}"
+
+IPTABLES_DIR="/etc/iptables"
+IPTABLES_RULES="${IPTABLES_DIR}/rules-save"
+IPTABLES_ROLLBACK="${IPTABLES_DIR}/rules-save.rollback"
+
+ENABLE_ZONE_LOGGING="${ENABLE_ZONE_LOGGING:-false}"
+LOG_PREFIX_TRUSTED="${LOG_PREFIX_TRUSTED:-[TRUSTED] }"
+LOG_PREFIX_ISOLATION="${LOG_PREFIX_ISOLATION:-[ISOLATION] }"
+LOG_PREFIX_IOT="${LOG_PREFIX_IOT:-[IOT] }"
+
+[ -f /etc/conf.d/iptables-zones.local ] && . /etc/conf.d/iptables-zones.local 2>/dev/null || true
+
+if [ -f /opt/gadnet/scripts/lib/load-system-conf.sh ]; then
+    . /opt/gadnet/scripts/lib/load-system-conf.sh
+    load_system_conf strict || :
+fi
+CAPTIVE_PORTAL_HTTP_PORT="${CAPTIVE_PORTAL_HTTP_PORT:-80}"
+
+if [ -f /opt/gadnet/scripts/lib/iptables-common.sh ]; then
+    . /opt/gadnet/scripts/lib/iptables-common.sh
+else
+    FW_BACKUP_DIR="${FW_BACKUP_DIR:-/run/gadnet}"
+    log_timing()  { logger -t "${RC_SVCNAME:-iptables-zones}" "$1: $2" 2>/dev/null; einfo "[$1] $2"; }
+    _fw_snapshot() { :; }
+    _fw_rollback() { :; }
+fi
+if ! command -v is_setup_complete >/dev/null 2>&1; then
+    is_setup_complete() { [ -f "${SETUP_COMPLETE_MARKER:-/etc/gadnet/.setup-complete}" ]; }
+fi
+FW_BACKUP_PREFIX="${FW_BACKUP_DIR}/iptables-zones.pre"
+
+if [ -f /opt/gadnet/scripts/lib/nft-common.sh ]; then
+    . /opt/gadnet/scripts/lib/nft-common.sh
+fi
+
+_require_zone_subnets() {
+    local missing=""
+    for _var in ISOLATION_SUBNET TRUSTED_SUBNET IOT_SUBNET ADMIN_SUBNET GUEST_SUBNET; do
+        eval "[ -n \"\${$_var:-}\" ]" || missing="$missing $_var"
+    done
+    if [ -n "$missing" ]; then
+        eerror "iptables-zones: system.conf is missing required subnet variables:$missing"
+        eerror "Fix /etc/gadnet/system.conf or /etc/conf.d/iptables-zones.local — refusing"
+        eerror "to apply zone rules with hardcoded fallbacks (would leak traffic between"
+        eerror "zones if the operator has reconfigured subnets)."
+        return 1
+    fi
+    return 0
+}
+
+_ZN_IFNAME_RE='^[A-Za-z0-9_.-]{1,15}$'
+_ZN_IPV4_RE='^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$'
+_ZN_TAB=$(printf '\t')
+
+_zn_rule() {
+    printf 'add rule inet gadnet %s %s\n' "$1" "$2"
+}
+
+_zn_input_ports() {
+    case "$1" in
+        admin)
+            if [ "$SETUP_MODE" = "true" ]; then echo "80, 443, 8080, 8443"; else echo "80, 8080, 8443"; fi ;;
+        trusted)
+            if [ "$SETUP_MODE" = "true" ]; then echo "80, 443, 8080, 8443"; fi ;;
+        guest)
+            if [ "$SETUP_MODE" = "true" ]; then echo "80, 443, 8080, 8443"; else echo "80, 8080"; fi ;;
+        isolation)
+            if [ "$SETUP_MODE" = "true" ]; then echo "80, 443, 8080, 8443"; else echo "80, 8080, 8443"; fi ;;
+        iot) echo "" ;;
+        *)
+            if [ "$SETUP_MODE" = "true" ]; then echo "80, 443, 8080, 8443"; else echo "80, 8080"; fi ;;
+    esac
+}
+
+_zn_zone_lines() {
+    [ "$FLAT_MODE" = "true" ] && return 0
+    local dir="${ZONES_CONFIG_DIR:-/etc/gadnet/zones}" file
+    set -- "$dir"/*.json
+    if [ -e "$1" ]; then
+        for file do
+            [ -f "$file" ] || continue
+            jq -er 'select(.zone_id and .subnet) |
+                [.zone_id, .subnet,
+                 (if .internet_access == null then "true" else (.internet_access | tostring) end),
+                 (if (.bridge_name | type) == "string" and .bridge_name != "" then .bridge_name else "-" end)] | @tsv' "$file" 2>/dev/null || ewarn "Skipping invalid zone config: $file" >&2
+        done
+    else
+        printf '%s\t%s\t%s\t%s\n' \
+            admin "${ADMIN_SUBNET:--}" true "${ADMIN_BRIDGE:-br-admin}" \
+            trusted "${TRUSTED_SUBNET:--}" true "${TRUSTED_BRIDGE:-br-trusted}" \
+            iot "${IOT_SUBNET:--}" true "${IOT_BRIDGE:-br-iot}" \
+            guest "${GUEST_SUBNET:--}" true "${GUEST_BRIDGE:-br-guest}" \
+            isolation "${ISOLATION_SUBNET:--}" false "${ISOLATION_BRIDGE:-br-isolation}"
+    fi
+}
+
+_zn_dns_zone_bridge_ok() {
+    case "$1" in ""|-|*[!A-Za-z0-9_.-]*) return 1 ;; esac
+    [ "${#1}" -le 15 ] || return 1
+    case " $BR_LAN_NAME br-lan br-setup br-zprobe $WAN_IFACE ${WAN_RAW_IFACE:-} ${STANDBY_WAN_IFACE:-} ${STANDBY_WAN_L3_IFACE:-} ${WAN_STANDBY_DEVS:-} " in
+        *" $1 "*) return 1 ;;
+    esac
+}
+
+_zn_zone_bridges() {
+    _zb_dir="${ZONES_CONFIG_DIR:-/etc/gadnet/zones}"
+    if [ -d "$_zb_dir" ] && ls "$_zb_dir"/*.json 1>/dev/null 2>&1; then
+        for _zb_f in "$_zb_dir"/*.json; do
+            [ -f "$_zb_f" ] || continue
+            jq -r '"\(.zone_id // "") \(.bridge_name // "")"' "$_zb_f" 2>/dev/null
+        done
+    else
+        for _zb_z in admin trusted guest iot isolation; do
+            echo "$_zb_z br-$_zb_z"
+        done
+    fi | while read -r _zb_id _zb_br; do
+        case "$_zb_id" in ''|*[!A-Za-z0-9_-]*) continue ;; esac
+        printf '%s' "$_zb_br" | grep -Eq "$_ZN_IFNAME_RE" || continue
+        case "$_zb_br" in
+            "${BR_LAN_NAME:-br-lan}"|br-lan|br-setup|br-zprobe|"$WAN_IFACE") continue ;;
+        esac
+        echo "$_zb_id $_zb_br"
+    done
+}
+
+_zn_bridge_up() {
+    ip link show "$1" 2>/dev/null | grep -q "<[^>]*UP[^>]*>"
+}
+
+_zn_flat_mode() {
+    _zm_mode="${NETWORK_MODE:-auto}"
+    case "$_zm_mode" in
+        flat|vlan) ;;
+        *)
+            _zm_mode=""
+            if [ -r /run/gadnet/network_mode ]; then
+                _zm_mode=$(tr -d '[:space:]' < /run/gadnet/network_mode 2>/dev/null)
+            fi
+            ;;
+    esac
+    case "$_zm_mode" in
+        flat) echo true; return 0 ;;
+        vlan) echo false; return 0 ;;
+    esac
+    if _zn_bridge_up br-lan; then
+        for _zm_br in $(_zn_zone_bridges | awk '{print $2}'); do
+            _zn_bridge_up "$_zm_br" && { echo false; return 0; }
+        done
+        echo true
+        return 0
+    fi
+    echo false
+}
+
+_zones_nft_render() {
+    printf '%s' "$WAN_IFACE" | grep -Eq "$_ZN_IFNAME_RE" || { eerror "nft: invalid WAN_IFACE '$WAN_IFACE'" >&2; return 1; }
+    printf '%s' "$BR_LAN_NAME" | grep -Eq "$_ZN_IFNAME_RE" || { eerror "nft: invalid BR_LAN_NAME '$BR_LAN_NAME'" >&2; return 1; }
+    printf '%s' "$BR_LAN_IP" | grep -Eq "$_ZN_IPV4_RE" || { eerror "nft: invalid br-lan address '$BR_LAN_IP'" >&2; return 1; }
+    case "$CAPTIVE_PORTAL_HTTP_PORT" in
+        ''|*[!0-9]*) eerror "nft: invalid CAPTIVE_PORTAL_HTTP_PORT '$CAPTIVE_PORTAL_HTTP_PORT'" >&2; return 1 ;;
+    esac
+    _zn_wan="\"$WAN_IFACE\""
+    _zn_lan="\"$BR_LAN_NAME\""
+    _zn_br="$BR_LAN_IP"
+
+    printf 'flush chain inet gadnet GADNET_ZONES_INPUT\n'
+    printf 'flush chain inet gadnet GADNET_ZONES_FORWARD\n'
+    printf 'flush chain inet gadnet GADNET_ZONES_FORWARD_LATE\n'
+    printf 'flush chain inet gadnet GADNET_ZONES_PREROUTING\n'
+    printf 'flush chain inet gadnet GADNET_ZONES_POSTROUTING\n'
+
+    if [ "${ZN_BASE_ABSENT:-0}" = "1" ]; then
+        _zn_recovery="\"lo\", $_zn_lan"
+        for _zn_pair in ${ZN_UP_BRIDGES:-}; do
+            _zn_b="${_zn_pair#*=}"
+            printf '%s' "$_zn_b" | grep -Eq "$_ZN_IFNAME_RE" || continue
+            case " $BR_LAN_NAME $WAN_IFACE ${WAN_RAW_IFACE:-} ${WAN_STANDBY_DEVS:-} " in
+                *" $_zn_b "*) continue ;;
+            esac
+            _zn_recovery="$_zn_recovery, \"$_zn_b\""
+        done
+        for _zn_chain in GADNET_ZONES_INPUT GADNET_ZONES_FORWARD; do
+            _zn_rule "$_zn_chain" "iifname != { $_zn_recovery } ct state != { established, related } counter drop comment \"gadnet:iptables_zones:base_absent_failsafe\""
+        done
+    fi
+
+    if [ "$SETUP_MODE" = "true" ]; then
+        _zn_pin=""
+        [ -n "${ZN_PIN_SET:-}" ] && _zn_pin="ip saddr != @$ZN_PIN_SET "
+        _zn_rule GADNET_ZONES_FORWARD "ip daddr != $_zn_br udp dport 853 counter reject with icmpx type port-unreachable comment \"gadnet:setup_mode:fwd_reject\""
+        _zn_rule GADNET_ZONES_FORWARD "ip daddr != $_zn_br udp dport 443 ${_zn_pin}counter reject with icmpx type port-unreachable comment \"gadnet:setup_mode:fwd_reject\""
+        _zn_rule GADNET_ZONES_FORWARD "ip daddr != $_zn_br tcp dport 853 counter reject with tcp reset comment \"gadnet:setup_mode:fwd_reject\""
+        _zn_rule GADNET_ZONES_FORWARD "ip daddr != $_zn_br tcp dport 443 ${_zn_pin}counter reject with tcp reset comment \"gadnet:setup_mode:fwd_reject\""
+        _zn_rule GADNET_ZONES_FORWARD "ip saddr $_zn_br counter accept comment \"gadnet:setup_mode:gw_accept\""
+        _zn_rule GADNET_ZONES_FORWARD "ip daddr $_zn_br counter accept comment \"gadnet:setup_mode:gw_accept\""
+        _zn_rule GADNET_ZONES_PREROUTING "iifname \"br-lan\" ip daddr != $_zn_br tcp dport 53 counter dnat ip to $_zn_br:53 comment \"gadnet:setup_mode:dns_dnat\""
+        _zn_rule GADNET_ZONES_PREROUTING "iifname \"br-lan\" ip daddr != $_zn_br udp dport 53 counter dnat ip to $_zn_br:53 comment \"gadnet:setup_mode:dns_dnat\""
+    fi
+
+    if [ "$FLAT_MODE" = "true" ]; then
+        if [ "$SETUP_MODE" = "true" ]; then
+            _zn_rule GADNET_ZONES_INPUT "iifname \"br-lan\" tcp dport { 80, 443, 8080, 8443 } counter accept comment \"gadnet:iptables_zones:zone_input:admin\""
+        fi
+    else
+        for _zn_pair in ${ZN_UP_BRIDGES:-}; do
+            _zn_z="${_zn_pair%%=*}"
+            _zn_b="${_zn_pair#*=}"
+            _zn_p=$(_zn_input_ports "$_zn_z")
+            [ -n "$_zn_p" ] || continue
+            case "$_zn_p" in *,*) _zn_p="{ $_zn_p }" ;; esac
+            _zn_rule GADNET_ZONES_INPUT "iifname \"$_zn_b\" tcp dport $_zn_p counter accept comment \"gadnet:iptables_zones:zone_input:$_zn_z\""
+        done
+    fi
+
+    _zn_zone_lines | while IFS="$_ZN_TAB" read -r _zn_id _zn_sub _zn_net _zn_ingress; do
+        case "$_zn_id" in
+            ''|*[!A-Za-z0-9_-]*) ewarn "Skipping zone: invalid zone_id '$_zn_id'" >&2; continue ;;
+        esac
+        if ! printf '%s' "$_zn_sub" | grep -qE '^[0-9]{1,3}(\.[0-9]{1,3}){3}/[0-9]{1,2}$'; then
+            ewarn "Skipping zone $_zn_id: invalid CIDR '$_zn_sub'" >&2
+            continue
+        fi
+        case "$_zn_net" in
+            true|false) ;;
+            *) ewarn "Zone $_zn_id: invalid internet_access '$_zn_net', defaulting to false" >&2; _zn_net=false ;;
+        esac
+        _zn_c="gadnet:iptables_zones:$_zn_id"
+        _zn_bcast=$(echo "$_zn_sub" | sed 's|\([0-9]*\.[0-9]*\.[0-9]*\)\.[0-9]*/.*|\1.255|')
+        _zn_gw=$(echo "$_zn_sub" | sed 's|\([0-9]*\.[0-9]*\.[0-9]*\)\.[0-9]*/.*|\1.1|')
+        if [ "$_zn_net" = "true" ]; then
+            _zn_rule GADNET_ZONES_FORWARD "iifname $_zn_wan ip daddr $_zn_sub ct state established,related counter accept comment \"$_zn_c:wan_return\""
+            _zn_rule GADNET_ZONES_FORWARD "ip saddr $_zn_sub oifname $_zn_wan counter accept comment \"$_zn_c:internet\""
+            _zn_rule GADNET_ZONES_FORWARD "ip daddr $_zn_bcast counter drop comment \"$_zn_c:smurf\""
+            _zn_rule GADNET_ZONES_POSTROUTING "ip saddr $_zn_sub oifname $_zn_wan counter masquerade comment \"$_zn_c:masquerade\""
+        else
+            case "$_zn_id" in
+                isolation|isolated|quarantine) ;;
+                *) _zn_rule GADNET_ZONES_FORWARD "ip saddr $_zn_sub ip daddr $_zn_sub counter accept comment \"$_zn_c:intra_zone\"" ;;
+            esac
+            _zn_rule GADNET_ZONES_FORWARD "ip saddr $_zn_sub oifname $_zn_wan counter drop comment \"$_zn_c:no_internet\""
+            _zn_rule GADNET_ZONES_FORWARD "ip saddr $_zn_sub udp dport 853 counter reject with icmpx type port-unreachable comment \"$_zn_c:fast_fail\""
+            _zn_rule GADNET_ZONES_FORWARD "ip saddr $_zn_sub udp dport 443 counter reject with icmpx type port-unreachable comment \"$_zn_c:fast_fail\""
+            _zn_rule GADNET_ZONES_FORWARD "ip saddr $_zn_sub tcp dport 853 counter reject with tcp reset comment \"$_zn_c:fast_fail\""
+            _zn_rule GADNET_ZONES_FORWARD "ip saddr $_zn_sub tcp dport 443 counter reject with tcp reset comment \"$_zn_c:fast_fail\""
+            _zn_rule GADNET_ZONES_FORWARD "ip daddr $_zn_bcast counter drop comment \"$_zn_c:smurf\""
+            if _zn_dns_zone_bridge_ok "$_zn_ingress"; then
+                for _zn_proto in tcp udp; do
+                    _zn_rule GADNET_ZONES_PREROUTING "iifname \"$_zn_ingress\" ip saddr $_zn_sub ip daddr != $_zn_br $_zn_proto dport 53 counter dnat ip to $_zn_br:53 comment \"$_zn_c:dns_dnat\""
+                done
+            fi
+            _zn_rule GADNET_ZONES_PREROUTING "ip saddr $_zn_sub ip daddr != $_zn_gw tcp dport 80 counter dnat ip to $_zn_br:$CAPTIVE_PORTAL_HTTP_PORT comment \"$_zn_c:captive_http\""
+            _zn_rule GADNET_ZONES_INPUT "ip saddr $_zn_sub tcp dport 853 counter reject with tcp reset comment \"$_zn_c:dot_fast_fail\""
+        fi
+    done
+
+    if [ "$SETUP_MODE" = "true" ]; then
+        _zn_rule GADNET_ZONES_FORWARD_LATE "meta nfproto ipv4 iifname $_zn_lan counter accept comment \"gadnet:setup_mode:lan_permissive\""
+    fi
+
+    if [ "${ZN_BASE_ABSENT:-0}" = "1" ]; then
+        _zn_fs='comment "gadnet:iptables_zones:base_absent_failsafe"'
+        _zn_rule GADNET_ZONES_INPUT "iifname \"lo\" counter accept $_zn_fs"
+        _zn_rule GADNET_ZONES_INPUT "ct state established,related counter accept $_zn_fs"
+        _zn_rule GADNET_ZONES_INPUT "iifname $_zn_lan meta l4proto ipv6-icmp counter accept $_zn_fs"
+        _zn_rule GADNET_ZONES_INPUT "iifname $_zn_lan meta nfproto ipv4 counter accept $_zn_fs"
+        _zn_rule GADNET_ZONES_FORWARD_LATE "ct state established,related counter accept $_zn_fs"
+        _zn_rule GADNET_ZONES_FORWARD_LATE "iifname $_zn_lan meta nfproto ipv4 counter accept $_zn_fs"
+    fi
+    return 0
+}
+
+# _zn_delete_by_comment <ERE> - delete every rule of the shell-owned forward
+_ZN_PERMIT_CHAINS="GADNET_BASE_FORWARD_PRE GADNET_BASE_FORWARD GADNET_ZONES_FORWARD GADNET_ZONES_FORWARD_LATE"
+_zn_delete_by_comment() {
+    _zn_cmds=$(nft -a list table inet gadnet 2>/dev/null | awk -v re="$1" -v chains="$_ZN_PERMIT_CHAINS" '
+        BEGIN { n = split(chains, a, " "); for (i = 1; i <= n; i++) ok[a[i]] = 1 }
+        $1 == "chain" { c = $2; next }
+        !(c in ok) { next }
+        /comment "/ && / # handle [0-9]+$/ {
+            if (match($0, /comment "[^"]*"/)) {
+                cm = substr($0, RSTART + 9, RLENGTH - 10)
+                if (cm ~ re) print "delete rule inet gadnet " c " handle " $NF
+            }
+        }')
+    if [ -z "$_zn_cmds" ]; then
+        echo 0
+        return 0
+    fi
+    printf '%s\n' "$_zn_cmds" | nft -f - >/dev/null 2>&1 || { echo 0; return 1; }
+    printf '%s\n' "$_zn_cmds" | wc -l | tr -d ' '
+}
+
+_zones_nft_apply() {
+    command -v nft >/dev/null 2>&1 || { eerror "nft: binary missing (FIREWALL_BACKEND=nftables)"; return 1; }
+
+    ZN_UP_BRIDGES=""
+    if [ "$FLAT_MODE" != "true" ]; then
+        while read -r _zn_z _zn_b; do
+            [ -n "$_zn_b" ] || continue
+            _zn_bridge_up "$_zn_b" && ZN_UP_BRIDGES="$ZN_UP_BRIDGES ${_zn_z}=${_zn_b}"
+        done <<ZNBR
+$(_zn_zone_bridges)
+ZNBR
+    fi
+
+    ZN_BASE_ABSENT=0
+    _zn_table=1
+    nft list table inet gadnet >/dev/null 2>&1 || { _zn_table=0; ZN_BASE_ABSENT=1; }
+
+    ZN_PIN_SET=""
+    if [ "$SETUP_MODE" = "true" ]; then
+        _zn_ps="${SETUP_HTTPS_GRANT_IPSET:-G_SETUP_PIN}"
+        if printf '%s' "$_zn_ps" | grep -Eq '^[A-Za-z][A-Za-z0-9_]{0,62}$' && \
+           { nft list set inet gadnet "$_zn_ps" >/dev/null 2>&1 || \
+             { [ "$_zn_table" = "0" ] && [ "$_zn_ps" = "G_SETUP_PIN" ]; }; }; then
+            ZN_PIN_SET="$_zn_ps"
+        else
+            ewarn "  SETUP MODE: nft set $_zn_ps unavailable - 443 REJECT without PIN exemption"
+        fi
+    fi
+
+    command -v nft_tmpfile >/dev/null 2>&1 || { eerror "nft: nft-common.sh missing"; return 1; }
+    _zn_file=$(nft_tmpfile zones.rules) || { eerror "nft: no safe staging directory"; return 1; }
+    _zones_nft_render > "$_zn_file" || { rm -f "$_zn_file"; return 1; }
+
+    if [ "$_zn_table" = "1" ]; then
+        if ! nft -f "$_zn_file"; then
+            eerror "nft: zone transaction rejected - nothing applied, previous zone chains stay"
+            rm -f "$_zn_file"
+            return 1
+        fi
+        mv -f "$_zn_file" "$NFT_LAST_GOOD_DIR/zones.rules.nft" 2>/dev/null || rm -f "$_zn_file"
+    else
+        ewarn "inet gadnet absent - loading the skeleton with the zone chains (base failsafe active)"
+        command -v nft_apply_with_skeleton >/dev/null 2>&1 || { eerror "nft: nft-common.sh missing, cannot load the skeleton"; rm -f "$_zn_file"; return 1; }
+        if ! nft_apply_with_skeleton zones "$_zn_file"; then
+            rm -f "$_zn_file"
+            return 1
+        fi
+        rm -f "$_zn_file"
+    fi
+
+    _zn_bw=$(_zn_delete_by_comment '^gadnet:post_admin:boot_window_permit$') || true
+    [ "${_zn_bw:-0}" -gt 0 ] 2>/dev/null && einfo "  [OK] boot-window permit removed (${_zn_bw} rule(s))"
+
+    _zn_n=$(nft list table inet gadnet 2>/dev/null | grep -c ' counter ' || true)
+    einfo "  [OK] Zone firewall rules applied (nft; ${_zn_n:-0} counted rules in inet gadnet)"
+    return 0
+}
+
+depend() {
+    need overlay-loaded
+    use bridge-interfaces
+    after bridge-interfaces
+    after gadnet
+
+    keyword -shutdown
+}
+
+_ensure_base_ruleset() {
+    if nft list table inet gadnet >/dev/null 2>&1 &&
+        ! nft list table inet gadnet | grep -q 'gadnet:fw:base:emergency'; then
+        return 0
+    fi
+    ewarn "iptables-base has not applied its ruleset yet"
+    log_timing "START_PRE" "nft base ruleset absent - invoking iptables-base before zone rules"
+    if rc-service --ifexists iptables-base start >/dev/null 2>&1 &&
+        nft list table inet gadnet >/dev/null 2>&1; then
+        log_timing "START_PRE" "iptables-base applied on demand"
+    else
+        log_timing "START_PRE" "base start did not complete - without inet gadnet the zone start loads the skeleton with failsafe rules"
+    fi
+    return 0
+}
+
+start_pre() {
+    if [ -f /run/gadnet-overlay-degraded ]; then
+        eerror "overlay degraded ($(cat /run/gadnet-overlay-degraded 2>/dev/null)) - refusing to start"
+        eerror "evidence: SD .gadnet-logs/ and /var/lib/gadnet/boot-stages.log"
+        return 1
+    fi
+
+    _ensure_base_ruleset || return 1
+
+    if [ -f /etc/gadnet/.first-boot-completed ]; then
+        return 0
+    fi
+
+    local max_wait=45
+    local waited=0
+
+    while [ "$waited" -lt "$max_wait" ]; do
+        if ip link show br-lan >/dev/null 2>&1 && \
+           ip addr show br-lan 2>/dev/null | grep -q "inet "; then
+            if [ "$waited" -gt 0 ]; then
+                log_timing "START_PRE" "br-lan ready after ${waited}s wait"
+            fi
+            return 0
+        fi
+        waited=$((waited + 1))
+        sleep 1
+    done
+
+    if nft list table inet gadnet >/dev/null 2>&1 && \
+       ! nft list chain inet gadnet GADNET_ZONES_FORWARD 2>/dev/null | grep -qF 'gadnet:iptables_zones:deferred_permissive'; then
+        nft insert rule inet gadnet GADNET_ZONES_FORWARD meta nfproto ipv4 iifname "\"$BR_LAN_NAME\"" counter accept comment '"gadnet:iptables_zones:deferred_permissive"' 2>/dev/null || true
+        log_timing "START_PRE" "Installed deferred permissive FORWARD rule on $BR_LAN_NAME (nft, br-lan not ready in ${max_wait}s)"
+    fi
+
+    log_timing "START_PRE" "DEFERRED - br-lan not ready after ${max_wait}s, permissive fallback active"
+    ewarn "br-lan not ready after ${max_wait}s — deferred, permissive FORWARD fallback installed"
+    return 0
+}
+
+start() {
+    local _start_ts=$(get_uptime_seconds)
+    log_timing "START" "Service starting (pid=$$)"
+    ebegin "Configuring zone-specific iptables firewall rules"
+
+    _require_zone_subnets || { eend 1; return 1; }
+
+    FW_START_OK=0
+    _fw_snapshot
+
+    if [ ! -f /etc/gadnet/.first-boot-completed ] && \
+       [ -x /opt/gadnet/scripts/deployment/first-boot/lib/network/iptables-snapshot.sh ]; then
+        trap '/opt/gadnet/scripts/deployment/first-boot/lib/network/iptables-snapshot.sh after-zones-exit 2>/dev/null || true
+              [ "${FW_START_OK:-0}" = "0" ] && _fw_rollback' EXIT
+        log_timing "START" "Diagnostics+rollback trap armed (first-boot mode)"
+    else
+        trap '[ "${FW_START_OK:-0}" = "0" ] && _fw_rollback' EXIT
+    fi
+
+    WAN_IFACE="${WAN_IFACE:-eth0}"
+    if [ -f /etc/gadnet/network-interfaces.conf ]; then
+        if ! command -v load_role_conf >/dev/null 2>&1 &&
+            [ -r /opt/gadnet/scripts/lib/load-system-conf.sh ]; then
+            . /opt/gadnet/scripts/lib/load-system-conf.sh
+        fi
+        load_role_conf /etc/gadnet/network-interfaces.conf || true
+        einfo "Loaded WAN interface: $WAN_IFACE"
+    else
+        einfo "network-interfaces.conf absent; using WAN_IFACE=$WAN_IFACE (conf.d/default)"
+    fi
+    if [ -z "${WAN_IFACE:-}" ]; then
+        WAN_IFACE="eth0"
+        einfo "No uplink in this topology (${IFACE_TOPOLOGY:-unknown}) - WAN rules are inert placeholders"
+    fi
+    WAN_RAW_IFACE="$WAN_IFACE"
+    if [ -n "${WAN_L3_IFACE:-}" ]; then
+        WAN_IFACE="$WAN_L3_IFACE"
+    fi
+    log_timing "STEP_iface_conf" "done at +$(( $(get_uptime_seconds) - _start_ts ))s"
+
+    FLAT_MODE=$(_zn_flat_mode)
+    if [ "$FLAT_MODE" = "true" ]; then
+        einfo "Flat network mode detected - all zones share br-lan"
+    fi
+    log_timing "STEP_mode_detect" "FLAT_MODE=$FLAT_MODE, +$(( $(get_uptime_seconds) - _start_ts ))s"
+
+    SETUP_MODE=false
+    if ! is_setup_complete; then
+        SETUP_MODE=true
+        einfo "SETUP MODE: applying permissive firewall rules for initial setup"
+    fi
+    log_timing "STEP_setup_mode" "SETUP_MODE=$SETUP_MODE, +$(( $(get_uptime_seconds) - _start_ts ))s"
+
+    BR_LAN_IP=$(ip addr show br-lan 2>/dev/null | grep 'inet ' | awk '{print $2}' | cut -d/ -f1 | head -1)
+    if [ -z "$BR_LAN_IP" ]; then
+        eerror "br-lan has no IPv4 address — cannot build DNS DNAT rules"
+        eerror "Check: ip addr show br-lan; rc-service bridge-interfaces status"
+        eend 1
+        return 1
+    fi
+    einfo "DNS resolver IP (br-lan): $BR_LAN_IP"
+    log_timing "STEP_brlan_ip" "BR_LAN_IP=$BR_LAN_IP, +$(( $(get_uptime_seconds) - _start_ts ))s"
+
+    log_timing "STEP_bridges_verify" "begin (flat_mode=$FLAT_MODE) at +$(( $(get_uptime_seconds) - _start_ts ))s"
+    if [ "$FLAT_MODE" = "false" ]; then
+        ebegin "Verifying zone bridges are ready"
+        local zone_bridges
+        zone_bridges=$(_zn_zone_bridges | awk '{print $2}' | tr '\n' ' ')
+        local missing_bridges=""
+
+        for bridge in $zone_bridges; do
+            if ! _zn_bridge_up "$bridge"; then
+                missing_bridges="$missing_bridges $bridge"
+            fi
+        done
+
+        local _elapsed=0
+        local _max_wait=15
+        while [ -n "$missing_bridges" ] && [ "$_elapsed" -lt "$_max_wait" ]; do
+            _elapsed=$((_elapsed + 1))
+            if [ $((_elapsed % 5)) -eq 1 ]; then
+                log_timing "STEP_bridges_verify" "Missing bridges (${_elapsed}s/${_max_wait}s):$missing_bridges, polling"
+            fi
+            sleep 1
+            missing_bridges=""
+            for bridge in $zone_bridges; do
+                if ! _zn_bridge_up "$bridge"; then
+                    missing_bridges="$missing_bridges $bridge"
+                fi
+            done
+        done
+
+        eend 0
+        if [ -n "$missing_bridges" ]; then
+            ewarn "Zone bridges not ready after ${_max_wait}s, skipped:$missing_bridges"
+            ewarn "Check: rc-service gadnet status; ip link show | grep br-"
+        else
+            einfo "All zone bridges verified: $zone_bridges"
+        fi
+    else
+        einfo "Flat mode: skipping zone bridge verification (all zones on br-lan)"
+    fi
+    log_timing "STEP_bridges_verify" "done at +$(( $(get_uptime_seconds) - _start_ts ))s"
+
+    log_timing "STEP_zone_fw" "nft transaction begin at +$(( $(get_uptime_seconds) - _start_ts ))s"
+    if ! _zones_nft_apply; then
+        eend 1 "nft zone transaction failed"
+        return 1
+    fi
+    FW_START_OK=1
+    if [ ! -f /etc/gadnet/.first-boot-completed ] && \
+       [ -x /opt/gadnet/scripts/deployment/first-boot/lib/network/iptables-snapshot.sh ]; then
+        /opt/gadnet/scripts/deployment/first-boot/lib/network/iptables-snapshot.sh after-zones 2>/dev/null || true
+    fi
+    trap - EXIT
+    [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+        /opt/gadnet/scripts/lib/boot-breadcrumb.sh zones-applied 2>/dev/null || true
+    log_timing "START" "Service started successfully - zone firewall rules configured (nft), +$(( $(get_uptime_seconds) - _start_ts ))s"
+    eend 0
+    return 0
+}
+
+stop() {
+    log_timing "STOP" "Service stopping"
+    ebegin "Stopping iptables-zones (zone rules remain active)"
+    einfo "Zone-specific firewall rules remain active (not cleared)"
+    log_timing "STOP" "Service stopped (zone rules remain active for security)"
+    eend 0
+}
+
+_zones_nft_status() {
+    if ! nft list table inet gadnet >/dev/null 2>&1; then
+        eerror "inet gadnet table absent - neither iptables-base nor iptables-zones has loaded"
+        eend 1
+        return 1
+    fi
+    _zs_fwd=$(nft list chain inet gadnet GADNET_ZONES_FORWARD 2>/dev/null)
+    _zs_post=$(nft list chain inet gadnet GADNET_ZONES_POSTROUTING 2>/dev/null)
+    _zs_in=$(nft list table inet gadnet 2>/dev/null)
+    _zs_bad=0
+    _zs_nat=$(printf '%s\n' "$_zs_post" | grep -c 'masquerade' || true)
+    einfo "NAT rules (masquerade, GADNET_ZONES_POSTROUTING): ${_zs_nat:-0}"
+    FLAT_MODE=$(_zn_flat_mode)
+    _zs_zones=$(_zn_zone_lines)
+    while IFS="$_ZN_TAB" read -r _zs_id _zs_sub _zs_net _zs_bridge; do
+        [ -n "$_zs_id" ] || continue
+        if [ "$_zs_net" = "true" ]; then
+            if printf '%s\n' "$_zs_post" | grep -F "ip saddr $_zs_sub " | grep -q masquerade; then
+                einfo "  $_zs_id ($_zs_sub): internet=true [OK](NAT configured)"
+            else
+                eerror "  $_zs_id ($_zs_sub): internet=true [FAIL](NAT MISSING!)"
+                _zs_bad=$((_zs_bad + 1))
+            fi
+        else
+            if printf '%s\n' "$_zs_fwd" | grep -F "ip saddr $_zs_sub " | grep -q ' drop'; then
+                einfo "  $_zs_id ($_zs_sub): internet=false [OK](DROP configured)"
+            else
+                eerror "  $_zs_id ($_zs_sub): internet=false [FAIL](DROP MISSING!)"
+                _zs_bad=$((_zs_bad + 1))
+            fi
+        fi
+    done <<ZSEOF
+$_zs_zones
+ZSEOF
+    if [ "$FLAT_MODE" = "true" ]; then
+        _zs_pairs="admin=$BR_LAN_NAME"
+    else
+        _zs_pairs=$(_zn_zone_bridges | awk '{print $1 "=" $2}')
+    fi
+    for _zs_pair in $_zs_pairs; do
+        _zs_z="${_zs_pair%%=*}"
+        _zs_b="${_zs_pair#*=}"
+        if [ "$FLAT_MODE" = "true" ]; then
+            ip link show "$_zs_b" >/dev/null 2>&1 || continue
+            _zs_ports=8443
+        else
+            _zn_bridge_up "$_zs_b" || continue
+            _zs_ports=$(_zn_input_ports "$_zs_z" | tr -d ',')
+        fi
+        for _zs_p in $_zs_ports; do
+            if printf '%s\n' "$_zs_in" | grep -F "iifname \"$_zs_b\"" | grep -E "(dport|[{ ,])${_zs_p}[ ,}]" | grep -q ' accept'; then
+                einfo "  $_zs_z ($_zs_b): INPUT port $_zs_p [OK]"
+            else
+                eerror "  $_zs_z ($_zs_b): INPUT port $_zs_p [FAIL](MISSING)"
+                _zs_bad=$((_zs_bad + 1))
+            fi
+        done
+    done
+    if [ "$_zs_bad" -gt 0 ]; then
+        eerror "Run 'rc-service iptables-zones restart' to synchronize"
+        eend 1
+        return 1
+    fi
+    eend 0
+    return 0
+}
+
+status() {
+    ebegin "Checking iptables-zones firewall rules"
+    _zones_nft_status
+    return $?
+}
+
+restart() {
+    ebegin "Restarting zone-specific firewall configuration"
+    stop
+    start
+    eend $?
+}

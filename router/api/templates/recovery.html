@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% set current_page = 'recovery' %}
+
+{% block title %}{{ _('Recovery & Escrow') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Generate a recovery seed and manage key-escrow confirmations for the GADNET router.') }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/security-pages.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block meta %}
+    {% if current_user and current_user.username %}
+    <meta name="gadnet-username" content="{{ current_user.username | e }}">
+    {% endif %}
+{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/js/shared-auth.js?v={{ asset_version }}" as="script">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient recovery-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header page-header--with-refresh">
+        <div>
+            <h1>{{ _('Recovery & Escrow') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+            <p class="description" aria-live="polite">
+                {{ _('Out-of-band recovery for catastrophic loss of admin credentials or the device itself.') }}
+            </p>
+        </div>
+        <div class="recovery-header-actions">
+            <button class="btn btn-secondary page-refresh" id="btn-refresh-escrow" type="button">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/refresh.png" alt="" class="icon-png" loading="lazy"></span>
+                <span class="btn-label">{{ _('Refresh') }}</span>
+            </button>
+        </div>
+    </div>
+
+    <aside class="info-box info-box-danger" role="note">
+        <strong>{{ _('Sensitive operation') }}</strong>
+        <p>{{ _('Recovery material can re-grant admin access to GADNET. Store any generated seed offline, never in a shared chat or cloud sync.') }}</p>
+    </aside>
+
+    <section class="card card-glass" aria-labelledby="recovery-seed-title">
+        <div class="card-header">
+            <h2 id="recovery-seed-title">{{ _('Recovery seed') }}</h2>
+        </div>
+        <p class="description">
+            {{ _('Generates a one-time seed that can re-establish admin access. The seed appears once and is not stored on the device.') }}
+        </p>
+        <div class="page-actions recovery-actions recovery-seed-actions">
+            <button class="btn btn-danger" id="btn-generate-recovery" type="button">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/key.png" alt="" class="icon-png" loading="lazy"></span>
+                <span class="btn-label">{{ _('Generate Recovery Seed') }}</span>
+            </button>
+        </div>
+    </section>
+
+    <section class="card card-glass" aria-labelledby="escrow-title">
+        <div class="card-header recovery-card-header">
+            <h2 id="escrow-title">{{ _('Key escrow') }}</h2>
+            <div id="escrow-status" class="recovery-escrow-status" aria-live="polite"><div class="skeleton-card-content"><div class="skeleton skeleton-text"></div></div></div>
+        </div>
+        <p class="description">
+            {{ _('Download the encrypted recovery bundle and save it outside the router. Then select the saved file to confirm the copy.') }}
+        </p>
+        <div class="recovery-escrow-steps">
+            <div class="recovery-step">
+                <form id="escrow-download-form" class="recovery-step-form">
+                    <div class="form-group">
+                        <label class="form-label" for="escrow-passphrase">{{ _('Recovery bundle passphrase') }}</label>
+                        <input id="escrow-passphrase" class="form-input" type="password" minlength="12" autocomplete="new-password" required>
+                    </div>
+                    <div class="page-actions recovery-actions recovery-step-actions">
+                        <button type="submit" id="btn-download-escrow" class="btn btn-secondary">
+                            <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/download.png" alt="" class="icon-png" loading="lazy"></span>
+                            <span class="btn-label">{{ _('Download recovery bundle') }}</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="recovery-step">
+                <div class="recovery-step-form">
+                    <div class="form-group">
+                        <label class="form-label" for="escrow-bundle-file">{{ _('Saved recovery bundle') }}</label>
+                        <input id="escrow-bundle-file" class="form-input recovery-file-input" type="file" accept=".gpg">
+                    </div>
+                    <div class="page-actions recovery-actions recovery-step-actions">
+                        <button class="btn btn-primary" id="btn-confirm-escrow" type="button">
+                            <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/16/check.png" alt="" class="icon-png" loading="lazy"></span>
+                            <span class="btn-label">{{ _('Confirm escrow received') }}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="escrow-error" class="info-box info-box-danger" hidden role="alert">
+            <strong>{{ _('Failed to load escrow status.') }}</strong>
+            <p id="escrow-error-detail" class="description"></p>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/core/focus-trap.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/recovery-page.js?v={{ asset_version }}"></script>
+{% endblock %}

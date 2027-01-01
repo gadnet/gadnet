@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% set current_page = 'session-policies' %}
+
+{% block title %}{{ _('User Session Policies') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Configure per-user authentication policies and schedules') }}{% endblock %}
+
+{% block styles %}
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient people-page people-session-policy-manager"
+     data-default-work-start="{{ config.default_work_start | default('08:00') | e }}"
+     data-default-work-end="{{ config.default_work_end | default('18:00') | e }}">
+    <div class="page-header">
+        <h1>{{ _('Session Policies') }}</h1>
+        {% include 'partials/page_freshness.html' %}
+        <p class="description">{{ _('Configure per-user authentication policies and schedules.') }}</p>
+    </div>
+
+    <div class="card card-glass">
+        <h2>{{ _('Create/Edit Policy') }}</h2>
+        <div id="message" role="alert" aria-live="assertive"></div>
+
+        <form id="policy-form">
+            <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="username">{{ _('Username') }} <span class="required" aria-hidden="true">*</span></label>
+                    <input type="text" id="username" name="username" required minlength="3" maxlength="50" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="device-mac">{{ _('Device MAC Address') }} <span class="optional">{{ _('(optional)') }}</span></label>
+                    <input type="text" id="device-mac" name="device_mac" placeholder="aa:bb:cc:dd:ee:ff" pattern="^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$">
+                    <small class="form-hint">{{ _('Optional - modern devices randomize MAC addresses for privacy') }}</small>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="device-name">{{ _('Device Name') }} <span class="required" aria-hidden="true">*</span></label>
+                    <input type="text" id="device-name" name="device_name" required maxlength="64">
+                </div>
+                <div class="form-group">
+                    <label for="session-mode">{{ _('Session Mode') }} <span class="required" aria-hidden="true">*</span></label>
+                    <select id="session-mode" name="session_mode" required disabled>
+                        <option value="">{{ _('Loading...') }}</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="timeout-minutes">{{ _('Session Timeout:') }}</label>
+                    <select id="timeout-minutes" name="timeout_minutes" disabled>
+                        <option value="">{{ _('Loading...') }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="unauthorized-action">{{ _('Unauthorized Action:') }}</label>
+                    <select id="unauthorized-action" name="unauthorized_action" disabled>
+                        <option value="">{{ _('Loading...') }}</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>{{ _('Allowed Zones:') }}</label>
+                <div class="checkbox-group" id="zones-checkbox-group">
+                    <span class="loading-text">{{ _('Loading zones...') }}</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="require-reauthentication" name="require_reauthentication">
+                    {{ _('Require Re-authentication After Timeout') }}
+                </label>
+            </div>
+
+            <div id="schedule-section">
+                <h3>{{ _('Weekly Schedule') }}</h3>
+                <div class="form-group">
+                    <label for="timezone">{{ _('Timezone:') }}</label>
+                    <select id="timezone" name="timezone" disabled>
+                        <option value="">{{ _('Loading timezones...') }}</option>
+                    </select>
+                </div>
+                <p class="description" id="schedule-help">{{ _('Enter time ranges separated by commas, for example 08:00-12:00, 14:00-18:00. Leave a day empty to block access that day.') }}</p>
+                <div id="schedule-days" class="form-grid">
+                {% for day, label in [('monday', _('Monday')), ('tuesday', _('Tuesday')), ('wednesday', _('Wednesday')), ('thursday', _('Thursday')), ('friday', _('Friday')), ('saturday', _('Saturday')), ('sunday', _('Sunday'))] %}
+                    <div class="form-group">
+                        <label for="schedule-{{ day }}">{{ label }}</label>
+                        <input id="schedule-{{ day }}" type="text" aria-describedby="schedule-help" placeholder="08:00-18:00" autocomplete="off">
+                    </div>
+                {% endfor %}
+                </div>
+            </div>
+
+            <h3>{{ _('Calendar Restrictions') }}</h3>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="respect-holidays" name="respect_holidays">
+                    {{ _('Block Access on Holidays') }}
+                </label>
+            </div>
+            <div class="form-group">
+                <label for="holiday-calendar">{{ _('Holiday Calendar:') }}</label>
+                <select id="holiday-calendar" name="holiday_calendar" disabled>
+                    <option value="">{{ _('Loading calendars...') }}</option>
+                </select>
+            </div>
+
+            <div class="mt-6">
+                <button type="submit" class="btn btn-primary" id="policy-submit">{{ _('Create Policy') }}</button>
+                <button type="button" class="btn btn-secondary" id="btn-cancel">{{ _('Cancel') }}</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card card-glass">
+        <div class="people-section-header"><h2>{{ _('Existing Policies') }}</h2><button type="button" class="btn btn-secondary" id="policy-refresh">{{ _('Refresh') }}</button></div>
+
+        <div class="filter-bar">
+            <div class="filters">
+                <input type="text" id="filter-search" class="filter-input" placeholder="{{ _('Search policies...') }}" aria-label="{{ _('Search policies') }}">
+            </div>
+            <div class="filter-row-bottom">
+                <div class="filter-chips" id="active-filters"></div>
+                <div class="filter-presets" role="group" aria-label="{{ _('Quick filters') }}">
+                    <button class="preset-btn active" data-preset="all" aria-pressed="true">{{ _('All') }}</button>
+                    <button class="preset-btn" data-preset="scheduled" aria-pressed="false">{{ _('Scheduled') }}</button>
+                    <button class="preset-btn" data-preset="active" aria-pressed="false">{{ _('Active') }}</button>
+                </div>
+                <button class="btn-link" id="clear-filters">{{ _('Clear all') }}</button>
+            </div>
+        </div>
+
+        <div class="bulk-actions hidden" id="bulk-action-bar">
+            <span id="selection-count">{{ _('0 selected') }}</span>
+            <button class="btn btn-sm btn-danger" id="bulk-delete">
+                <img src="/static/images/icons/18/trash.png" alt="" class="icon-png icon-sm"> {{ _('Delete Selected') }}
+            </button>
+        </div>
+
+        <div class="sr-only" aria-live="polite" id="policies-live-region"></div>
+
+        <div id="policies-cards" class="session-cards" role="list"></div>
+
+        <div id="policies-content" role="region" aria-label="{{ _('Policies table') }}">
+            <div class="skeleton-card-content">
+                <div class="skeleton skeleton-text"></div>
+                <div class="skeleton skeleton-text"></div>
+            </div>
+        </div>
+        <div id="policies-error" class="info-box info-box-danger hidden" role="alert" style="margin-top: 1rem;">
+            <strong>{{ _('Error loading data') }}</strong>
+            <p class="description" id="policies-error-detail"></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+{% include "partials/admin_footer.html" with context %}
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/admin-table-utils.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/config-options.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/session-policy-manager.js?v={{ asset_version }}"></script>
+{% endblock %}

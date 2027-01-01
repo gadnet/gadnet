@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ config.domain | default('GADNET') | e }} - {{ _('Service Restarting') }}</title>
+    <meta name="description" content="{{ _('GADNET service is restarting to enable secure mTLS authentication') }}">
+
+    <link rel="manifest" href="/static/manifest.json">
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+
+    <link rel="preload" href="/static/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+
+    <script type="importmap" {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>
+    {
+        "imports": {
+            "@gadnet/config": "/static/js/config.js?v={{ asset_version }}",
+            "@gadnet/i18n": "/static/js/i18n.js?v={{ asset_version }}",
+            "@gadnet/security": "/static/js/security-utils.js?v={{ asset_version }}",
+            "@gadnet/theme": "/static/js/theme-manager.js?v={{ asset_version }}"
+        }
+    }
+    </script>
+
+    <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+        .portal-spinner {
+            display: block;
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--portal-border);
+            border-top: 4px solid var(--portal-primary);
+            border-radius: 50%;
+            margin: 0 auto 24px auto;
+            animation: portalSpin 1s linear infinite;
+        }
+
+        @keyframes portalSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .portal-status-container {
+            background: var(--portal-info-bg);
+            border-radius: var(--portal-radius-sm);
+            padding: 20px;
+            margin: 24px 0;
+            text-align: center;
+        }
+
+        .portal-status-text {
+            color: var(--portal-text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .portal-status-success {
+            color: var(--portal-success);
+            font-weight: 500;
+        }
+
+        .portal-status-error {
+            color: var(--portal-error);
+        }
+
+        .portal-redirect-container {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .portal-redirect-btn {
+            display: block;
+            margin: 12px 0;
+        }
+
+        .portal-manual-info {
+            margin-top: 24px;
+        }
+
+        .portal-manual-info code {
+            display: inline-block;
+            background: var(--portal-input-bg);
+            border: 1px solid var(--portal-border);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-family: var(--portal-font-mono);
+            font-size: 0.875rem;
+            margin: 8px 0;
+        }
+
+        .portal-manual-info a {
+            color: var(--portal-primary);
+            text-decoration: none;
+        }
+
+        .portal-manual-info a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body class="portal-body portal-body--compact">
+    <a href="#main" class="portal-skip-link">{{ _("Skip to main content") }}</a>
+
+    {% set portal_title = _('Router configuration') %}
+    {% set portal_subtitle = _('Setup complete') %}
+
+    <main id="main" class="portal-container" aria-label="{{ _('Service Restarting') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+        <div class="portal-spinner" role="progressbar" aria-label="{{ _('Loading') }}"></div>
+
+        <div class="setup-step">
+            <div class="step-title">
+                <span class="lucide-icon icon-md" aria-hidden="true">
+                    <img src="/static/images/icons/24/check.png" alt="" class="icon-png">
+                </span>
+                {{ _('Admin Configuration Complete') }}
+            </div>
+        </div>
+
+        <div class="portal-status-container" role="status" aria-live="polite">
+            <div id="status-text" class="portal-status-text">
+                {{ _('Waiting for service to restart...') }}
+            </div>
+            <div class="portal-progress-dots">
+                <span class="portal-progress-dot"></span>
+                <span class="portal-progress-dot"></span>
+                <span class="portal-progress-dot"></span>
+            </div>
+        </div>
+
+        <div id="redirect-container" class="portal-redirect-container hidden">
+            <div id="admin-access-options"></div>
+        </div>
+
+        <div id="manual-restart" class="portal-info-box portal-info-box--warning portal-manual-info hidden">
+            <strong>{{ _('Manual Restart May Be Required') }}</strong>
+            <p>{{ _("If the page doesn't redirect automatically, run:") }}</p>
+            <code>rc-service gadnet restart</code>
+            <p>{{ _('Then navigate to') }} <a id="manual-admin-link" href="#">admin.gadnet</a></p>
+        </div>
+
+        {% include 'partials/portal_footer.html' with context %}
+    </main>
+
+    {% include 'partials/i18n_inline_catalog.html' %}
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared/i18n-lite.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/security-utils.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>
+(function() {
+    'use strict';
+
+    const MSG = {
+        couldNotVerify: {{ _("Could not verify restart status") | tojson }},
+        adminAccessRequired: {{ _("Admin Access Required") | tojson }},
+        openAdminPanel: {{ _("Open Admin Panel ({url})") | tojson }},
+        linkFailedTitle: {{ _("If the link above does not work:") | tojson }},
+        dnsNotUpdated: {{ _("Your device DNS has not updated yet.") | tojson }},
+        doNotUseIp: {{ _("Do not use the router IP address") | tojson }},
+        passkeyNeedsDomain: {{ _(", as secure passkeys require the exact domain name to function.") | tojson }},
+        fixLabel: {{ _("Fix:") | tojson }},
+        flushDnsHint: {{ _("Try disconnecting and reconnecting to the Wi-Fi network, or run {windowsCmd} (Windows) / {macCmd} (macOS).") | tojson }},
+        adminUpOpening: {{ _("Admin panel is up — opening it now...") | tojson }},
+        waitOldStop: {{ _("Waiting for old instance to stop...") | tojson }},
+        waitBind: {{ _("New instance starting — waiting for it to bind port {port}...") | tojson }},
+        waitStable: {{ _("Confirming the new instance is stable...") | tojson }},
+        waitInternet: {{ _("Router is back — restoring internet...") | tojson }},
+        waitServices: {{ _("Verifying all services are ready...") | tojson }},
+        attemptSuffix: {{ _("{phase} ({attempt}/{max})") | tojson }},
+        restartSlow: {{ _("Service is taking longer than expected to restart") | tojson }},
+        phaseShutdown: {{ _("Shutting down old instance...") | tojson }},
+        phaseStarting: {{ _("Starting new instance...") | tojson }},
+        phaseInit: {{ _("Initializing services (Redis, DNS, zones)...") | tojson }},
+        phaseWaiting: {{ _("Waiting for service...") | tojson }},
+        restartTimeout: {{ _("Service restart timeout") | tojson }},
+        initiating: {{ _("Initiating service restart...") | tojson }},
+        waitingRestart: {{ _("Waiting for service to restart...") | tojson }}
+    };
+    function fmt(text, params) {
+        return String(text).replace(/\{(\w+)\}/g, (m, n) => (params && n in params ? String(params[n]) : m));
+    }
+    function esc(value) {
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    const NAVIGATION_GRACE_MS = 15000;
+    const statusText = document.getElementById('status-text');
+    const manualRestart = document.getElementById('manual-restart');
+    const redirectContainer = document.getElementById('redirect-container');
+    const progressDots = document.querySelector('.portal-progress-dots');
+    const targetUrl = {{ admin_url | tojson }};
+    const debugMode = {{ debug_mode | tojson }};
+    const oldPid = {{ old_pid | tojson }};
+    const healthCheckUrl = '/health';
+    const restartStatusUrl = '/api/restart-status';
+    const restartWasInFlightAtRender = {{ restart_in_progress | tojson }};
+    let restartInProgress = restartWasInFlightAtRender;
+
+    const manualLink = document.getElementById('manual-admin-link');
+    if (manualLink) { manualLink.href = targetUrl; }
+
+    let attempts = 0;
+    let sawDown = false;
+    let downStreak = 0;
+    let stablePidKey = null;
+    let stablePidStreak = 0;
+    const requiredPidStreak = restartWasInFlightAtRender ? 3 : 1;
+    const checkInterval = 2000;
+    const maxWaitSeconds = {{ restart_redirect_max_wait | tojson }};
+    const maxAttempts = Math.max(30, Math.ceil(maxWaitSeconds / (checkInterval / 1000)));
+    const initialDelay = 5000;
+
+    async function verifyRestartLog() {
+        try {
+            const response = await fetch(restartStatusUrl, {
+                method: 'GET',
+                cache: 'no-store',
+                headers: { 'Cache-Control': 'no-cache' }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                return data;
+            }
+        } catch (error) {
+            if (debugMode) { console.log('[GADNET] Restart status check error:', error.message); }
+        }
+        return { success: false, redirect_ready: false, message: MSG.couldNotVerify };
+    }
+
+    function showAdminAccessOptions() {
+        progressDots.classList.add('hidden');
+        redirectContainer.classList.remove('hidden');
+
+        const optionsDiv = document.getElementById('admin-access-options');
+        if (!optionsDiv) return;
+
+        const safeUrl = encodeURI(targetUrl);
+        optionsDiv.innerHTML =
+            '<p class="portal-status-text" style="font-weight: bold; color: var(--portal-warning);">' + esc(MSG.adminAccessRequired) + '</p>' +
+            '<a href="' + safeUrl + '" class="portal-btn portal-btn--primary portal-redirect-btn">' + esc(fmt(MSG.openAdminPanel, { url: targetUrl })) + '</a>' +
+            '<div class="portal-info-box portal-info-box--info">' +
+            '<strong>' + esc(MSG.linkFailedTitle) + '</strong><br>' +
+            esc(MSG.dnsNotUpdated) + ' <strong>' + esc(MSG.doNotUseIp) + '</strong>' + esc(MSG.passkeyNeedsDomain) + '<br><br>' +
+            '<em>' + esc(MSG.fixLabel) + '</em> ' +
+            esc(MSG.flushDnsHint)
+                .replace('{windowsCmd}', '<code>ipconfig /flushdns</code>')
+                .replace('{macCmd}', '<code>sudo dscacheutil -flushcache</code>') +
+            '</div>';
+    }
+
+    function redirectToAdmin() {
+        statusText.textContent = MSG.adminUpOpening;
+        progressDots.classList.add('hidden');
+        setTimeout(showAdminAccessOptions, NAVIGATION_GRACE_MS);
+        window.location.href = targetUrl;
+    }
+
+    function scheduleNext() {
+        if (typeof document !== 'undefined' && document.hidden) {
+            const onVisible = function () {
+                if (!document.hidden) {
+                    document.removeEventListener('visibilitychange', onVisible);
+                    checkHealth();
+                }
+            };
+            document.addEventListener('visibilitychange', onVisible);
+            return;
+        }
+        setTimeout(checkHealth, checkInterval);
+    }
+
+    async function checkHealth() {
+        let healthy = false;
+        let newPid = null;
+        try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+            const response = await fetch(healthCheckUrl, {
+                method: 'GET',
+                cache: 'no-store',
+                signal: controller.signal,
+                headers: { 'Cache-Control': 'no-cache' }
+            });
+
+            clearTimeout(timeoutId);
+            healthy = response.ok;
+            if (healthy) {
+                try {
+                    const data = await response.json();
+                    newPid = (data && data.startup_pid) || null;
+                } catch (e) { }
+            }
+        } catch (error) {
+            if (debugMode) { console.log('[GADNET] Health check (expected during restart):', error.message); }
+        }
+
+        if (healthy) {
+            downStreak = 0;
+
+            const pidKey = newPid ? String(newPid) : 'unknown';
+            if (pidKey === stablePidKey) {
+                stablePidStreak++;
+            } else {
+                stablePidKey = pidKey;
+                stablePidStreak = 1;
+            }
+
+            const pidConfirmed = !!(oldPid && newPid && newPid !== oldPid);
+            const instanceProven = pidConfirmed || !restartWasInFlightAtRender;
+
+            const worthProbing = pidConfirmed || sawDown || !restartWasInFlightAtRender;
+
+            let redirectReady = false;
+            let lockReleased = false;
+            let internetPending = false;
+            if (worthProbing) {
+                const restartStatus = await verifyRestartLog();
+                if (typeof restartStatus.restart_in_progress === 'boolean') {
+                    restartInProgress = restartStatus.restart_in_progress;
+                }
+                lockReleased = !restartInProgress;
+                redirectReady = !!restartStatus.redirect_ready;
+                const internetReady = restartStatus.internet_ready === undefined
+                    || !!restartStatus.internet_ready;
+                internetPending = redirectReady && !internetReady;
+                if (debugMode) {
+                    console.log('[GADNET] Restart status:', restartStatus,
+                        'oldPid=', oldPid, 'newPid=', newPid,
+                        'restartInProgress=', restartInProgress,
+                        'pidStreak=', stablePidStreak + '/' + requiredPidStreak);
+                }
+            }
+
+            const pidStable = stablePidStreak >= requiredPidStreak;
+            if (instanceProven && lockReleased && pidStable && redirectReady) {
+                redirectToAdmin();
+                return;
+            }
+
+            attempts++;
+            let waitPhase;
+            if (!instanceProven) {
+                waitPhase = MSG.waitOldStop;
+            } else if (!lockReleased) {
+                waitPhase = fmt(MSG.waitBind, { port: window.location.port || '443' });
+            } else if (!pidStable) {
+                waitPhase = MSG.waitStable;
+            } else if (internetPending) {
+                waitPhase = MSG.waitInternet;
+            } else {
+                waitPhase = MSG.waitServices;
+            }
+            statusText.textContent = fmt(MSG.attemptSuffix, { phase: waitPhase, attempt: attempts, max: maxAttempts });
+            if (attempts < maxAttempts) {
+                scheduleNext();
+            } else {
+                statusText.innerHTML = '<span class="portal-status-error">' + esc(MSG.restartSlow) + '</span>';
+                manualRestart.classList.remove('hidden');
+                showAdminAccessOptions();
+            }
+            return;
+        }
+
+        downStreak++;
+        if (downStreak >= 2) {
+            sawDown = true;
+        }
+        stablePidKey = null;
+        stablePidStreak = 0;
+        attempts++;
+
+        if (attempts < maxAttempts) {
+            let phase;
+            if (attempts < 5) {
+                phase = MSG.phaseShutdown;
+            } else if (attempts < 15) {
+                phase = MSG.phaseStarting;
+            } else if (attempts < 25) {
+                phase = MSG.phaseInit;
+            } else if (attempts < 40) {
+                phase = MSG.waitServices;
+            } else {
+                phase = MSG.phaseWaiting;
+            }
+
+            statusText.textContent = fmt(MSG.attemptSuffix, { phase: phase, attempt: attempts, max: maxAttempts });
+
+            scheduleNext();
+        } else {
+            statusText.innerHTML = '<span class="portal-status-error">' + esc(MSG.restartTimeout) + '</span>';
+            progressDots.classList.add('hidden');
+            manualRestart.classList.remove('hidden');
+            showAdminAccessOptions();
+        }
+    }
+
+    statusText.textContent = MSG.initiating;
+    setTimeout(() => {
+        statusText.textContent = MSG.waitingRestart;
+        checkHealth();
+    }, initialDelay);
+})();
+    </script>
+
+    <noscript>
+        <div class="portal-message portal-message--warning show portal-noscript-message">
+            <strong>{{ _("JavaScript Required") }}</strong><br>
+            {{ _("This application requires JavaScript to function properly. Enable JavaScript in your browser settings.") }}
+        </div>
+    </noscript>
+</body>
+</html>

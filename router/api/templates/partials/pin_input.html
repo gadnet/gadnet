@@ -1,0 +1,25 @@
+<input type="text"
+       id="{{ pin_input_id }}"
+       class="pin-hidden-input"
+       maxlength="{{ pin_max_length | default(8) }}"
+       inputmode="numeric"
+       pattern="[0-9]*"
+       autocomplete="off"
+       {% if pin_required | default(true) %}required{% endif %}
+       aria-label="{{ _('%(label)s, %(min)s-%(max)s digits') % {'label': pin_label | default('PIN'), 'min': pin_min_length | default(4), 'max': pin_max_length | default(8)} }}"
+       {% if pin_help_id %}aria-describedby="{{ pin_help_id }}"{% endif %}>
+<div class="pin-boxes{% if pin_expandable | default(true) %} expandable{% endif %}" id="{{ pin_boxes_id }}">
+    <div class="pin-box" data-index="0"></div>
+    <div class="pin-box" data-index="1"></div>
+    <div class="pin-box" data-index="2"></div>
+    <div class="pin-box" data-index="3"></div>
+    {% if pin_expandable | default(true) %}
+    <div class="pin-box expandable-box" data-index="4"></div>
+    <div class="pin-box expandable-box" data-index="5"></div>
+    <div class="pin-box expandable-box" data-index="6"></div>
+    <div class="pin-box expandable-box" data-index="7"></div>
+    {% endif %}
+</div>
+{% if pin_help_text %}
+<span id="{{ pin_help_id | default(pin_input_id ~ '-help') }}" class="portal-input-help">{{ pin_help_text }}</span>
+{% endif %}

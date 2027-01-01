@@ -1,0 +1,103 @@
+.emergency-recovery {
+  max-width: 640px;
+}
+
+.emergency-recovery .portal-info-box {
+  margin-bottom: 16px;
+}
+
+.emergency-recovery #recovery-form {
+  display: grid;
+  gap: 24px;
+}
+
+.emergency-recovery #recovery-form[hidden] {
+  display: none;
+}
+
+.emergency-recovery .portal-form-group {
+  min-width: 0;
+  margin: 0;
+}
+
+.emergency-recovery .recovery-words {
+  border: 0;
+  padding: 0;
+}
+
+.recovery-words-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.recovery-word {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.recovery-word-index {
+  min-width: 20px;
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--portal-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.recovery-word .portal-input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+}
+
+.recovery-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--portal-border);
+}
+
+.emergency-recovery .portal-btn {
+  min-height: 48px;
+  padding: 12px 16px;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: center;
+  background: var(--portal-btn-bg);
+  border: 1px solid transparent;
+  transition: none;
+}
+
+.emergency-recovery .portal-btn:hover:not(:disabled),
+.emergency-recovery .portal-btn:active {
+  background: var(--portal-btn-bg);
+  transform: none;
+  box-shadow: none;
+}
+
+.emergency-recovery .portal-btn--secondary,
+.emergency-recovery .portal-btn--secondary:hover:not(:disabled),
+.emergency-recovery .portal-btn--secondary:active {
+  background: transparent;
+  border-color: var(--portal-border);
+  color: var(--portal-text-secondary);
+}
+
+.emergency-recovery .portal-btn:focus-visible {
+  outline: 2px solid var(--portal-primary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .recovery-words-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .recovery-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

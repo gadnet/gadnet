@@ -1,0 +1,5 @@
+#!/bin/sh
+
+: "${PYTHON_PYCACHE_PREFIX:=/var/cache/gadnet/pycache}"
+PYTHONPYCACHEPREFIX="$PYTHON_PYCACHE_PREFIX"
+export PYTHONPYCACHEPREFIX

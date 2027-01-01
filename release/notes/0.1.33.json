@@ -1,0 +1,13 @@
+{
+  "kind": "feature",
+  "summary": "Restore reliable client DNS after updates and verify firewall and zone health before committing system updates.",
+  "summary_pl": "Przywrócenie niezawodnego DNS urządzeń po aktualizacji oraz kontrola zapory i stref przed zatwierdzeniem aktualizacji systemu.",
+  "fix": [
+    "Firewall, zone and NAT startup applies network policy sequentially",
+    "Base rule insertion refreshes chain positions and retries stale indices without hiding other failures",
+    "Firewall cleanup and DNS rule failures reach retry and snapshot rollback",
+    "System update verification requires healthy firewall and zone subsystems"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": true
+}

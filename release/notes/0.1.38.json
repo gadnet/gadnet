@@ -1,0 +1,20 @@
+{
+  "kind": "feature",
+  "summary": "A Network ports page lets the administrator choose what every port does, set up the internet connection (static address, PPPoE, operator VLAN) and add a spare uplink that takes over by itself; the dashboard tests the internet for real and leads with a short headline.",
+  "summary_pl": "Strona Porty sieciowe pozwala wybrać rolę każdego portu, skonfigurować połączenie z internetem (adres statyczny, PPPoE, VLAN operatora) i dodać zapasowe łącze, które przejmuje ruch samo; pulpit naprawdę sprawdza internet i zaczyna od krótkiego nagłówka.",
+  "fix": [
+    "A Network ports page shows every wired port, including USB Ethernet adapters plugged in while the router runs",
+    "Each port can be the internet port, part of the home network, a zone port, a VLAN trunk or switched off; a new port waits for the administrator after setup",
+    "Ports can be named and given an MTU and a link speed",
+    "The internet connection supports a static address, PPPoE, an operator VLAN and a cloned MAC address",
+    "Moving the internet port is undone automatically unless the administrator confirms it",
+    "A spare internet port can take over when the main connection fails, and gives it back when it returns",
+    "Port settings are applied reliably and a failed network change is rolled back",
+    "The dashboard checks the internet end to end (name lookup and a secure connection) instead of only reaching the provider's gateway",
+    "The dashboard no longer reports a healthy network when a check could not run, and shows -- instead of 0 when block counts are unavailable",
+    "The dashboard leads with a short headline and coloured pills, and hides the technical cards until asked",
+    "Dozens of smaller defects found by a much stricter test suite are fixed"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": true
+}

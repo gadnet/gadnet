@@ -1,0 +1,13 @@
+{
+  "kind": "security",
+  "summary": "Improve household onboarding, Browser interoperability, and update reliability.",
+  "summary_pl": "Poprawa konfiguracji domowej, zgodności przeglądarki i niezawodności aktualizacji.",
+  "fix": [
+    "Improve household and Browser Only onboarding, including Android Wi-Fi sign-in and QR scanning",
+    "Use standard Browser pairing redirects and tighten DPoP proof validation",
+    "Keep overlay commits out of update swaps and rollbacks",
+    "Isolate Family DNS signing keys and harden DoH limits"
+  ],
+  "min_from": "0.1.78",
+  "reboot_required": true
+}

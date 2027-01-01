@@ -1,0 +1,17 @@
+{
+  "kind": "security",
+  "summary": "A device waiting for approval no longer reaches the onboarding pages, and the onboarding page can scan a setup code with the computer's camera.",
+  "summary_pl": "Urządzenie czekające na zatwierdzenie nie ma już dostępu do stron onboardingu, a strona onboardingu potrafi zeskanować kod konfiguracji kamerą komputera.",
+  "fix": [
+    "A device in isolation gets only the waiting page: no onboarding address, router certificate download, passkey setup, member sign-in, browser pairing or notification opt-in until the administrator approves it",
+    "After setup, an unapproved device sees a waiting page instead of the setup wizard, and the setup PIN routes are closed",
+    "The administrator's approval of a device outranks automatic isolation by network protection",
+    "Onboarding page: Scan a QR code button on the secure address reads a setup code from another screen with this device's camera",
+    "Onboarding page: router certificate section first; household members are no longer asked for a client certificate",
+    "Credentials page lists the passkeys of other accounts, read-only",
+    "GADNET Browser pairing: a refused or half-finished pairing now names its cause",
+    "Summary tiles on phones are sized by their content; an isolated device links to the devices list"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

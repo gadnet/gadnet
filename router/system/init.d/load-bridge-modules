@@ -1,0 +1,255 @@
+#!/sbin/openrc-run
+
+name="Load Bridge Kernel Modules"
+description="Load br_netfilter and bridge modules before sysctl service (boot runlevel)"
+
+if [ -r /opt/gadnet/scripts/lib/openrc-logging.sh ]; then
+    . /opt/gadnet/scripts/lib/openrc-logging.sh
+else
+    _lbm_tag() { printf '%s' "${RC_SVCNAME:-load-bridge-modules}"; }
+    log_info()  { logger -t "$(_lbm_tag)" -p daemon.info    -- "$*"; einfo "$*"; }
+    log_warn()  { logger -t "$(_lbm_tag)" -p daemon.warning -- "$*"; ewarn "$*"; }
+    log_error() { logger -t "$(_lbm_tag)" -p daemon.err     -- "$*"; eerror "$*"; }
+    log_timing() {
+        _phase="${1:-UNKNOWN}"; shift 2>/dev/null || true
+        logger -t "$(_lbm_tag)" -p daemon.info -- "[TIMING][$_phase] $*"
+        case "$_phase" in
+        DEPEND) einfo "[DEPEND] $*" ;;
+        START) einfo "[START] $*" ;;
+        STOP) einfo "[STOP] $*" ;;
+        *) einfo "[TIMING] $*" ;;
+        esac
+    }
+fi
+
+check_module_exists() {
+    local module_name="$1"
+    if modinfo "$module_name" >/dev/null 2>&1; then
+        return 0
+    else
+        return 1
+    fi
+}
+
+load_module_with_retry() {
+    local module_name="$1"
+    local max_retries="${2:-3}"
+    local retry_delay="${3:-1}"
+    local attempt=1
+
+    log_info "Loading module '$module_name' (max retries: $max_retries)..."
+
+    if ! check_module_exists "$module_name"; then
+        log_error "  [FAIL] Module '$module_name' does NOT exist in kernel!"
+        log_error "  Check: modinfo $module_name"
+        log_error "  Check: ls /lib/modules/$(uname -r)/kernel/net/bridge/"
+        log_error "  Module may need to be compiled into kernel or added to initramfs"
+        return 1
+    fi
+
+    while [ "$attempt" -le "$max_retries" ]; do
+        log_info "  Attempt $attempt/$max_retries: modprobe $module_name"
+
+        if modprobe "$module_name" 2>/dev/null; then
+            sleep 0.3
+
+            if [ -d "/sys/module/${module_name}" ]; then
+                log_info "  [OK] Module '$module_name' loaded successfully on attempt $attempt"
+                return 0
+            else
+                log_warn "  [WARN] modprobe succeeded but module '$module_name' not in lsmod"
+                if [ "$attempt" -lt "$max_retries" ]; then
+                    log_info "  Retrying in ${retry_delay}s..."
+                    sleep "$retry_delay"
+                fi
+            fi
+        else
+            log_error "  [FAIL] modprobe $module_name failed on attempt $attempt"
+            if [ "$attempt" -lt "$max_retries" ]; then
+                log_info "  Retrying in ${retry_delay}s..."
+                sleep "$retry_delay"
+            fi
+        fi
+
+        attempt=$((attempt + 1))
+    done
+
+    log_error "  [FAIL] FAILED to load '$module_name' after $max_retries attempts"
+    return 1
+}
+
+is_module_loaded() {
+    local module_name="$1"
+    [ -d "/sys/module/${module_name}" ]
+}
+
+depend() {
+
+    after modules gadnet-initd-sync
+    before sysctl
+    before bridge-interfaces
+    before networking
+    before iptables-base
+    keyword -shutdown
+}
+
+start() {
+    log_timing "START" "Service starting (pid=$$)"
+    ebegin "Loading bridge kernel modules"
+    if [ -r /opt/gadnet/scripts/lib/ipv4-boot-gate.sh ]; then
+        . /opt/gadnet/scripts/lib/ipv4-boot-gate.sh
+        if ! arm_ipv4_boot_gate; then
+            eerror "Cannot install the IPv4 boot forwarding gate"
+            return 1
+        fi
+    fi
+    log_info "========================================"
+    log_info "Starting bridge module loading..."
+
+    log_info "System information:"
+    log_info "  Kernel: $(uname -r 2>/dev/null || echo 'unknown')"
+    log_info "  Architecture: $(uname -m 2>/dev/null || echo 'unknown')"
+    log_info "  Uptime: $(uptime 2>/dev/null | awk '{print $3,$4}' | sed 's/,//' || echo 'unknown')"
+
+    if [ -d "/lib/modules/$(uname -r)/kernel/net/bridge" ]; then
+        log_info "  Available bridge modules in kernel:"
+        find "/lib/modules/$(uname -r)/kernel/net/bridge" -name "*.ko*" 2>/dev/null | while read -r modfile; do
+            local modname=${modfile##*/}
+            modname=${modname%%.ko*}
+            log_info "    - $modname"
+        done
+    fi
+
+    local modules_loaded=0
+    local modules_failed=0
+
+    log_info "Step 1/2: Checking bridge module..."
+
+    if is_module_loaded "bridge"; then
+        log_info "  [OK] bridge module already loaded"
+        modules_loaded=$((modules_loaded + 1))
+    else
+        log_warn "  bridge module not loaded - loading with retry logic..."
+
+        if load_module_with_retry "bridge" 3 1; then
+            modules_loaded=$((modules_loaded + 1))
+        else
+            log_error "  [FAIL] CRITICAL: Failed to load bridge module after retries!"
+            log_error "  This will likely cause br_netfilter to fail as well"
+            log_error "  Check: dmesg | grep -i bridge"
+            modules_failed=$((modules_failed + 1))
+        fi
+    fi
+
+    log_info "Step 2/2: Checking br_netfilter module..."
+
+    if is_module_loaded "br_netfilter"; then
+        log_info "  [OK] br_netfilter module already loaded"
+        modules_loaded=$((modules_loaded + 1))
+    else
+        log_warn "  br_netfilter module not loaded - checking dependencies..."
+
+        if ! is_module_loaded "bridge"; then
+            log_error "  [FAIL] DEPENDENCY FAILURE: bridge module not loaded!"
+            log_error "  br_netfilter requires bridge module to be loaded first"
+            log_error "  Attempting to load br_netfilter anyway (may fail)..."
+        else
+            log_info "  [OK] Dependency check passed: bridge module is loaded"
+        fi
+
+        log_warn "  Loading br_netfilter with retry logic..."
+        if load_module_with_retry "br_netfilter" 3 1; then
+            modules_loaded=$((modules_loaded + 1))
+        else
+            log_error "  [FAIL] CRITICAL: Failed to load br_netfilter module after retries!"
+            log_error "  Check: dmesg | grep -i br_netfilter"
+            log_error "  Check: modinfo br_netfilter (verify module exists)"
+            modules_failed=$((modules_failed + 1))
+        fi
+    fi
+
+    log_info "Step 3/3: Verifying /proc/sys/net/bridge/ filesystem..."
+
+    if [ -d /proc/sys/net/bridge ]; then
+        log_info "  [OK] /proc/sys/net/bridge/ directory exists"
+
+        local sysctl_params_ok=0
+        local sysctl_params_missing=0
+
+        for param in bridge-nf-call-iptables bridge-nf-call-ip6tables bridge-nf-call-arptables; do
+            if [ -f "/proc/sys/net/bridge/$param" ]; then
+                local current_val=$(cat "/proc/sys/net/bridge/$param" 2>/dev/null || echo "?")
+                log_info "  [OK] $param exists (current value: $current_val)"
+                sysctl_params_ok=$((sysctl_params_ok + 1))
+            else
+                log_warn "  [FAIL] $param NOT found!"
+                sysctl_params_missing=$((sysctl_params_missing + 1))
+            fi
+        done
+
+        if [ "$sysctl_params_missing" -gt 0 ]; then
+            log_warn "  [WARN] WARNING: $sysctl_params_missing/3 sysctl parameters missing"
+            log_warn "  sysctl service may fail to apply some net.bridge.* settings"
+        else
+            log_info "  [OK] All 3 bridge netfilter sysctl parameters available"
+        fi
+    else
+        log_error "  [FAIL] CRITICAL: /proc/sys/net/bridge/ directory does NOT exist!"
+        log_error "  This indicates br_netfilter module is NOT properly loaded"
+        log_error "  sysctl will FAIL to apply net.bridge.* parameters"
+        log_error "  Bridge firewall functionality will NOT work!"
+        modules_failed=$((modules_failed + 1))
+    fi
+
+    log_info "========================================"
+    log_info "Bridge module loading summary:"
+    log_info "  Modules successfully loaded: $modules_loaded"
+    log_info "  Modules failed to load: $modules_failed"
+
+    local final_status="UNKNOWN"
+    if is_module_loaded "bridge" && is_module_loaded "br_netfilter"; then
+        if [ -d /proc/sys/net/bridge ]; then
+            final_status="SUCCESS"
+            log_info "  [OK] COMPLETE SUCCESS: All modules loaded and verified"
+            log_info "    - bridge module: LOADED"
+            log_info "    - br_netfilter module: LOADED"
+            log_info "    - /proc/sys/net/bridge/: EXISTS"
+            log_info "    - sysctl service will be able to apply net.bridge.* settings"
+        else
+            final_status="PARTIAL"
+            log_warn "  [WARN] PARTIAL SUCCESS: Modules loaded but /proc/sys/net/bridge/ missing"
+        fi
+    else
+        final_status="FAILURE"
+        log_error "  [FAIL] FAILURE: Critical modules not loaded"
+        if ! is_module_loaded "bridge"; then
+            log_error "    - bridge module: NOT LOADED"
+        fi
+        if ! is_module_loaded "br_netfilter"; then
+            log_error "    - br_netfilter module: NOT LOADED"
+        fi
+    fi
+
+    log_info "  Final status: $final_status"
+    log_info "  Logs available via: journalctl -t load-bridge-modules"
+    log_info "========================================"
+
+    if [ "$modules_failed" -eq 0 ] && [ "$final_status" = "SUCCESS" ]; then
+        log_timing "START" "Service started successfully - all bridge modules loaded"
+        eend 0
+    else
+        log_error "Module loading FAILED - returning error code"
+        log_error "This allows fast failure detection instead of long timeout"
+        log_error "Check logs: journalctl -t load-bridge-modules"
+        log_timing "START" "FAILED - Module loading failed (status: $final_status)"
+        eend 1
+    fi
+}
+
+stop() {
+    log_timing "STOP" "Service stopping"
+    ebegin "Bridge modules cleanup (no-op)"
+    log_info "Bridge modules will persist until reboot (standard behavior)"
+    log_timing "STOP" "Service stopped (modules remain loaded)"
+    eend 0
+}

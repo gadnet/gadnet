@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% set current_page = 'sessions' %}
+
+{% block title %}{{ _('Active User Sessions') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Real-time monitoring of authenticated user sessions') }}{% endblock %}
+
+{% block styles %}
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient people-page people-active-sessions">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header">
+        <h1>{{ _('Active Sessions') }}</h1>
+        <p class="description">{{ _('Real-time monitoring of authenticated user sessions.') }}</p>
+        {% include 'partials/page_freshness.html' %}
+    </div>
+
+    <div class="page-actions">
+        <div class="btn-group">
+            <button class="btn-refresh" id="btn-refresh" aria-label="{{ _('Refresh sessions') }}">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-md"></span> {{ _('Refresh') }}
+            </button>
+            <button class="btn btn-secondary" id="btn-back" aria-label="{{ _('Back to admin dashboard') }}">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/arrow-left.png" alt="" class="icon-png icon-md"></span> {{ _('Back to Admin') }}
+            </button>
+            <button class="btn-icon" id="toggle-refresh" aria-pressed="true" aria-label="{{ _('Toggle auto-refresh') }}" title="{{ _('Auto-refresh is ON') }}">
+                <span class="lucide-icon icon-sm" aria-hidden="true"><img id="refresh-icon" src="/static/images/icons/18/pause.png" alt="" class="icon-png icon-md"></span>
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-grid" id="stats">
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="active-sessions">-</div>
+            <div class="stat-label">{{ _('Active') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="idle-sessions">-</div>
+            <div class="stat-label">{{ _('Idle') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="inactive-sessions">-</div>
+            <div class="stat-label">{{ _('Inactive') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="sessions-24h">-</div>
+            <div class="stat-label">{{ _('Last 24h') }}</div>
+        </div>
+    </div>
+
+    <div class="card card-glass">
+        <div class="filter-bar">
+            <div class="filters">
+                <input type="text" id="filter-user" class="filter-input" placeholder="{{ _('Filter by username...') }}" aria-label="{{ _('Filter by username') }}">
+                <input type="text" id="filter-device" class="filter-input" placeholder="{{ _('Filter by device...') }}" aria-label="{{ _('Filter by device') }}">
+                <select id="filter-zone" class="filter-input" aria-label="{{ _('Filter by zone') }}">
+                    <option value="">{{ _('Loading zones...') }}</option>
+                </select>
+            </div>
+            <div class="filter-row-bottom">
+                <div class="filter-chips" id="active-filters" aria-label="{{ _('Active filters') }}"></div>
+                <div class="filter-presets" role="group" aria-label="{{ _('Quick filters') }}">
+                    <button class="preset-btn active" data-preset="all" aria-pressed="true">{{ _('All') }}</button>
+                    <button class="preset-btn" data-preset="active" aria-pressed="false">{{ _('Active') }}</button>
+                    <button class="preset-btn" data-preset="idle" aria-pressed="false">{{ _('Idle') }}</button>
+                </div>
+                <button class="btn-link" id="clear-filters" aria-label="{{ _('Clear all filters') }}">{{ _('Clear all') }}</button>
+            </div>
+        </div>
+
+        <div class="bulk-actions hidden" id="bulk-action-bar" role="toolbar" aria-label="{{ _('Bulk actions') }}">
+            <span id="selection-count">{{ _('0 selected') }}</span>
+            <button class="btn btn-danger btn-sm" id="bulk-terminate" aria-label="{{ _('Terminate selected sessions') }}">{{ _('Terminate Selected') }}</button>
+            <button class="btn btn-secondary btn-sm" id="bulk-export" aria-label="{{ _('Export selected to CSV') }}">{{ _('Export CSV') }}</button>
+        </div>
+
+        <div class="sr-only" aria-live="polite" aria-atomic="true" id="sessions-live-region"></div>
+
+        <div id="sessions-cards" class="session-cards" role="list" aria-label="{{ _('Sessions list') }}"></div>
+
+        <div id="sessions-content" role="region" aria-label="{{ _('Sessions table') }}">
+            <div class="loading-state">
+                <table class="admin-table" aria-busy="true">
+                    <thead>
+                        <tr>
+                            <th>{{ _('Type') }}</th>
+                            <th>{{ _('User') }}</th>
+                            <th>{{ _('Device') }}</th>
+                            <th>IP</th>
+                            <th>{{ _('Zone') }}</th>
+                            <th>{{ _('Rules') }}</th>
+                            <th>{{ _('DNS') }}</th>
+                            <th>{{ _('Login Time') }}</th>
+                            <th>{{ _('Last Heartbeat') }}</th>
+                            <th>{{ _('Status') }}</th>
+                            <th>{{ _('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="loading-row">
+                            <td colspan="11" class="text-center">
+                                <div class="skeleton skeleton-text"></div>
+                            </td>
+                        </tr>
+                        <tr class="loading-row">
+                            <td colspan="11" class="text-center">
+                                <div class="skeleton skeleton-text"></div>
+                            </td>
+                        </tr>
+                        <tr class="loading-row">
+                            <td colspan="11" class="text-center">
+                                <div class="skeleton skeleton-text"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+{% include "partials/admin_footer.html" with context %}
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/admin-table-utils.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/config-options.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/active-sessions.js?v={{ asset_version }}"></script>
+{% endblock %}

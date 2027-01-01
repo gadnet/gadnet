@@ -1,0 +1,4 @@
+{% set _ui_lang = current_locale() if current_locale is defined else 'en' %}
+{% if _ui_lang != 'en' %}
+<script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/data/i18n/{{ _ui_lang }}/catalog.js?v={{ asset_version }}"></script>
+{% endif %}

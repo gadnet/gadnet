@@ -1,0 +1,207 @@
+{
+  "qps": 4.7,
+  "queries_24h": 18234,
+  "blocked_24h": 1290,
+  "allowed_24h": 16944,
+  "top_queried": [
+    {
+      "domain": "example.com",
+      "count": 1203
+    },
+    {
+      "domain": "cdn.cloudflare.net",
+      "count": 980
+    },
+    {
+      "domain": "api.github.com",
+      "count": 611
+    },
+    {
+      "domain": "update.alpinelinux.org",
+      "count": 402
+    },
+    {
+      "domain": "time.cloudflare.com",
+      "count": 288
+    }
+  ],
+  "top_blocked": [
+    {
+      "domain": "ads.doubleclick.net",
+      "count": 412
+    },
+    {
+      "domain": "telemetry.example.com",
+      "count": 233
+    },
+    {
+      "domain": "tracker.adnet.io",
+      "count": 118
+    },
+    {
+      "domain": "metrics.vendor.net",
+      "count": 64
+    },
+    {
+      "domain": "beacon.track.co",
+      "count": 41
+    }
+  ],
+  "window_hours": 24,
+  "since": 1736935200,
+  "block_rate": 7.1,
+  "blocked_by_list": [
+    {
+      "list": "gadnet-ads",
+      "count": 812
+    },
+    {
+      "list": "gadnet-tracking",
+      "count": 351
+    },
+    {
+      "list": "gadnet-malware",
+      "count": 127
+    }
+  ],
+  "query_types": [
+    {
+      "type": "A",
+      "count": 10940
+    },
+    {
+      "type": "AAAA",
+      "count": 5210
+    },
+    {
+      "type": "HTTPS",
+      "count": 1830
+    },
+    {
+      "type": "PTR",
+      "count": 254
+    }
+  ],
+  "timeline": [
+    {
+      "t": 1736852400,
+      "queries": 210,
+      "blocked": 15
+    },
+    {
+      "t": 1736856000,
+      "queries": 160,
+      "blocked": 11
+    },
+    {
+      "t": 1736859600,
+      "queries": 120,
+      "blocked": 8
+    },
+    {
+      "t": 1736863200,
+      "queries": 90,
+      "blocked": 6
+    },
+    {
+      "t": 1736866800,
+      "queries": 80,
+      "blocked": 6
+    },
+    {
+      "t": 1736870400,
+      "queries": 110,
+      "blocked": 8
+    },
+    {
+      "t": 1736874000,
+      "queries": 320,
+      "blocked": 23
+    },
+    {
+      "t": 1736877600,
+      "queries": 780,
+      "blocked": 55
+    },
+    {
+      "t": 1736881200,
+      "queries": 1100,
+      "blocked": 78
+    },
+    {
+      "t": 1736884800,
+      "queries": 1020,
+      "blocked": 72
+    },
+    {
+      "t": 1736888400,
+      "queries": 940,
+      "blocked": 66
+    },
+    {
+      "t": 1736892000,
+      "queries": 980,
+      "blocked": 69
+    },
+    {
+      "t": 1736895600,
+      "queries": 1150,
+      "blocked": 81
+    },
+    {
+      "t": 1736899200,
+      "queries": 1010,
+      "blocked": 71
+    },
+    {
+      "t": 1736902800,
+      "queries": 930,
+      "blocked": 66
+    },
+    {
+      "t": 1736906400,
+      "queries": 960,
+      "blocked": 68
+    },
+    {
+      "t": 1736910000,
+      "queries": 1080,
+      "blocked": 76
+    },
+    {
+      "t": 1736913600,
+      "queries": 1240,
+      "blocked": 88
+    },
+    {
+      "t": 1736917200,
+      "queries": 1390,
+      "blocked": 98
+    },
+    {
+      "t": 1736920800,
+      "queries": 1420,
+      "blocked": 100
+    },
+    {
+      "t": 1736924400,
+      "queries": 1260,
+      "blocked": 89
+    },
+    {
+      "t": 1736928000,
+      "queries": 980,
+      "blocked": 69
+    },
+    {
+      "t": 1736931600,
+      "queries": 620,
+      "blocked": 44
+    },
+    {
+      "t": 1736935200,
+      "queries": 284,
+      "blocked": 20
+    }
+  ]
+}

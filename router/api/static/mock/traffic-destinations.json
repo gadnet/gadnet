@@ -1,0 +1,107 @@
+{
+  "enabled": true,
+  "mode": "per-device",
+  "conntrack_acct_warning": false,
+  "summary": {
+    "total_bytes_out": 184320512,
+    "total_bytes_in": 2351104768,
+    "unique_destinations": 11,
+    "total_connections": 487
+  },
+  "top_talkers": [
+    {"device_id": "AA:BB:CC:DD:EE:03", "total_bytes": 1395864371},
+    {"device_id": "AA:BB:CC:DD:EE:01", "total_bytes": 644245094},
+    {"device_id": "AA:BB:CC:DD:EE:05", "total_bytes": 311427072},
+    {"device_id": "AA:BB:CC:DD:EE:06", "total_bytes": 96468992}
+  ],
+  "items": [
+    {
+      "ip": "142.250.74.110",
+      "domain": "youtube.com",
+      "country_name": "United States",
+      "bytes_out": 41943040,
+      "bytes_in": 1073741824,
+      "conn_count": 96
+    },
+    {
+      "ip": "104.16.85.20",
+      "domain": "cloudflare.com",
+      "country_name": "United States",
+      "bytes_out": 33554432,
+      "bytes_in": 478150656,
+      "conn_count": 71
+    },
+    {
+      "ip": "157.240.221.35",
+      "domain": "facebook.com",
+      "country_name": "Ireland",
+      "bytes_out": 27262976,
+      "bytes_in": 312475648,
+      "conn_count": 58
+    },
+    {
+      "ip": "13.107.42.14",
+      "domain": "microsoft.com",
+      "country_name": "United States",
+      "bytes_out": 22020096,
+      "bytes_in": 188743680,
+      "conn_count": 44
+    },
+    {
+      "ip": "151.101.1.140",
+      "domain": "reddit.com",
+      "country_name": "United States",
+      "bytes_out": 15728640,
+      "bytes_in": 96468992,
+      "conn_count": 39
+    },
+    {
+      "ip": "8.8.8.8",
+      "domain": "dns.google",
+      "country_name": "United States",
+      "bytes_out": 12582912,
+      "bytes_in": 41943040,
+      "conn_count": 52
+    },
+    {
+      "ip": "185.199.108.153",
+      "domain": "github.io",
+      "country_name": "Netherlands",
+      "bytes_out": 9437184,
+      "bytes_in": 28311552,
+      "conn_count": 21
+    },
+    {
+      "ip": "203.0.113.47",
+      "domain": null,
+      "country_name": "Singapore",
+      "bytes_out": 7340032,
+      "bytes_in": 18874368,
+      "conn_count": 17
+    },
+    {
+      "ip": "91.198.174.192",
+      "domain": "wikipedia.org",
+      "country_name": "Germany",
+      "bytes_out": 5242880,
+      "bytes_in": 12582912,
+      "conn_count": 14
+    },
+    {
+      "ip": "198.51.100.23",
+      "domain": null,
+      "country_name": "France",
+      "bytes_out": 3145728,
+      "bytes_in": 6291456,
+      "conn_count": 12
+    },
+    {
+      "ip": "212.77.98.9",
+      "domain": "wp.pl",
+      "country_name": "Poland",
+      "bytes_out": 2097152,
+      "bytes_in": 3145728,
+      "conn_count": 8
+    }
+  ]
+}

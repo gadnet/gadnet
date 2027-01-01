@@ -1,0 +1,37 @@
+pkgname=py3-urllib3
+pkgver=2.8.0
+pkgrel=0
+pkgdesc="HTTP library with fixed redirect and response handling"
+url="https://urllib3.readthedocs.io/"
+arch="noarch"
+license="MIT"
+depends="python3"
+makedepends="py3-installer"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-$pkgver-py3-none-any.whl"
+builddir="$srcdir"
+
+unpack() {
+	mkdir -p "$srcdir"
+	cp "$SRCDEST/urllib3-$pkgver-py3-none-any.whl" "$srcdir/"
+}
+
+check() {
+	PYTHONPATH="$srcdir/urllib3-$pkgver-py3-none-any.whl" python3 - <<'PY'
+import urllib3
+from urllib3.util import Retry, Timeout, parse_url
+
+assert urllib3.__version__ == "2.8.0"
+assert parse_url("https://example.org:443/path").host == "example.org"
+assert Timeout(connect=2, read=3).connect_timeout == 2
+assert Retry(total=2).increment(method="GET").total == 1
+PY
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" "$srcdir/urllib3-$pkgver-py3-none-any.whl"
+}
+
+sha512sums="
+dfeddaa1d2e95c02efa7bfc98b3f651406a1834263f3697644dbd9754ba64582b3b48d7ca12b58115475707f2cef147697e059dabf3c01a7034175bac1460195  urllib3-2.8.0-py3-none-any.whl
+"

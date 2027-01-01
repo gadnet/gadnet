@@ -1,0 +1,458 @@
+{% extends "base.html" %}
+{% set current_page = 'push-protection' %}
+
+{% block title %}{{ _('Messages & Alerts') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Configure rules to automatically send Push Notifications when specific network behavior is detected.') }}{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/js/push-protection.js?v={{ asset_version }}" as="script">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient people-page people-push-protection">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+    
+    <div class="page-header">
+        <h1>
+            <img src="/static/images/icons/24/bell.png" alt="" class="icon-png" style="width: 32px; height: 32px; margin-right: 12px;" aria-hidden="true">
+            {{ _('Messages & Alerts') }}
+        </h1>
+        {% include 'partials/page_freshness.html' %}
+        <p class="description">{{ _('Messages to household members, how they are delivered, and the rules that turn network events into alerts.') }}</p>
+    </div>
+
+    <div class="card card-glass tabs-container">
+    <nav class="tab-nav pp-tab-nav" role="tablist" aria-label="{{ _('Messages and alerts sections') }}">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="pp-tab-message" id="pp-tab-btn-message" data-pp-tab="message" tabindex="0">
+            <img src="/static/images/icons/18/bell.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Send a message') }}
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="pp-tab-receivers" id="pp-tab-btn-receivers" data-pp-tab="receivers" tabindex="-1">
+            <img src="/static/images/icons/18/smartphone.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Receivers') }}
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="pp-tab-rules" id="pp-tab-btn-rules" data-pp-tab="rules" tabindex="-1">
+            <img src="/static/images/icons/18/shield.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Alert rules') }}
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="pp-tab-alerts" id="pp-tab-btn-alerts" data-pp-tab="alerts" tabindex="-1">
+            <img src="/static/images/icons/18/alert-triangle.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Admin alerts') }}
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="pp-tab-settings" id="pp-tab-btn-settings" data-pp-tab="settings" tabindex="-1">
+            <img src="/static/images/icons/18/settings.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Settings') }}
+        </button>
+    </nav>
+
+    <div class="tab-content pp-tab-panel active" role="tabpanel" id="pp-tab-message" aria-labelledby="pp-tab-btn-message">
+        <section class="card card-glass pp-card" id="pp-message" aria-labelledby="message-title">
+            <div class="settings-section-header">
+                <h2 id="message-title" class="section-heading">
+                    <span class="lucide-icon icon-md" aria-hidden="true"><img src="/static/images/icons/24/bell.png" alt="" class="icon-png"></span>
+                    {{ _('Send a message') }}
+                </h2>
+            </div>
+            <p class="description">{{ _('Delivered to the GADNET Browser of the chosen people, and to their Web Push subscriptions. A device that is offline gets it when it reconnects.') }}</p>
+            <form id="notification-message-form">
+                <div class="form-grid pp-message-grid">
+                    <div class="form-group">
+                        <label for="notification-recipient">{{ _('Recipient') }}</label>
+                        <select id="notification-recipient" required aria-describedby="notification-recipient-hint">
+                            <option value="">{{ _('Choose a recipient') }}</option>
+                            <optgroup label="{{ _('Groups') }}" id="notification-recipient-groups">
+                                <option value="all">{{ _('Everyone') }}</option>
+                                <option value="admins">{{ _('Administrators') }}</option>
+                            </optgroup>
+                            <optgroup label="{{ _('People') }}" id="notification-recipient-people"></optgroup>
+                        </select>
+                        <span class="form-hint" id="notification-recipient-hint">{{ _("A message to one person reaches only that person's devices.") }}</span>
+                    </div>
+                    <fieldset class="form-group pp-level">
+                        <legend>{{ _('Message type') }}</legend>
+                        <label class="pp-level-option">
+                            <input type="radio" name="notification-level" value="info" checked>
+                            <span class="badge">{{ _('Information') }}</span>
+                            <span class="form-hint">{{ _('Plays the information sound.') }}</span>
+                        </label>
+                        <label class="pp-level-option">
+                            <input type="radio" name="notification-level" value="alert">
+                            <span class="badge" data-state="danger">{{ _('Alert') }}</span>
+                            <span class="form-hint">{{ _('Plays the alert sound and stays until it is read.') }}</span>
+                        </label>
+                    </fieldset>
+                    <div class="form-group pp-span">
+                        <label for="notification-title">{{ _('Title') }}</label>
+                        <input id="notification-title" maxlength="160" required aria-describedby="notification-title-count" autocomplete="off">
+                        <span class="form-hint pp-count" id="notification-title-count" data-max="160" aria-live="polite"></span>
+                    </div>
+                    <div class="form-group pp-span">
+                        <label for="notification-body">{{ _('Message') }}</label>
+                        <textarea id="notification-body" maxlength="4000" rows="5" required aria-describedby="notification-body-count"></textarea>
+                        <span class="form-hint pp-count" id="notification-body-count" data-max="4000" aria-live="polite"></span>
+                    </div>
+                </div>
+                <div class="settings-section-footer">
+                    <p id="notification-message-status" class="pp-status" role="status" aria-live="polite"></p>
+                    <button type="submit" class="btn btn-primary" disabled>
+                        <img src="/static/images/icons/18/bell.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Send notification') }}
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <div class="tab-content pp-tab-panel" role="tabpanel" id="pp-tab-receivers" aria-labelledby="pp-tab-btn-receivers" hidden>
+        <section class="card card-glass pp-card" id="pp-receivers" aria-labelledby="native-devices-title">
+            <div class="settings-section-header">
+                <h2 id="native-devices-title" class="section-heading">
+                    <span class="lucide-icon icon-md" aria-hidden="true"><img src="/static/images/icons/24/smartphone.png" alt="" class="icon-png"></span>
+                    {{ _('GADNET message receivers') }}
+                </h2>
+                <span class="settings-section-count" id="native-devices-count" hidden></span>
+            </div>
+            <p class="description">{{ _('Paired GADNET Browsers that check this router for messages. Offline devices receive queued messages when they reconnect.') }}</p>
+            <p id="native-devices-off" class="pp-notice" role="status" hidden>{{ _('Native notifications are turned off in Notification settings; nothing is queued for the apps.') }}</p>
+            <div class="table-responsive">
+                <table class="admin-table" id="native-devices-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Person') }}</th>
+                            <th scope="col">{{ _('Device') }}</th>
+                            <th scope="col">{{ _('Status') }}</th>
+                            <th scope="col">{{ _('Waiting') }}</th>
+                            <th scope="col">{{ _('Shown') }}</th>
+                            <th scope="col">{{ _('Last contact') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="native-notification-devices" aria-live="polite"></tbody>
+                </table>
+                <div id="native-devices-empty" class="empty-state hidden">
+                    <p class="text-muted">{{ _('No GADNET Browser has checked in yet. Pair one from the Users page; it appears here after its first check.') }}</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="card card-glass pp-card" id="pp-subscriptions" aria-labelledby="subs-title">
+            <div class="settings-section-header">
+                <h2 id="subs-title" class="section-heading">
+                    <span class="lucide-icon icon-md" aria-hidden="true"><img src="/static/images/icons/24/users.png" alt="" class="icon-png"></span>
+                    {{ _('Active Subscriptions') }}
+                </h2>
+            </div>
+            <p class="description">{{ _('Browsers subscribed to Web Push on the notification opt-in page.') }}</p>
+            <div class="table-responsive">
+                <table class="admin-table" id="subs-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('User / UUID') }}</th>
+                            <th scope="col">{{ _('Client IP') }}</th>
+                            <th scope="col">{{ _('Endpoint Hash') }}</th>
+                            <th scope="col">{{ _('Last Delivery') }}</th>
+                            <th scope="col">{{ _('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+                <div id="subs-empty" class="empty-state hidden">
+                    <p class="text-muted">{{ _('No active WebPush subscriptions found.') }}</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="tab-content pp-tab-panel" role="tabpanel" id="pp-tab-rules" aria-labelledby="pp-tab-btn-rules" hidden>
+        <section class="card card-glass pp-card" id="pp-rules" aria-labelledby="rules-title">
+            <div class="settings-section-header">
+                <h2 id="rules-title" class="section-heading">
+                    <span class="lucide-icon icon-md" aria-hidden="true"><img src="/static/images/icons/24/bell.png" alt="" class="icon-png"></span>
+                    {{ _('Active Rules') }}
+                </h2>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-add-rule">
+                        <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Create Rule') }}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btn-test-push">
+                        <img src="/static/images/icons/18/bell.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Send Test Notification') }}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btn-refresh" aria-label="{{ _('Refresh rules') }}">
+                        <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Refresh') }}
+                    </button>
+                </div>
+            </div>
+            <p class="description">{{ _('Define rules for correlating network events to WebPush alerts.') }}</p>
+            <div class="table-responsive">
+                <table class="admin-table" id="rules-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Name') }}</th>
+                            <th scope="col">{{ _('Trigger Domain') }}</th>
+                            <th scope="col">{{ _('Correlation') }}</th>
+                            <th scope="col">{{ _('Blocked Apps') }}</th>
+                            <th scope="col">{{ _('Status') }}</th>
+                            <th scope="col">{{ _('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+                <div id="rules-empty" class="empty-state hidden">
+                    <p class="text-muted">{{ _('No push protection rules defined.') }}</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="tab-content pp-tab-panel" role="tabpanel" id="pp-tab-alerts" aria-labelledby="pp-tab-btn-alerts" hidden>
+        <section class="card card-glass pp-card" id="pp-alerts" aria-labelledby="alerts-title">
+            <div class="settings-section-header">
+                <h2 id="alerts-title" class="section-heading">
+                    <span class="lucide-icon icon-md" aria-hidden="true"><img src="/static/images/icons/24/alert-triangle.png" alt="" class="icon-png"></span>
+                    {{ _('Admin alerts') }}
+                </h2>
+                <a class="btn btn-sm btn-secondary" href="/admin/settings#settings-section-alerts">{{ _('Open in Settings') }}</a>
+            </div>
+            <p id="alert-settings-description" class="description"></p>
+            <ul class="pp-alert-legend">
+                <li><span class="badge">{{ _('Off') }}</span> {{ _('No message. The event is still in the audit log.') }}</li>
+                <li><span class="badge">{{ _('Information') }}</span> {{ _('Information sound; Web Push goes away on its own.') }}</li>
+                <li><span class="badge" data-state="danger">{{ _('Alert') }}</span> {{ _('Alert sound; stays on screen until it is read.') }}</li>
+            </ul>
+            <p class="pp-notice" role="note">{{ _('Emergency recovery is always sent as an alert: it is how you learn that someone else took over the admin account.') }}</p>
+            <form id="alert-settings-form" novalidate>
+                <div id="alert-settings-fields" class="pp-alert-groups" aria-busy="true"></div>
+                <div class="settings-section-footer">
+                    <p id="alert-settings-status" class="pp-status" role="status" aria-live="polite"></p>
+                    <button type="button" class="btn btn-secondary" id="alert-settings-defaults">{{ _('Defaults') }}</button>
+                    <button type="button" class="btn btn-secondary" id="alert-settings-discard">{{ _('Discard') }}</button>
+                    <button type="submit" class="btn btn-primary">{{ _('Save & Apply') }}</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <div class="tab-content pp-tab-panel" role="tabpanel" id="pp-tab-settings" aria-labelledby="pp-tab-btn-settings" hidden>
+        <section class="card card-glass pp-card" id="pp-settings" aria-labelledby="notification-settings-title">
+            <div class="settings-section-header">
+                <h2 id="notification-settings-title" class="section-heading">
+                    <span class="lucide-icon icon-md" aria-hidden="true"><img src="/static/images/icons/24/settings.png" alt="" class="icon-png"></span>
+                    {{ _('Notification settings') }}
+                </h2>
+                <a class="btn btn-sm btn-secondary" href="/admin/settings#settings-section-notifications">{{ _('Open in Settings') }}</a>
+            </div>
+            <p id="notification-settings-description" class="description"></p>
+            <form id="notification-settings-form" novalidate>
+                <div id="notification-settings-fields" class="settings-form-grid" aria-busy="true"></div>
+                <p id="notification-settings-restart" class="pp-notice hidden" role="alert">
+                    {{ _('Saved. The new page addresses apply after the app restarts.') }}
+                    <a href="/admin/settings#settings-system-power">{{ _('Restart from Settings') }}</a>
+                </p>
+                <div class="settings-section-footer">
+                    <p id="notification-settings-status" class="pp-status" role="status" aria-live="polite"></p>
+                    <button type="button" class="btn btn-secondary" id="notification-settings-discard">{{ _('Discard') }}</button>
+                    <button type="submit" class="btn btn-primary">{{ _('Save & Apply') }}</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card card-glass pp-card" id="pp-pages" aria-labelledby="pages-title">
+            <div class="settings-section-header">
+                <h2 id="pages-title" class="section-heading">
+                    <span class="lucide-icon icon-md" aria-hidden="true"><img src="/static/images/icons/24/link.png" alt="" class="icon-png"></span>
+                    {{ _('Page addresses') }}
+                </h2>
+            </div>
+            <p class="description">{{ _('Both addresses can be renamed in Notification settings above. These are the values this router is serving right now.') }}</p>
+            {% if page_path_pending_restart %}
+            <p class="pp-notice" role="status">
+                {{ _('The addresses were changed since the last start. The ones below are still being served until the app restarts.') }}
+                <a href="/admin/settings#settings-system-power">{{ _('Restart from Settings') }}</a>
+            </p>
+            {% endif %}
+            <dl class="pp-links">
+                <dt id="link-onboarding-label">{{ _('Household page: apps, router certificate and notifications (share this with users)') }}</dt>
+                <dd>
+                    <div class="pp-link-row">
+                        <code id="link-onboarding" class="pp-code" aria-labelledby="link-onboarding-label">{{ onboarding_url }}</code>
+                        <button type="button" class="btn btn-sm btn-secondary" id="btn-copy-onboarding" data-copy-target="link-onboarding">{{ _('Copy') }}</button>
+                        <a class="btn btn-sm btn-secondary" href="{{ onboarding_url }}" target="_blank" rel="noopener">{{ _('Open') }}</a>
+                    </div>
+                    <span class="form-hint">{{ _('A device that does not trust the router certificate yet starts at %(url)s and installs it there.') % {'url': onboarding_http_url} }}</span>
+                </dd>
+
+                <dt>{{ _('Router alerts on this device (your admin account)') }}</dt>
+                <dd>
+                    <div class="pp-link-row">
+                        <a class="btn btn-sm btn-primary" id="btn-enable-admin-push" href="{{ webpush_page_path }}" target="_blank" rel="noopener">{{ _('Enable on this device') }}</a>
+                    </div>
+                    <span class="form-hint">{{ _('Opens the opt-in page on this admin address, so the subscription is saved under your account. Do not use the household link below for yourself - there you are a guest.') }}</span>
+                </dd>
+
+                <dt id="link-optin-label">{{ _('Notification opt-in page for household members') }}</dt>
+                <dd>
+                    <div class="pp-link-row">
+                        <code id="link-optin" class="pp-code" aria-labelledby="link-optin-label">{{ webpush_page_url }}</code>
+                        <button type="button" class="btn btn-sm btn-secondary" id="btn-copy-optin" data-copy-target="link-optin">{{ _('Copy') }}</button>
+                        <a class="btn btn-sm btn-secondary" href="{{ webpush_page_url }}" target="_blank" rel="noopener">{{ _('Open') }}</a>
+                    </div>
+                </dd>
+
+                <dt id="link-faq-label">{{ _('Help page opened from notifications') }}</dt>
+                <dd>
+                    <div class="pp-link-row">
+                        <code id="link-faq" class="pp-code" aria-labelledby="link-faq-label">{{ page_base_url }}{{ faq_page_path }}</code>
+                        <button type="button" class="btn btn-sm btn-secondary" id="btn-copy-faq" data-copy-target="link-faq">{{ _('Copy') }}</button>
+                        <a class="btn btn-sm btn-secondary" href="{{ faq_page_path }}" target="_blank" rel="noopener">{{ _('Open') }}</a>
+                    </div>
+                </dd>
+            </dl>
+        </section>
+
+        <section class="card card-glass pp-card" id="pp-vapid" aria-labelledby="vapid-title">
+            <div class="settings-section-header">
+                <h2 id="vapid-title" class="section-heading">
+                    <span class="lucide-icon icon-md" aria-hidden="true"><img src="/static/images/icons/24/key.png" alt="" class="icon-png"></span>
+                    {{ _('Server Public Key (VAPID)') }}
+                </h2>
+            </div>
+            <p class="description">{{ _('Browsers use this key to verify that push messages come from this router.') }}</p>
+            <div class="pp-link-row">
+                <code id="vapid-key" class="pp-code">-</code>
+                <button type="button" class="btn btn-sm btn-secondary" id="btn-copy-vapid">{{ _('Copy') }}</button>
+            </div>
+        </section>
+    </div>
+    </div>
+</div>
+
+<dialog data-config-sheet="" id="add-rule-modal" class="modal card-glass" aria-labelledby="add-rule-title">
+    <div class="modal-content">
+        <header class="modal-header">
+            <h2 class="modal-title" id="add-rule-title">{{ _('Create Rule') }}</h2>
+            <button type="button" class="btn-close" aria-label="{{ _('Close') }}" id="btn-close-modal">×</button>
+        </header>
+        <form id="add-rule-form">
+            <div class="modal-body form-grid">
+                
+                <div class="form-group">
+                    <label for="rule-name">{{ _('Rule Name') }}</label>
+                    <input type="text" id="rule-name" class="form-control" required placeholder="{{ _('e.g., mBank VoIP Alert') }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="rule-description">{{ _('Notification Message') }}</label>
+                    <input type="text" id="rule-description" class="form-control" placeholder="{{ _('Optional custom message to show in the WebPush alert') }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="rule-domain">{{ _('Trigger Domain') }}</label>
+                    <input type="text" id="rule-domain" class="form-control" required placeholder="{{ _('*.mbank.pl') }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="rule-correlation">{{ _('Correlation Event') }}</label>
+                    <select id="rule-correlation" class="form-control" required>
+                        <option value="person_call">{{ _('Phone call of the person (any call, any of their devices)') }}</option>
+                        <option value="udp_voice">{{ _('UDP Voice Traffic (WhatsApp/Messenger)') }}</option>
+                        <option value="tcp_chat">{{ _('TCP Chat Traffic') }}</option>
+                        <option value="none">{{ _('None (Trigger on Domain Only)') }}</option>
+                    </select>
+                    <p class="form-hint">{{ _('Phone call of the person: the GADNET Browser on their Android phone reports that a call is in progress - never the number. The alert fires when the bank is opened on any device of that person during the call or shortly after it, and when the call starts right after the bank was opened. Requires call protection switched on in the app.') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="rule-help-topic">{{ _('Help page for this alert') }}</label>
+                    <select id="rule-help-topic" class="form-control">
+                        <option value="">{{ _('Default (fraud warning)') }}</option>
+                        {% for item in help_topics %}
+                        <option value="{{ item.slug }}">{{ item.title }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="text-muted" style="font-size: 0.8rem; margin-top: 0.35rem;">
+                        {{ _('Where the notification takes the recipient when they ask why it appeared.') }}
+                    </p>
+                </div>
+
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="rule-help-message">{{ _('Your own explanation (optional)') }}</label>
+                    <textarea id="rule-help-message" class="form-control" rows="3" maxlength="2000"
+                              placeholder="{{ _('Shown above the standard explanation on the help page, e.g. what this scam looks like in your organisation and who to call.') }}"></textarea>
+                </div>
+
+                <div class="form-group" style="grid-column: 1 / -1; margin-top: 1rem;">
+                    <h3 class="panel-title" style="font-size: 1rem; margin-bottom: 0.5rem;">{{ _('Blocking Actions (Optional)') }}</h3>
+                    <p class="text-muted" style="margin-bottom: 1rem;">{{ _('Select communicators to temporarily block when this rule triggers. Remote Desktop also cuts the RDP/VNC/AnyDesk/TeamViewer ports for direct-IP tools, and blocking is enforced immediately even without a concurrent call.') }}</p>
+                    
+                    <div class="checkbox-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.5rem; margin-bottom: 1rem;">
+                        <label class="custom-checkbox">
+                            <input type="checkbox" name="blocked_domains" value="whatsapp.com,whatsapp.net">
+                            <span class="checkmark"></span>
+                            {{ _('WhatsApp') }}
+                        </label>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" name="blocked_domains" value="messenger.com,facebook.com">
+                            <span class="checkmark"></span>
+                            {{ _('Messenger / Facebook') }}
+                        </label>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" name="blocked_domains" value="telegram.org,t.me">
+                            <span class="checkmark"></span>
+                            {{ _('Telegram') }}
+                        </label>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" name="blocked_domains" value="skype.com">
+                            <span class="checkmark"></span>
+                            {{ _('Skype') }}
+                        </label>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" name="blocked_domains" value="discord.com,discord.gg,discordapp.com">
+                            <span class="checkmark"></span>
+                            {{ _('Discord') }}
+                        </label>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" name="blocked_domains" value="signal.org">
+                            <span class="checkmark"></span>
+                            {{ _('Signal') }}
+                        </label>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" name="blocked_domains" value="viber.com">
+                            <span class="checkmark"></span>
+                            {{ _('Viber') }}
+                        </label>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" name="blocked_domains" id="rd-tool-block" data-port-block="true" value="anydesk.com,net.anydesk.com,teamviewer.com">
+                            <span class="checkmark"></span>
+                            {{ _('Remote Desktop (RDP / VNC / AnyDesk / TeamViewer)') }}
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="rule-duration">{{ _('Block Duration (minutes)') }}</label>
+                        <input type="number" id="rule-duration" class="form-control" value="15" min="1" max="1440">
+                    </div>
+                </div>
+
+            </div>
+            <footer class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-modal">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary">{{ _('Save Rule') }}</button>
+            </footer>
+        </form>
+    </div>
+</dialog>
+
+{% endblock %}
+
+{% block scripts %}
+    <script defer src="/static/js/push-protection.js?v={{ asset_version }}"></script>
+{% endblock %}

@@ -1,0 +1,9 @@
+[run]
+source = api
+omit =
+    router/api/dev/*
+    router/api/migrations/*
+    router/api/__main__.py
+
+[report]
+skip_empty = true

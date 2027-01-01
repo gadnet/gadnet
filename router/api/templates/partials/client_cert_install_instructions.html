@@ -1,0 +1,119 @@
+{% set prefix = tab_prefix | default('p12') %}
+
+<div class="portal-tabs" role="tablist" aria-label="{{ _('Where to install the certificate') }}" id="{{ prefix }}-tablist">
+    <button type="button" class="portal-tab" data-platform="android"
+            role="tab" aria-selected="false" aria-controls="{{ prefix }}-android-instructions" id="{{ prefix }}-android-tab">
+        Android
+    </button>
+    <button type="button" class="portal-tab" data-platform="ios"
+            role="tab" aria-selected="false" aria-controls="{{ prefix }}-ios-instructions" id="{{ prefix }}-ios-tab">
+        iPhone / iPad
+    </button>
+    <button type="button" class="portal-tab" data-platform="windows"
+            role="tab" aria-selected="false" aria-controls="{{ prefix }}-windows-instructions" id="{{ prefix }}-windows-tab">
+        Windows
+    </button>
+    <button type="button" class="portal-tab" data-platform="macos"
+            role="tab" aria-selected="false" aria-controls="{{ prefix }}-macos-instructions" id="{{ prefix }}-macos-tab">
+        macOS
+    </button>
+    <button type="button" class="portal-tab" data-platform="linux"
+            role="tab" aria-selected="false" aria-controls="{{ prefix }}-linux-instructions" id="{{ prefix }}-linux-tab">
+        Linux
+    </button>
+    <button type="button" class="portal-tab" data-platform="yubikey"
+            role="tab" aria-selected="false" aria-controls="{{ prefix }}-yubikey-instructions" id="{{ prefix }}-yubikey-tab">
+        YubiKey
+    </button>
+    <button type="button" class="portal-tab" data-platform="offline"
+            role="tab" aria-selected="false" aria-controls="{{ prefix }}-offline-instructions" id="{{ prefix }}-offline-tab">
+        {{ _('USB backup') }}
+    </button>
+</div>
+
+<div class="portal-tab-content" id="{{ prefix }}-android-instructions" role="tabpanel" aria-labelledby="{{ prefix }}-android-tab">
+    <h4>{{ _('Install on this Android phone') }}</h4>
+    <p>{{ _('Chrome signs in with the certificate from the phone\'s keystore. The .p12 you just downloaded is that certificate - until it is imported, the phone has no certificate at all and no certificate chooser will ever appear.') }}</p>
+    <ol>
+        <li>{{ _('Open the downloaded <strong>.p12</strong> from the notification or the Files app. If nothing happens, go to <strong>Settings → Security &amp; privacy → More security &amp; privacy → Encryption &amp; credentials → Install a certificate</strong> (Samsung: Biometrics and security → Other security settings; Xiaomi: Privacy → Encryption &amp; credentials).') | safe }}</li>
+        <li>{{ _('Choose <strong>VPN &amp; app user certificate</strong> - <strong>not</strong> "Wi-Fi certificate", which browsers cannot use.') | safe }}</li>
+        <li>{{ _('Enter the <strong>export passphrase</strong> shown above (not your login PIN) and keep the suggested name.') | safe }}</li>
+        <li>{{ _('Come back to this page and tap <strong>Continue to Verification</strong>. The router then asks the phone for the certificate; choose the one named after your username when the chooser appears.') | safe }}</li>
+    </ol>
+    <p class="portal-note">{{ _('Verify: Settings → Encryption &amp; credentials → User credentials lists the certificate under "VPN and apps".') | safe }}</p>
+</div>
+
+<div class="portal-tab-content" id="{{ prefix }}-ios-instructions" role="tabpanel" aria-labelledby="{{ prefix }}-ios-tab">
+    <h4>{{ _('Install on this iPhone or iPad') }}</h4>
+    <ol>
+        <li>{{ _('Open the downloaded <strong>.p12</strong> from the Files app; iOS shows "Profile Downloaded".') | safe }}</li>
+        <li>{{ _('Go to <strong>Settings → General → VPN &amp; Device Management</strong>, open the downloaded profile and tap <strong>Install</strong>.') | safe }}</li>
+        <li>{{ _('Enter the <strong>export passphrase</strong> shown above (not your login PIN).') | safe }}</li>
+        <li>{{ _('Come back to this page and tap <strong>Continue to Verification</strong>; choose the certificate when Safari asks for it.') | safe }}</li>
+    </ol>
+    <p class="portal-note">{{ _('Safari and apps that use the system stack can present the certificate; Chrome for iOS uses the same stack.') }}</p>
+</div>
+
+<div class="portal-tab-content" id="{{ prefix }}-windows-instructions" role="tabpanel" aria-labelledby="{{ prefix }}-windows-tab">
+    <h4>{{ _('Install on Windows') }}</h4>
+    <ol>
+        <li>{{ _('Double-click the downloaded <strong>.p12</strong> file.') | safe }}</li>
+        <li>{{ _('Store location: <strong>Current User</strong>, then Next.') | safe }}</li>
+        <li>{{ _('Enter the <strong>export passphrase</strong> shown above (not your login PIN). Leave "Mark this key as exportable" unticked unless you plan to move it to a YubiKey later.') | safe }}</li>
+        <li>{{ _('Choose <strong>Automatically select the certificate store</strong> and Finish. Windows may ask to add the router CA to Trusted Root - accept.') | safe }}</li>
+        <li>{{ _('Edge and Chrome use the Windows store immediately. <strong>Firefox</strong> keeps its own: Settings → Privacy &amp; Security → Certificates → View Certificates → Your Certificates → Import.') | safe }}</li>
+    </ol>
+    <p class="portal-note">{{ _('Verify: Win+R, <code>certmgr.msc</code>, Personal → Certificates should list your username issued by the router Intermediate CA.') | safe }}</p>
+</div>
+
+<div class="portal-tab-content" id="{{ prefix }}-macos-instructions" role="tabpanel" aria-labelledby="{{ prefix }}-macos-tab">
+    <h4>{{ _('Install on macOS') }}</h4>
+    <ol>
+        <li>{{ _('Double-click the downloaded <strong>.p12</strong> file; Keychain Access opens.') | safe }}</li>
+        <li>{{ _('Choose the <strong>login</strong> keychain and enter the <strong>export passphrase</strong> shown above (not your login PIN).') | safe }}</li>
+        <li>{{ _('Safari and Chrome use the login keychain immediately. <strong>Firefox</strong> keeps its own: Settings → Privacy &amp; Security → Certificates → View Certificates → Your Certificates → Import.') | safe }}</li>
+    </ol>
+    <p class="portal-note">{{ _('Verify: Keychain Access → login → My Certificates shows your username with a private key underneath.') | safe }}</p>
+</div>
+
+<div class="portal-tab-content" id="{{ prefix }}-linux-instructions" role="tabpanel" aria-labelledby="{{ prefix }}-linux-tab">
+    <h4>{{ _('Install on Linux') }}</h4>
+    <p>{{ _('Chrome and Chromium read the NSS database in your home directory:') }}</p>
+    <pre><code>pk12util -d sql:$HOME/.pki/nssdb -i ~/Downloads/&lt;username&gt;_gadnet_certificate.p12
+certutil -d sql:$HOME/.pki/nssdb -L</code></pre>
+    <p>{{ _('Enter the <strong>export passphrase</strong> shown above when asked (not your login PIN). Install <code>libnss3-tools</code> (Debian/Ubuntu) or <code>nss-tools</code> (Fedora) if the commands are missing.') | safe }}</p>
+    <p>{{ _('<strong>Firefox</strong>: Settings → Privacy &amp; Security → Certificates → View Certificates → Your Certificates → Import.') | safe }}</p>
+</div>
+
+<div class="portal-tab-content" id="{{ prefix }}-yubikey-instructions" role="tabpanel" aria-labelledby="{{ prefix }}-yubikey-tab">
+    <h4>{{ _('Move the certificate into a YubiKey (PIV slot 9a)') }}</h4>
+    <p>{{ _('The private key is generated in this browser, so it can be imported into the YubiKey\'s PIV applet. After the import the key lives only on the token; keep the .p12 as your offline backup or destroy it.') }}</p>
+    <ol>
+        <li>{{ _('Install <a href="https://www.yubico.com/support/download/yubikey-manager/" target="_blank" rel="noopener">YubiKey Manager</a> (<code>ykman</code> 5.x) and change the PIV PIN from the factory default:') | safe }}
+            <pre><code>ykman piv access change-pin</code></pre></li>
+        <li>{{ _('Import the key and the certificate into the authentication slot (enter the export passphrase when prompted):') }}
+            <pre><code>ykman piv keys import --pin-policy ONCE --touch-policy CACHED 9a &lt;username&gt;_gadnet_certificate.p12
+ykman piv certificates import 9a &lt;username&gt;_gadnet_certificate.p12
+ykman piv info</code></pre></li>
+        <li>{{ _('Make the token visible to your browser:') }}
+            <ul>
+                <li>{{ _('<strong>Windows</strong>: the YubiKey minidriver ships with Windows 10/11; Edge and Chrome pick the certificate from the token automatically.') | safe }}</li>
+                <li>{{ _('<strong>macOS</strong>: insert the key; CryptoTokenKit publishes the certificate to the keychain for Safari and Chrome.') | safe }}</li>
+                <li>{{ _('<strong>Linux / Firefox</strong>: install OpenSC, then <code>modutil -dbdir sql:$HOME/.pki/nssdb -add "OpenSC" -libfile /usr/lib/x86_64-linux-gnu/opensc-pkcs11.so</code> (Firefox: Settings → Security Devices → Load).') | safe }}</li>
+            </ul></li>
+    </ol>
+    <p class="portal-note">{{ _('Command flags are for ykman 5.x; check <code>ykman piv keys import --help</code> on older versions. The YubiKey can also hold a passkey for this router - that path does not need a certificate at all.') | safe }}</p>
+</div>
+
+<div class="portal-tab-content" id="{{ prefix }}-offline-instructions" role="tabpanel" aria-labelledby="{{ prefix }}-offline-tab">
+    <h4>{{ _('Keep an offline copy on a USB drive') }}</h4>
+    <p>{{ _('The .p12 is what gets you back in after a browser reset or a lost laptop. It is encrypted with the export passphrase, so the drive itself does not have to be secret - the passphrase does.') }}</p>
+    <ol>
+        <li>{{ _('Copy <strong>&lt;username&gt;_gadnet_certificate.p12</strong> to the drive.') | safe }}</li>
+        <li>{{ _('Add the router CA chain next to it: <a href="/pki/ca-chain.pem" download>ca-chain.pem</a>.') | safe }}</li>
+        <li>{{ _('Add a short README naming the router, your username and the expiry date shown above - and a <em>hint</em> for the passphrase, never the passphrase itself.') | safe }}</li>
+        <li>{{ _('Store the passphrase separately: in your password manager or on paper in another place.') }}</li>
+        <li>{{ _('Prefer an encrypted drive (BitLocker To Go, LUKS, VeraCrypt). Re-export before the expiry date; an expired certificate cannot be renewed from the file.') }}</li>
+    </ol>
+    <p class="portal-note">{{ _('If the drive is lost together with the passphrase, revoke the certificate from Admin → Certificates and enrol again.') | safe }}</p>
+</div>

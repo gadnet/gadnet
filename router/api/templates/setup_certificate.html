@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{ config.domain | default('GADNET') | e }} - {{ _('Zero Trust Router - Certificate Setup') }}">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ (_('Certificate Setup - %(domain)s Setup') % {'domain': config.domain | default('GADNET')}) | e }}</title>
+
+    <link rel="manifest" href="/static/manifest.json">
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/toast-notifications.css?v={{ asset_version }}">
+
+    <link rel="preload" href="/static/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+
+</head>
+<body class="portal-body portal-body--compact">
+    <a href="#cert-form" class="portal-skip-link">{{ _('Skip to form') }}</a>
+
+    {% set current_step = 3 %}
+    {% set portal_compact = true %}
+    {% set portal_title = _('Router configuration') %}
+    {% set portal_subtitle = _('First initialization') %}
+
+    <input type="hidden" id="setup-id-field" value="{{ setup_id | e }}" />
+    <input type="hidden" id="session-token-field" value="{{ session_token | e }}" />
+    <input type="hidden" id="admin-username-field" value="{{ admin_username | default('admin') | e }}" />
+    {% if resume %}
+    <input type="hidden" id="resume-verification-token" value="{{ resume.verification_token | e }}" />
+    <input type="hidden" id="resume-device-uuid" value="{{ resume.device_uuid | e }}" />
+    {% endif %}
+    <input type="hidden" id="csrf-token-field" value="{{ csrf_token | e }}" />
+    <input type="hidden" id="setup-host" value="{{ config.setup_host | default('setup.gadnet.lan:8443') | e }}" />
+    <input type="hidden" id="admin-host" value="{{ config.admin_host | default('admin.gadnet.lan:8443') | e }}" />
+    <input type="hidden" id="router-ip" value="{{ config.router_ip | default('192.168.1.1') | e }}" />
+
+    <main class="portal-container" aria-label="{{ _('Certificate Setup Panel') }}">
+
+        {% include 'partials/portal_header.html' with context %}
+
+        {% include 'partials/setup_stepper.html' with context %}
+
+        <div class="portal-message portal-message--error portal-message--float-top"
+             id="error-message"
+             role="alert"
+             data-dismiss-label="{{ _('Dismiss this message') }}"></div>
+        <div class="portal-message portal-message--success portal-message--float-top"
+             id="success-message"
+             role="status"
+             data-dismiss-label="{{ _('Dismiss this message') }}"></div>
+
+        <div id="step-qr" class="setup-step">
+            <div class="portal-info-box">
+                <strong>{{ _('Scan with Your Phone') }}</strong>
+                <p>{{ _('Use your mobile device to complete setup with biometrics (Face ID / Touch ID / Fingerprint).') }}</p>
+            </div>
+
+            <div id="phone-wifi-step" class="portal-info-box hidden portal-mt-md">
+                <strong>{{ _('1. Connect your phone to this Wi-Fi') }}</strong>
+                <p class="portal-text-muted-small">{{ _('Scan this code with your phone camera to join, or enter the name and password by hand.') }}</p>
+                <div class="qr-container">
+                    <img id="phone-wifi-qr" class="hidden portal-qr-img" alt="{{ _('Wi-Fi QR Code') }}">
+                </div>
+                <div class="setup-token-wrapper">
+                    <code class="setup-url-code" id="phone-wifi-ssid"></code>
+                </div>
+                <div class="setup-token-wrapper portal-mt-sm">
+                    <code class="setup-url-code" id="phone-wifi-password"></code>
+                </div>
+            </div>
+
+            <div id="phone-setup-step-label" class="portal-mt-md hidden">
+                <strong>{{ _('2. Then scan this code to open setup') }}</strong>
+            </div>
+
+            <div class="qr-container" id="qr-container">
+                <div class="portal-spinner large portal-spinner--lg" id="qr-loading"></div>
+                <img id="mobile-qr-code" class="hidden portal-qr-img" alt="{{ _('Setup QR Code') }}">
+            </div>
+
+            <div class="setup-instructions">
+                <p class="portal-text-center portal-text-muted-small">{{ _('Or enter this URL manually:') }}</p>
+            </div>
+            <div class="setup-token-wrapper">
+                <code class="setup-url-code" id="mobile-url">{{ _('Generating...') }}</code>
+                <button class="setup-copy-btn" id="copy-url-btn" type="button">{{ _('Copy') }}</button>
+            </div>
+
+            <div id="mobile-status" class="portal-message portal-message--info show portal-mt-md">
+                <span class="portal-spinner portal-spinner--sm"></span>
+                {{ _('Waiting for mobile device...') }}
+            </div>
+
+            <div class="portal-security-note portal-mt-md">
+                {{ _('Secure connection required. QR code expires in 5 minutes.') }}
+            </div>
+
+            <div class="portal-mt-xl-center">
+                <button type="button" class="portal-btn portal-btn--secondary" id="skip-mobile-btn"
+                        title="{{ _('Certificate authentication using TPM/Secure Enclave or software key') }}">
+                    {{ _('Use Certificate Instead (Desktop)') }}
+                </button>
+                <p class="portal-text-muted-xs">
+                    {{ _("Uses your device's built-in security chip when available, or a software key otherwise.") }}
+                </p>
+            </div>
+
+            <div id="desktop-cert-fallback" class="portal-info-box portal-info-box--warning hidden portal-mt-lg">
+                <strong>{{ _('No Built-in Security Chip Detected') }}</strong>
+                <p>{{ _("This computer doesn't have a built-in security chip (TPM 2.0 or platform authenticator). You can still set up with a software-based certificate.") }}</p>
+                <button type="button" class="portal-btn portal-btn--primary portal-mt-12" id="desktop-cert-generate-btn">
+                    {{ _('Generate Desktop Certificate') }}
+                </button>
+            </div>
+        </div>
+
+        <div id="step-passkey-direct" class="setup-step hidden">
+            <div class="portal-info-box portal-info-box--success">
+                <strong>{{ _('Passkey ready') }}</strong>
+                <p>{{ _('This device can sign you in with Face ID, Touch ID, or Windows Hello. Register a passkey to use it for admin sign-in.') }}</p>
+            </div>
+
+            <div class="portal-text-center portal-my-xl">
+                <button class="portal-btn" id="btn-passkey-direct">
+                    {{ _('Register with Biometrics') }}
+                </button>
+            </div>
+
+            <div class="portal-text-center portal-mt-md">
+                <button class="portal-btn portal-btn--secondary" id="btn-scan-phone-direct"
+                        title="{{ _('Use your phone to scan a QR code and register with phone biometrics') }}">
+                    {{ _('Scan with Phone') }}
+                </button>
+            </div>
+
+            <div class="portal-text-center portal-mt-sm">
+                <button class="portal-btn portal-btn--secondary" id="btn-use-cert-direct">
+                    {{ _('Use Certificate Instead') }}
+                </button>
+            </div>
+
+            <div class="portal-security-note portal-mt-lg">
+                {{ _('Your biometric data never leaves your device. Authentication uses secure hardware.') }}
+            </div>
+
+            <div class="portal-status-container portal-info-box--center hidden"
+                 id="passkey-progress" role="status" aria-live="polite">
+                <div id="passkey-status-text"
+                     class="portal-status-text portal-text-muted-small"
+                     data-msg-saved="{{ _('Passkey saved on this device.') }}"
+                     data-msg-account="{{ _('Creating your administrator account…') }}"
+                     data-msg-checking="{{ _('Checking that the passkey signs you in…') }}"
+                     data-msg-network="{{ _('Setting up your network zones. This can take up to a minute.') }}"></div>
+                <div id="passkey-next-text"
+                     class="portal-status-text portal-text-muted-small"
+                     data-msg-next="{{ _('Next: we verify the passkey, show your network details, then open the admin panel.') }}"></div>
+                <div class="portal-progress-dots">
+                    <span class="portal-progress-dot"></span>
+                    <span class="portal-progress-dot"></span>
+                    <span class="portal-progress-dot"></span>
+                </div>
+            </div>
+        </div>
+
+        <div id="step-keygen" class="setup-step hidden">
+            <h3 class="step-title">{{ _('Generating Security Key') }}</h3>
+            <p class="step-content">{{ _('Creating your cryptographic key pair. This may take a moment...') }}</p>
+
+            <div class="keygen-status portal-text-center portal-my-xl" id="keygen-status">
+                <div class="portal-spinner large"></div>
+                <p id="keygen-message" class="portal-mt-12">{{ _('Looking for a built-in security chip…') }}</p>
+            </div>
+
+            <div class="keygen-info hidden portal-text-center portal-mt-md" id="keygen-info">
+                <p class="portal-text-success-bold" id="keygen-type">{{ _('Software Key') }}</p>
+                <p class="step-content" id="keygen-details">{{ _('Key generated successfully') }}</p>
+            </div>
+
+        </div>
+
+        <div id="step-pin" class="setup-step hidden">
+            <h3 class="step-title">{{ _('Configure Certificate PIN') }}</h3>
+            <p class="step-content">{{ _("You'll enter this PIN each time you sign in. It protects your certificate even if someone else has your device.") }}</p>
+
+            <form id="cert-pin-form">
+                <div class="portal-form-group">
+                    <label class="portal-label">{{ _('Configure Certificate PIN (<span id="pin-length-info">4-8</span> digits):') | safe }}</label>
+                    {% set pin_input_id = 'cert-pin' %}
+                    {% set pin_boxes_id = 'cert-pin-boxes' %}
+                    {% set pin_label = _('Certificate PIN') %}
+                    {% set pin_help_id = 'pin-requirements' %}
+                    {% include 'partials/pin_input.html' with context %}
+                    <span id="pin-requirements" class="portal-input-help">{{ _('Enter <span id="pin-min-length">4</span>-8 digits. This PIN protects your certificate.') | safe }}</span>
+                </div>
+
+                <div class="portal-form-group hidden" id="confirm-pin-group">
+                    <label class="portal-label">{{ _('Confirm PIN:') }}</label>
+                    {% set pin_input_id = 'cert-pin-confirm' %}
+                    {% set pin_boxes_id = 'cert-pin-confirm-boxes' %}
+                    {% set pin_label = _('Confirm PIN') %}
+                    {% set pin_help_id = none %}
+                    {% set pin_help_text = none %}
+                    {% set pin_required = false %}
+                    {% include 'partials/pin_input.html' with context %}
+                </div>
+
+                <button type="submit" class="portal-btn" id="pin-submit-btn">{{ _('Set PIN & Generate Certificate') }}</button>
+            </form>
+
+            <div class="portal-status-container portal-info-box--center hidden"
+                 id="cert-progress" role="status" aria-live="polite">
+                <p class="portal-text-caption"><strong>{{ _('Please wait - do not leave this page') }}</strong></p>
+                <div id="cert-status-text"
+                     class="portal-status-text portal-text-muted-small"
+                     data-msg-generating="{{ _('Generating your certificate and creating the administrator account. This takes about ten seconds…') }}"
+                     data-msg-reconnecting="{{ _('Network changed - reconnecting to the router…') }}"
+                     data-msg-ready="{{ _('Certificate ready.') }}"></div>
+                <div id="cert-next-text"
+                     class="portal-status-text portal-text-muted-small"
+                     data-msg-next="{{ _('Next: download a backup of the certificate, then verify this device.') }}"></div>
+                <div class="portal-progress-dots">
+                    <span class="portal-progress-dot"></span>
+                    <span class="portal-progress-dot"></span>
+                    <span class="portal-progress-dot"></span>
+                </div>
+            </div>
+        </div>
+
+        <div id="step-download" class="setup-step hidden">
+            <h3 class="step-title portal-text-success">{{ _('Install the certificate on this device') }}</h3>
+            <p class="step-content">{{ _('Your browser signs in with this certificate from the device keystore. Download the .p12 below and import it on this device - that import is the installation. The next step checks that the browser can present it.') }}</p>
+
+            <div class="certificate-info" id="cert-info">
+                <p>{{ _('<strong>Username:</strong> <span id="cert-username">admin</span>') | safe }}</p>
+                <p><strong>{{ _('Device ID:') }}</strong> <span id="cert-serial">-</span></p>
+                <p><strong>{{ _('Expires:') }}</strong> <span id="cert-expires">-</span></p>
+            </div>
+
+            <div class="backup-download-section portal-mt-md"
+                 id="backup-download-section"
+                 data-msg-p12-saved="{{ _('Certificate saved as .p12. Import it with the export passphrase shown above.') }}"
+                 data-msg-pem-fallback="{{ _('The .p12 could not be built, so the certificate was saved as an encrypted PEM instead. Phones cannot import this file - convert it on a computer with the export passphrase shown above, or reload and try again.') }}"
+                 data-msg-copied="{{ _('Copied') }}"
+                 data-msg-copy-failed="{{ _('Copy failed') }}"
+                 data-msg-ack-required="{{ _('Confirm that you have saved the export passphrase first.') }}"
+                 data-msg-no-passphrase="{{ _('No export passphrase is available - return to this step to export again.') }}">
+                <p class="portal-text-caption">{{ _('<strong>Download and import the certificate</strong> (required)') | safe }}</p>
+                <p class="portal-text-helper">
+                    {{ _('The .p12 holds your certificate and private key with the router CA chain, protected by the export passphrase. Import it on this device now; keep a copy - it is also what gets you back in after a browser reset.') }}
+                </p>
+
+                <ol class="export-flow" id="export-passphrase-block">
+                    <li class="export-flow__step">
+                        <p class="export-flow__label">
+                            <strong>{{ _('Export passphrase') }}</strong>
+                            &mdash; {{ _('protects the .p12 file. This is not your login PIN and the router does not store it; without it the backup file cannot be opened.') }}
+                        </p>
+                        <div class="export-passphrase-row">
+                            <code class="portal-code-chip export-passphrase-value" id="export-passphrase" aria-live="polite"></code>
+                            <button type="button" class="portal-btn portal-btn--secondary portal-btn--small" id="copy-passphrase-btn"
+                                    aria-label="{{ _('Copy export passphrase') }}">
+                                <img src="/static/images/icons/24/copy.png" alt="" width="16" height="16" aria-hidden="true">
+                                <span id="copy-passphrase-label">{{ _('Copy') }}</span>
+                            </button>
+                        </div>
+                    </li>
+                    <li class="export-flow__step">
+                        <label class="portal-checkbox-row">
+                            <input type="checkbox" id="passphrase-saved-ack">
+                            <span>{{ _('I have saved this passphrase in my password manager or written it down.') }}</span>
+                        </label>
+                    </li>
+                    <li class="export-flow__step">
+                        <button type="button" class="portal-btn portal-btn--fullwidth" id="download-p12-btn" disabled
+                                aria-describedby="download-gate-hint">
+                            {{ _('Download and Install Certificate') }}
+                        </button>
+                        <p class="portal-text-muted portal-text-helper" id="download-gate-hint">
+                            {{ _('Unlocks once you confirm the passphrase is saved.') }}
+                        </p>
+                    </li>
+                </ol>
+
+                <details class="portal-mt-sm portal-install-steps" id="install-guide">
+                    <summary class="portal-summary-md">{{ _('How to import the .p12 on this device (Android, iPhone, computer, YubiKey)') }}</summary>
+                    {% set tab_prefix = 'p12' %}
+                    {% include 'partials/client_cert_install_instructions.html' with context %}
+                </details>
+
+                <label class="portal-checkbox-row portal-mt-sm" id="p12-installed-row">
+                    <input type="checkbox" id="p12-installed-ack">
+                    <span>{{ _('I have imported the .p12 on this device as a VPN &amp; app user certificate (phone) or into the certificate store (computer).') | safe }}</span>
+                </label>
+            </div>
+
+            <button type="button" class="portal-btn portal-mt-md" id="verify-install-btn" disabled
+                    aria-describedby="verify-gate-hint">
+                {{ _('Continue to Verification') }}
+            </button>
+            <p class="portal-text-muted portal-text-helper" id="verify-gate-hint">
+                {{ _('Unlocks once the .p12 is downloaded and you confirm it is imported.') }}
+            </p>
+        </div>
+
+        <div id="step-verify" class="setup-step hidden">
+            <h3 class="step-title">{{ _('Verify Certificate Installation') }}</h3>
+            <p class="step-content">{{ _('The router now asks this device for the certificate in a real TLS handshake and checks your PIN. When the certificate chooser appears, pick the one named after your username.') }}</p>
+
+            <div class="verification-status" id="verify-status"
+                 data-msg-verified-passkey="{{ _('Passkey verified.') }}"
+                 data-msg-verified-cert="{{ _('Certificate verified.') }}"
+                 data-msg-verified-passkey-ready="{{ _('Passkey verified — your network is ready. Click Continue.') }}"
+                 data-msg-verified-cert-ready="{{ _('Certificate verified — your network is ready. Click Continue.') }}"
+                 data-msg-verified-passkey-reconnect="{{ _('Passkey verified. Reconnect to your main network to continue.') }}"
+                 data-msg-verified-cert-reconnect="{{ _('Certificate verified. Reconnect to your main network to continue.') }}"
+                 data-msg-failed-passkey="{{ _('The router could not verify this passkey. Use Retry Verification below.') }}"
+                 data-msg-failed-cert="{{ _('Verification failed. Please ensure the certificate is installed.') }}"
+                 data-msg-title-passkey="{{ _('Verify your passkey') }}"
+                 data-msg-keystore-not-installed="{{ _('No certificate chooser appeared and the router received no certificate, so the .p12 is not imported on this device yet. Import it as a VPN & app user certificate (steps above), then retry.') }}"
+                 data-msg-keystore-mismatch="{{ _('The certificate your browser presented is not the one just issued. Retry and pick the certificate named after your username, or import the .p12 you just downloaded.') }}"
+                 data-msg-keystore-probe-missing="{{ _('The router could not check whether this device presents the certificate. Retry; if it keeps failing, reload the page and start over with a new certificate.') }}"
+                 data-msg-keystore-probe-unreachable="{{ _('The router\'s certificate check could not complete. Either the certificate your browser chose was rejected (pick the one named after your username), or the check port is unreachable from this network. Retry once more.') }}"
+                 data-msg-finalize-not-verified="{{ _('The router refused to restart: this device has not presented its certificate yet. Import the .p12 and verify again.') }}">
+                <div class="portal-spinner large portal-spinner--lg hidden" id="verify-loading"></div>
+                <div id="verify-result" class="hidden">
+                    <div class="portal-info-box portal-info-box--success hidden" id="verify-success">
+                        <strong>{{ _('Certificate verified.') }}</strong>
+                        <p>{{ _('This device presented the certificate in a TLS handshake and your PIN matched. Continue when you are ready.') }}</p>
+                    </div>
+                    <div class="portal-info-box portal-info-box--error hidden" id="verify-failed">
+                        <strong>{{ _('Verification failed') }}</strong>
+                        <p id="verify-error-msg">{{ _("This device's certificate was not accepted. Reload this page to retry; if it still fails, re-install the certificate on this device and make sure the router's CA is in the trusted root store.") }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="portal-form-group hidden portal-mt-lg" id="verify-pin-group">
+                <label class="portal-label">{{ _('Verify your Certificate PIN:') }}</label>
+                {% set pin_input_id = 'verify-pin' %}
+                {% set pin_boxes_id = 'verify-pin-boxes' %}
+                {% set pin_label = _('Verify Certificate PIN') %}
+                {% set pin_help_id = 'verify-pin-help' %}
+                {% set pin_help_text = _('Re-enter the PIN you set to confirm it was saved correctly') %}
+                {% set pin_required = true %}
+                {% include 'partials/pin_input.html' with context %}
+            </div>
+
+            <div class="portal-btn-group portal-mt-xl">
+                <button type="button" class="portal-btn portal-btn--primary" id="do-verify-btn">
+                    {{ _('Verify Installation') }}
+                </button>
+                <button type="button" class="portal-btn portal-btn--secondary hidden" id="retry-verify-btn">
+                    {{ _('Retry Verification') }}
+                </button>
+                <button type="button" class="portal-btn portal-btn--secondary hidden" id="regenerate-cert-btn">
+                    {{ _('Start over with a new certificate') }}
+                </button>
+            </div>
+
+            <button type="button" class="portal-btn portal-btn--secondary hidden portal-mt-md-w-full" id="continue-btn">
+                {{ _('Continue') }}
+            </button>
+
+            <div class="portal-security-note portal-mt-md">
+                {{ _('The router runs this check before it starts trusting the certificate.') }}
+            </div>
+        </div>
+
+        <div id="step-transition" class="setup-step hidden">
+            <h3 class="step-title">{{ _('Configuring Admin Access') }}</h3>
+            <p class="step-content">{{ _("Setting up this device's place on your network. If you're on the Setup Wi-Fi, switch back to your main network to continue.") }}</p>
+
+            <div id="zone-config-box" class="portal-info-box portal-info-box--info portal-my-lg">
+                <strong>{{ _("Reserving this device's network address…") }}</strong>
+                <p class="portal-mb-tight">{{ _('The router is giving this device a fixed spot on the network. It becomes active the moment this device is back on your main network.') }}</p>
+                <details class="portal-mt-sm portal-disclosure">
+                    <summary class="portal-summary-md">{{ _('Technical details') }}</summary>
+                    <div class="portal-list-tight">
+                        <div>{{ _('VLAN:') }} <strong>{{ config.admin_vlan | default(5) }}</strong> ({{ _('Admin') }})</div>
+                        <div>{{ _('Reserved IP:') }} <strong id="reserved-ip">{{ _('assigning…') }}</strong></div>
+                        <div>{{ _('Subnet:') }} <span id="target-subnet">{{ config.admin_subnet | default('192.168.5.0/24') | e }}</span></div>
+                        <div>{{ _('Firewall:') }} <span id="firewall-status" class="portal-text-muted">{{ _('admin-zone rules prepared (applied on reconnect)') }}</span></div>
+                    </div>
+                </details>
+            </div>
+
+            <ol class="transition-instructions portal-list-spaced" id="transition-instructions-wifi">
+                <li>{{ _('Open Wi-Fi settings on your device.') }}</li>
+                <li>{{ _('Disconnect from') }} "<span id="setup-ssid">{{ config.setup_ssid | default('GADNET-Setup') | e }}</span>".</li>
+                <li>{{ _('Connect to "<span id="main-ssid">your main Wi-Fi</span>" and enter the password if prompted.') | safe }}</li>
+                <li>{{ _('A brief disconnect is expected while the network switches.') }}</li>
+            </ol>
+            <p id="transition-instructions-lan" class="step-content hidden">
+                {{ _("You're connected over Ethernet or your main Wi-Fi. No reconnection needed - this page will reload.") }}
+            </p>
+
+            <div id="transition-status" class="portal-message portal-message--info show">
+                <span class="portal-spinner portal-spinner--sm"></span>
+                {{ _('Waiting for this device to come back on the network…') }}
+            </div>
+
+            <button type="button" class="portal-btn portal-mt-md" id="check-network-btn">
+                {{ _('Check Connection') }}
+            </button>
+
+            <button type="button" class="portal-btn portal-btn--primary hidden portal-mt-md" id="transition-continue-btn">
+                {{ _('Continue to Admin Panel') }}
+            </button>
+
+            <div class="portal-security-note portal-mt-md">
+                {{ _('You will be redirected automatically when connected to <span id="admin-hostname">the admin panel</span>.') | safe }}
+            </div>
+        </div>
+
+        <div id="step-finalizing" class="setup-step hidden">
+            <h3 class="step-title">
+                <span class="lucide-icon icon-md" aria-hidden="true">
+                    <img src="/static/images/icons/24/settings.png" alt="" class="icon-png">
+                </span>
+                {{ _('Preparing Admin Panel') }}
+            </h3>
+
+            <div class="portal-text-center portal-my-xl">
+                <svg class="portal-loader-icon" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--portal-btn-bg)" stroke-width="2">
+                    <path d="M21 12a9 9 0 11-6.219-8.56"/>
+                </svg>
+            </div>
+
+            <div class="step-content portal-text-center">
+                {{ _('Saving your admin settings and switching on certificate sign-in.') }}<br>
+                {{ _("You'll be redirected automatically — nothing to do here.") }}
+            </div>
+
+            <div class="portal-status-container portal-info-box--center" role="status" aria-live="polite">
+                <div id="finalize-status-text"
+                     class="portal-status-text portal-text-muted-small"
+                     data-msg-preparing="{{ _('Finishing your network setup before the restart…') }}"
+                     data-msg-ready="{{ _('Everything is ready. Restarting the router…') }}"
+                     data-msg-waiting="{{ _('Waiting for the router to answer…') }}"
+                     data-msg-restarting="{{ _('The router is restarting. This page reloads on its own once the admin panel is online.') }}"
+                     data-msg-confirming="{{ _('Checking whether the router has restarted…') }}"
+                     data-msg-reconnecting="{{ _('The admin panel is coming back online. This can take a minute.') }}"
+                     data-msg-redirecting="{{ _('Opening the admin panel…') }}"
+                     data-msg-failed="{{ _('The router did not finish restarting. Wait about a minute, then open the admin panel using the address below.') }}"
+                     data-msg-error="{{ _('Setup could not be completed. See the recovery steps below.') }}">
+                    {{ _('The router is restarting. This page reloads on its own once the admin panel is online.') }}
+                </div>
+                <div class="portal-progress-dots">
+                    <span class="portal-progress-dot"></span>
+                    <span class="portal-progress-dot"></span>
+                    <span class="portal-progress-dot"></span>
+                </div>
+            </div>
+
+            <div id="finalize-manual-info" class="portal-info-box portal-info-box--warning hidden portal-mt-xl">
+                <strong>{{ _("If this page doesn't reload on its own") }}</strong>
+                <p>{{ _('Wait about a minute, then open') }}
+                    <a href="https://{{ config.admin_host | default('admin.gadnet.lan:8443') | e }}/admin/" class="portal-text-primary">{{ config.admin_host | default('admin.gadnet.lan:8443') | e }}</a>.</p>
+                <p class="portal-mt-sm">{{ _("If it still doesn't load, power-cycle the router and try again.") }}</p>
+                <details class="portal-mt-sm portal-disclosure">
+                    <summary class="portal-summary-sm portal-text-muted">{{ _('Self-hosting? Restart from shell') }}</summary>
+                    <code class="portal-code-chip">rc-service gadnet restart</code>
+                </details>
+            </div>
+
+            <div class="portal-security-note portal-mt-md" id="signin-method-note">
+                {{ _('Keep this device safe — its certificate is your admin key from now on.') }}
+            </div>
+        </div>
+
+        <div class="portal-security-note">
+            {{ _('Your private key is generated on this device and never sent to the router. It lives in the .p12 you import into the device keystore - keep that file and its passphrase.') }}
+        </div>
+
+        {% include 'partials/portal_footer.html' with context %}
+    </main>
+
+    <input type="hidden" id="api-base-path" value="{{ api_base_path | default('/registration/certificate') | e }}">
+    <input type="hidden" id="cert-probe-port" value="{{ cert_probe_port | default('') | e }}">
+    <input type="hidden" id="cert-probe-path" value="{{ cert_probe_path | default('/registration/certificate/tls-probe') | e }}">
+
+    {% include 'partials/i18n_inline_catalog.html' %}
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared/i18n-lite.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/security-utils.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/redirect-validator.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/portal-utils.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/core/p12-export.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/hardware-security-detect.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/qrcode.min.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/shared-auth.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/toast-notifications.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/core/api-client.js?v={{ asset_version }}"></script>
+    <script {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} defer src="/static/js/setup-certificate.js?v={{ asset_version }}"></script>
+
+    <noscript>
+        <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+            .portal-container { display: block !important; }
+            .setup-step { display: none !important; }
+        </style>
+        <div class="portal-message portal-message--warning show portal-noscript-message">
+            <strong>{{ _("JavaScript Required") }}</strong><br>
+            {{ _("Certificate setup requires JavaScript. Enable JavaScript in your browser settings.") }}
+        </div>
+    </noscript>
+</body>
+</html>

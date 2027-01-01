@@ -1,0 +1,2490 @@
+{% extends "base.html" %}
+{% set current_page = 'dns-filter' %}
+
+{% block title %}{{ _('Domain Filtering') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('DNS domain filtering management for network security') }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/dns-filter.css?v={{ asset_version }}-catalog-presets">
+<link rel="stylesheet" href="/static/css/dns-protocol.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient">
+    <div class="page-header">
+        <h1>{{ _('Domain Filtering') }}</h1>
+        {% include 'partials/page_freshness.html' %}
+        <p class="description">{{ _('Manage DNS rules for domains and categories, firewall rules for connections, and protections that activate on demand.') }}</p>
+    </div>
+
+    <div class="page-actions">
+        <button type="button" class="btn btn-primary" id="btn-add-source" aria-haspopup="dialog">
+            <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Add Source') }}
+        </button>
+        <div class="dns-filter-apply-actions">
+            <button type="button" class="btn btn-secondary" id="btn-apply-all"
+                    title="{{ _('Apply saved DNS rules to all zones') }}"
+                    data-confirm-body="{{ _('Apply the saved DNS rules for every zone? The router reloads the resolver if its configuration needs updating.') }}">
+                <img src="/static/images/icons/18/check.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                <span class="btn-text">{{ _('Apply DNS rules') }}</span>
+                <span class="btn-spinner hidden"><span class="spinner"></span></span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-icon" id="btn-dns-filter-help"
+                    aria-label="{{ _('Help with filtering tabs') }}" title="{{ _('Help with filtering tabs') }}"
+                    aria-haspopup="dialog" aria-controls="dns-filter-help">
+                <img src="/static/images/icons/18/help-circle.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-grid" id="dns-stats">
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="stat-sources">-</div>
+            <div class="stat-label">{{ _('Total Sources') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="stat-blocked">-</div>
+            <div class="stat-label">{{ _('Blocklist entries') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="stat-allowed">-</div>
+            <div class="stat-label">{{ _('Allowlist entries') }}</div>
+        </div>
+        <div class="stat-card card-glass">
+            <div class="stat-value" id="stat-custom">-</div>
+            <div class="stat-label">{{ _('Custom Rules') }}</div>
+        </div>
+    </div>
+
+    <div class="card card-glass tabs-container">
+        <nav id="dns-filter-tabs" class="tab-nav" role="tablist" aria-label="{{ _('DNS Filter sections') }}">
+            <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-statistics" id="tab-btn-statistics" data-tab="statistics">
+                <img src="/static/images/icons/18/activity.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Statistics') }}
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-categories" id="tab-btn-categories" data-tab="categories">
+                <img src="/static/images/icons/18/grid.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Categories') }}
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-custom" id="tab-btn-custom" data-tab="custom">
+                <img src="/static/images/icons/18/edit.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Custom Lists') }}
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-sources" id="tab-btn-sources" data-tab="sources">
+                <img src="/static/images/icons/18/globe.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('External Sources') }}
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-zones" id="tab-btn-zones" data-tab="zones">
+                <img src="/static/images/icons/18/network.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Zones') }}
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-devices" id="tab-btn-devices" data-tab="devices">
+                <img src="/static/images/icons/18/monitor.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Device Overrides') }}
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-connections" id="tab-btn-connections" data-tab="connections">
+                <img src="/static/images/icons/18/shield.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('IP Connections and Ports') }}
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-tls-fp" id="tab-btn-tls-fp" data-tab="tls-fp">
+                <img src="/static/images/icons/18/shield.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('TLS Fingerprint') }}
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-conditional" id="tab-btn-conditional" data-tab="conditional">
+                <img src="/static/images/icons/18/zap.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Conditional Rules') }}
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-upstream" id="tab-btn-upstream" data-tab="upstream">
+                <img src="/static/images/icons/18/lock.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Upstream DNS') }}
+            </button>
+        </nav>
+
+        <div class="tab-content active" role="tabpanel" id="tab-statistics" aria-labelledby="tab-btn-statistics"
+             data-label-bar="{{ _('{time}: {queries} queries, {blocked} blocked') }}"
+             data-label-gap="{{ _('{time}: no data, the router was not counting') }}"
+             data-label-since="{{ _('Counted from {time}.') }}"
+             data-label-partial="{{ _('Counted from {time}, when the router started counting; the earlier part of the period is not included.') }}">
+            <div class="tab-actions">
+                <p class="qstats-note" id="qstats-since" role="status" aria-live="polite"></p>
+                <div class="qstats-controls">
+                    <select id="qstats-hours" class="traffic-select period-select" aria-label="{{ _('Period') }}">
+                        <option value="1">{{ _('Last hour') }}</option>
+                        <option value="6">{{ _('Last 6 hours') }}</option>
+                        <option value="24" selected>{{ _('Last 24 hours') }}</option>
+                    </select>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-qstats" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}">
+                        <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    </button>
+                </div>
+            </div>
+
+            <div id="qstats-unavailable" class="empty-state hidden" role="status">
+                <img src="/static/images/icons/32/alert-circle.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                <h3>{{ _('Statistics are not available') }}</h3>
+                <p>{{ _('The router could not read the DNS query counters. Try again in a moment.') }}</p>
+            </div>
+
+            <div id="qstats-body">
+                <div class="qstats-kpis">
+                    <div class="qstats-kpi">
+                        <div class="qstats-kpi-value" id="qstats-queries">-</div>
+                        <div class="qstats-kpi-label">{{ _('Queries') }}</div>
+                    </div>
+                    <div class="qstats-kpi">
+                        <div class="qstats-kpi-value qstats-blocked" id="qstats-blocked">-</div>
+                        <div class="qstats-kpi-label">{{ _('Blocked') }}</div>
+                    </div>
+                    <div class="qstats-kpi">
+                        <div class="qstats-kpi-value" id="qstats-allowed">-</div>
+                        <div class="qstats-kpi-label">{{ _('Allowed') }}</div>
+                    </div>
+                    <div class="qstats-kpi">
+                        <div class="qstats-kpi-value qstats-blocked" id="qstats-rate">-</div>
+                        <div class="qstats-kpi-label">{{ _('Block rate') }}</div>
+                    </div>
+                    <div class="qstats-kpi">
+                        <div class="qstats-kpi-value" id="qstats-qps">-</div>
+                        <div class="qstats-kpi-label">{{ _('Queries per second (last 5 min)') }}</div>
+                    </div>
+                </div>
+
+                <section class="qstats-section" aria-labelledby="qstats-timeline-title">
+                    <div class="qstats-section-head">
+                        <h3 id="qstats-timeline-title">{{ _('Queries over time') }}</h3>
+                        <ul class="qstats-legend" aria-hidden="true">
+                            <li><span class="qstats-swatch qstats-swatch-allowed"></span>{{ _('Allowed') }}</li>
+                            <li><span class="qstats-swatch qstats-swatch-blocked"></span>{{ _('Blocked') }}</li>
+                            <li class="hidden" id="qstats-legend-gap"><span class="qstats-swatch qstats-swatch-gap"></span>{{ _('No data') }}</li>
+                        </ul>
+                    </div>
+                    <div class="qstats-chart" id="qstats-timeline" role="list" aria-labelledby="qstats-timeline-title"></div>
+                    <p class="qstats-empty hidden" id="qstats-timeline-empty">{{ _('No DNS queries were seen in this period.') }}</p>
+                </section>
+
+                <div class="qstats-columns">
+                    <section class="qstats-section" aria-labelledby="qstats-top-blocked-title">
+                        <h3 id="qstats-top-blocked-title">{{ _('Top blocked domains') }}</h3>
+                        <ol class="qstats-list" id="qstats-top-blocked"></ol>
+                        <p class="qstats-empty hidden" id="qstats-top-blocked-empty">{{ _('Nothing was blocked in this period.') }}</p>
+                    </section>
+                    <section class="qstats-section" aria-labelledby="qstats-top-queried-title">
+                        <h3 id="qstats-top-queried-title">{{ _('Top queried domains') }}</h3>
+                        <ol class="qstats-list" id="qstats-top-queried"></ol>
+                        <p class="qstats-empty hidden" id="qstats-top-queried-empty">{{ _('No DNS queries were seen in this period.') }}</p>
+                    </section>
+                    <section class="qstats-section" aria-labelledby="qstats-by-list-title">
+                        <h3 id="qstats-by-list-title">{{ _('Blocks by list') }}</h3>
+                        <ol class="qstats-list" id="qstats-by-list"></ol>
+                        <p class="qstats-empty hidden" id="qstats-by-list-empty">{{ _('Nothing was blocked in this period.') }}</p>
+                    </section>
+                    <section class="qstats-section" aria-labelledby="qstats-types-title">
+                        <h3 id="qstats-types-title">{{ _('Query types') }}</h3>
+                        <ol class="qstats-list" id="qstats-types"></ol>
+                        <p class="qstats-empty hidden" id="qstats-types-empty">{{ _('No DNS queries were seen in this period.') }}</p>
+                    </section>
+                </div>
+                <p class="qstats-note">{{ _('Counts cover the whole network and are not attributed to a device. The router keeps them across restarts; time it was not counting is marked as no data.') }}</p>
+            </div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="tab-sources" aria-labelledby="tab-btn-sources" hidden tabindex="-1">
+            <div class="tab-actions">
+                <div class="filter-group">
+                    <label for="source-search" class="sr-only">{{ _('Search sources') }}</label>
+                    <input type="search" id="source-search" placeholder="{{ _('Search sources...') }}" autocomplete="off">
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-sources" title="{{ _('Refresh sources') }}">
+                    <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="admin-table" id="sources-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _("Name") }}</th>
+                            <th scope="col">{{ _("URL") }}</th>
+                            <th scope="col">{{ _("Type") }}</th>
+                            <th scope="col">{{ _("Format") }}</th>
+                            <th scope="col">{{ _("Domains") }}</th>
+                            <th scope="col">{{ _("Refresh") }}</th>
+                            <th scope="col">{{ _("Status") }}</th>
+                            <th scope="col">{{ _("Actions") }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sources-tbody">
+                        <tr class="loading-row">
+                            <td colspan="8" class="text-center">
+                                <div class="skeleton skeleton-text"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="sources-empty" class="empty-state hidden" role="status" aria-live="polite">
+                <img src="/static/images/icons/32/globe.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                <h3>{{ _("No sources configured") }}</h3>
+                <p>{{ _("Add external blocklists or whitelists to start filtering domains.") }}</p>
+                <button type="button" class="btn btn-primary" id="btn-add-source-empty">{{ _("Add Source") }}</button>
+            </div>
+
+            <section class="categories-section" id="policy-catalog-panel" aria-labelledby="policy-catalog-title">
+                <div class="section-header">
+                    <h3 id="policy-catalog-title">{{ _('Recommended lists and policies') }}</h3>
+                    <div class="section-actions">
+                        <span class="text-muted" id="policy-catalog-meta"></span>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-catalog" title="{{ _('Fetch the signed catalogue from the update server') }}">
+                            <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                            {{ _('Refresh catalogue') }}
+                        </button>
+                    </div>
+                </div>
+                <p class="text-muted catalog-intro">{{ _('Ready-made blocklists and policies from the GADNET update server. Nothing is installed until you choose it.') }}</p>
+                <details class="catalog-help admin-disclosure">
+                    <summary>{{ _('How subscriptions work') }}</summary>
+                    <p>{{ _('Blocklists and DNS policy presets offered by the GADNET update server in a catalogue signed with the release key. Nothing is installed until you choose it; a subscribed list is downloaded on the schedule you pick and can be downloaded now, paused or cancelled at any time.') }}</p>
+                </details>
+                <div id="policy-catalog-status" class="form-feedback" role="status" aria-live="polite"></div>
+                <h4>{{ _('Lists signed by GADNET') }}</h4>
+                <details class="catalog-help admin-disclosure">
+                    <summary>{{ _('What does signed mean?') }}</summary>
+                    <p>{{ _('Snapshots the GADNET update server takes of each upstream list, normalised and published under a signed checksum. The router downloads them from the update server, never from the upstream site, and accepts a copy only if it matches the signature.') }}</p>
+                </details>
+                <div class="table-responsive">
+                    <table class="admin-table" id="catalog-gadnet-table">
+                        <thead>
+                            <tr>
+                                <th>{{ _('Name') }}</th>
+                                <th>{{ _('Category') }}</th>
+                                <th>{{ _('Origin') }}</th>
+                                <th>{{ _('Status') }}</th>
+                                <th>{{ _('Schedule and actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="catalog-gadnet-tbody"></tbody>
+                    </table>
+                </div>
+                <h4>{{ _('External providers') }}</h4>
+                <details class="catalog-help admin-disclosure">
+                    <summary>{{ _('Who is responsible for these lists?') }}</summary>
+                    <p>{{ _('Lists the router downloads directly from the provider, such as the CERT Polska warning list. GADNET does not sign their content: the provider is responsible for it. You can also add any list by URL under Sources.') }}</p>
+                </details>
+                <div class="table-responsive">
+                    <table class="admin-table" id="catalog-external-table">
+                        <thead>
+                            <tr>
+                                <th>{{ _('Name') }}</th>
+                                <th>{{ _('Category') }}</th>
+                                <th>{{ _('Origin') }}</th>
+                                <th>{{ _('Status') }}</th>
+                                <th>{{ _('Schedule and actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="catalog-external-tbody"></tbody>
+                    </table>
+                </div>
+                <h4 id="catalog-preset-heading">{{ _('Policy presets') }}</h4>
+                <div class="policies-list">
+                    <table class="admin-table" id="catalog-policies-table" data-stack="off" role="table" aria-labelledby="catalog-preset-heading">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th scope="col" role="columnheader">{{ _('Name') }}</th>
+                                <th scope="col" role="columnheader">{{ _('Status') }}</th>
+                                <th scope="col" role="columnheader">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="catalog-policies-tbody" role="rowgroup"></tbody>
+                    </table>
+                </div>
+                <h4>{{ _('Conditional rules') }}</h4>
+                <details class="catalog-help admin-disclosure">
+                    <summary>{{ _('How conditional rules work') }}</summary>
+                    <p>{{ _('A query for a trigger domain can activate a temporary block. Open Conditional Rules to see and edit the scope, duration and schedule of an installed rule. Catalogue updates refresh its domain lists.') }}</p>
+                </details>
+                <div class="table-responsive">
+                    <table class="admin-table catalog-stack" id="catalog-conditional-table">
+                        <thead>
+                            <tr>
+                                <th>{{ _('Name') }}</th>
+                                <th>{{ _('Domains') }}</th>
+                                <th>{{ _('Status') }}</th>
+                                <th>{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="catalog-conditional-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="tab-custom" aria-labelledby="tab-btn-custom" hidden tabindex="-1">
+            <div class="card card-glass tabs-container">
+            <div id="dns-custom-sub-nav" class="tab-nav sub-tab-nav" role="tablist" aria-label="{{ _('Custom Lists') }}">
+                <button id="subtab-btn-domains" class="sub-tab-btn active" data-subtab="domains" role="tab" aria-selected="true" aria-controls="subtab-domains" tabindex="0">
+                    {{ _("Individual Domains") }}
+                </button>
+                <button id="subtab-btn-named-lists" class="sub-tab-btn" data-subtab="named-lists" role="tab" aria-selected="false" aria-controls="subtab-named-lists" tabindex="-1">
+                    {{ _("Named Lists") }}
+                </button>
+                <button id="subtab-btn-assignments" class="sub-tab-btn" data-subtab="assignments" role="tab" aria-selected="false" aria-controls="subtab-assignments" tabindex="-1">
+                    {{ _("Assignments") }}
+                </button>
+            </div>
+
+            <div class="sub-tab-content active" id="subtab-domains" data-subtab="domains" role="tabpanel" aria-labelledby="subtab-btn-domains">
+                <div class="card-glass dns-lookup" id="dns-lookup">
+                    <h4>{{ _('Why is this domain blocked?') }}</h4>
+                    <form id="dns-lookup-form" class="filters" novalidate>
+                        <label class="sr-only" for="dns-lookup-domain">{{ _('Domain to check') }}</label>
+                        <input type="text" id="dns-lookup-domain" class="filter-input"
+                               placeholder="{{ _('example.com') }}" autocomplete="off" spellcheck="false">
+                        <label class="sr-only" for="dns-lookup-zone">{{ _('Zone (optional)') }}</label>
+                        <select id="dns-lookup-zone" class="filter-input" aria-label="{{ _('Zone (optional)') }}">
+                            <option value="">{{ _('Any zone') }}</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-sm" id="dns-lookup-btn">
+                            {{ _('Check') }}
+                        </button>
+                    </form>
+                    <div id="dns-lookup-result" class="dns-lookup__result" role="status" aria-live="polite" hidden
+                         data-label-scope="{{ _('This checks configured DNS lists and categories. Firewall, conditional rules and SafeSearch are evaluated separately.') }}"></div>
+                </div>
+                <div class="tab-actions">
+                    <div class="filter-group">
+                        <label for="domain-search" class="sr-only">{{ _('Search domains') }}</label>
+                        <input type="search" id="domain-search" placeholder="{{ _('Search domains...') }}" autocomplete="off">
+                    </div>
+                    <div class="filter-group">
+                        <label for="domain-type-filter" class="sr-only">{{ _('Filter by type') }}</label>
+                        <select id="domain-type-filter">
+                            <option value="">{{ _('All Types') }}</option>
+                            <option value="blacklist">{{ _('Blacklist') }}</option>
+                            <option value="whitelist">{{ _('Whitelist') }}</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-add-domain" title="{{ _('Add domain') }}">
+                        <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Add') }}
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-bulk-import" title="{{ _('Bulk import') }}">
+                        <img src="/static/images/icons/18/file.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Bulk Import') }}
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="admin-table" id="domains-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _("Domain") }}</th>
+                                <th scope="col">{{ _("Type") }}</th>
+                                <th scope="col">{{ _("Zone") }}</th>
+                                <th scope="col">{{ _("Comment") }}</th>
+                                <th scope="col">{{ _("Created") }}</th>
+                                <th scope="col">{{ _("Actions") }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="domains-tbody">
+                            <tr class="loading-row">
+                                <td colspan="6" class="text-center">
+                                    <div class="skeleton skeleton-text"></div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="domains-empty" class="empty-state hidden" role="status" aria-live="polite">
+                    <img src="/static/images/icons/32/edit.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                    <h3>{{ _("No custom domains") }}</h3>
+                    <p>{{ _("Add individual domains to your whitelist or blacklist.") }}</p>
+                    <button type="button" class="btn btn-primary" id="btn-add-domain-empty">{{ _("Add Domain") }}</button>
+                </div>
+            </div>
+
+            <div class="sub-tab-content" id="subtab-named-lists" data-subtab="named-lists" hidden tabindex="-1" role="tabpanel" aria-labelledby="subtab-btn-named-lists">
+                <div class="tab-actions">
+                    <div class="filter-group">
+                        <label for="list-search" class="sr-only">{{ _('Search lists') }}</label>
+                        <input type="search" id="list-search" placeholder="{{ _('Search lists...') }}" autocomplete="off">
+                    </div>
+                    <div class="filter-group">
+                        <label for="list-type-filter" class="sr-only">{{ _('Filter by type') }}</label>
+                        <select id="list-type-filter">
+                            <option value="">{{ _('All Types') }}</option>
+                            <option value="blacklist">{{ _('Blacklist') }}</option>
+                            <option value="whitelist">{{ _('Whitelist') }}</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-add-list" title="{{ _('Create new list') }}">
+                        <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('New List') }}
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="admin-table" id="lists-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _('Name') }}</th>
+                                <th scope="col">{{ _('Type') }}</th>
+                                <th scope="col">{{ _('List entries') }}</th>
+                                <th scope="col">{{ _('Assignments') }}</th>
+                                <th scope="col">{{ _('Created') }}</th>
+                                <th scope="col">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lists-tbody">
+                            <tr class="loading-row">
+                                <td colspan="6" class="text-center">
+                                    <div class="skeleton skeleton-text"></div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="lists-empty" class="empty-state hidden" role="status" aria-live="polite">
+                    <img src="/static/images/icons/32/list.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                    <h3>{{ _("No named lists") }}</h3>
+                    <p>{{ _("Create reusable domain lists that can be assigned to zones, devices, or users.") }}</p>
+                    <button type="button" class="btn btn-primary" id="btn-add-list-empty">{{ _("Create List") }}</button>
+                </div>
+            </div>
+
+            <div class="sub-tab-content" id="subtab-assignments" data-subtab="assignments" hidden tabindex="-1" role="tabpanel" aria-labelledby="subtab-btn-assignments">
+                <p class="text-muted">{{ _('Where each list applies and what it does there. A user assignment covers every device the user owns.') }}</p>
+                <div class="tab-actions">
+                    <div class="filter-group">
+                        <label for="assignment-scope-filter" class="sr-only">{{ _('Filter by scope') }}</label>
+                        <select id="assignment-scope-filter">
+                            <option value="">{{ _('All Scopes') }}</option>
+                            <option value="zone">{{ _('Zone') }}</option>
+                            <option value="device">{{ _('Device') }}</option>
+                            <option value="user">{{ _('User') }}</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-add-assignment" title="{{ _('Create new assignment') }}">
+                        <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('New Assignment') }}
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="admin-table" id="assignments-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _('List') }}</th>
+                                <th scope="col">{{ _('Scope') }}</th>
+                                <th scope="col">{{ _('Target') }}</th>
+                                <th scope="col">{{ _('Action') }}</th>
+                                <th scope="col">{{ _('Priority') }}</th>
+                                <th scope="col">{{ _('Status') }}</th>
+                                <th scope="col">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assignments-tbody">
+                            <tr class="loading-row">
+                                <td colspan="7" class="text-center">
+                                    <div class="skeleton skeleton-text"></div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="assignments-empty" class="empty-state hidden" role="status" aria-live="polite">
+                    <img src="/static/images/icons/32/link.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                    <h3>{{ _('No assignments') }}</h3>
+                    <p>{{ _('Assign a named list or a subscribed list to a zone, a device or a user, to block or to allow its domains there.') }}</p>
+                    <button type="button" class="btn btn-primary" id="btn-add-assignment-empty">{{ _('Create Assignment') }}</button>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="tab-zones" aria-labelledby="tab-btn-zones" hidden tabindex="-1">
+            <div class="tab-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-zones" title="{{ _('Refresh zones') }}">
+                    <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    {{ _('Refresh') }}
+                </button>
+            </div>
+            <section class="categories-section card-glass safesearch-panel" id="safesearch-panel" aria-labelledby="safesearch-title">
+                <h3 id="safesearch-title">{{ _('SafeSearch and YouTube Restricted Mode') }}</h3>
+                <p class="text-muted safesearch-panel__hint">{{ _('Rewrites search-engine and YouTube lookups to their filtered variants at the resolver. Assign it by zone, by device or by user - the three add up - and a device cannot switch it off locally.') }}</p>
+
+                <div class="safesearch-panel__field">
+                    <label for="safesearch-youtube-mode">{{ _('YouTube Restricted Mode') }}</label>
+                    <select id="safesearch-youtube-mode" class="filter-input">
+                        <option value="moderate">{{ _('Moderate - hides most mature content') }}</option>
+                        <option value="strict">{{ _('Strict - the tightest filter YouTube offers') }}</option>
+                    </select>
+                </div>
+
+                <div class="safesearch-panel__field">
+                    <label class="checkbox-label" for="safesearch-router-wide">
+                        <input type="checkbox" id="safesearch-router-wide">
+                        {{ _('Apply to every device on the router') }}
+                    </label>
+                    <p class="text-muted safesearch-panel__note">{{ _('Covers every client, with no exceptions. While this is on, the three assignments below are ignored.') }}</p>
+                </div>
+
+                <div id="safesearch-scopes" class="safesearch-panel__scopes">
+                    <div class="safesearch-panel__field">
+                        <span class="safesearch-panel__legend" id="safesearch-zones-label">{{ _('Zones') }}</span>
+                        <div id="safesearch-zones-list" class="source-checkbox-grid" role="group" aria-labelledby="safesearch-zones-label"></div>
+                    </div>
+
+                    <div class="safesearch-panel__field">
+                        <label for="safesearch-devices">{{ _('Devices') }}</label>
+                        <select id="safesearch-devices" class="filter-input" multiple size="5"></select>
+                        <p class="text-muted safesearch-panel__note">{{ _('A device with no current address is covered again as soon as it gets one.') }}</p>
+                    </div>
+
+                    <div class="safesearch-panel__field">
+                        <label for="safesearch-users">{{ _('Users') }}</label>
+                        <select id="safesearch-users" class="filter-input" multiple size="5"></select>
+                        <p class="text-muted safesearch-panel__note">{{ _('Covers every device that user owns.') }}</p>
+                    </div>
+
+                    <div class="safesearch-panel__field">
+                        <label for="safesearch-roles">{{ _('Roles') }}</label>
+                        <select id="safesearch-roles" class="filter-input" multiple size="5"></select>
+                        <p class="text-muted safesearch-panel__note">{{ _('Covers every member of the role, on their devices and wherever they sign in.') }}</p>
+                    </div>
+                </div>
+
+                <div class="safesearch-panel__actions">
+                    <span class="text-muted" id="safesearch-status" role="status" aria-live="polite"></span>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-save-safesearch">{{ _('Save and apply') }}</button>
+                </div>
+            </section>
+
+            <section class="categories-section card-glass safesearch-panel" id="content-blocking-panel" aria-labelledby="content-blocking-title">
+                <h3 id="content-blocking-title">{{ _('Ads and cookies in the GADNET Browser') }}</h3>
+                <p class="text-muted safesearch-panel__hint">{{ _('The default for every GADNET Browser in the household. A policy can change it for a zone, a device, a role or a person; the narrowest one wins.') }}</p>
+
+                <div class="safesearch-panel__field">
+                    <label class="checkbox-label" for="cb-default-enabled">
+                        <input type="checkbox" id="cb-default-enabled">
+                        {{ _('Block ads and trackers') }}
+                    </label>
+                </div>
+
+                <div class="safesearch-panel__field">
+                    <label for="cb-default-banners">{{ _('Cookie consent dialogs') }}</label>
+                    <select id="cb-default-banners" class="filter-input">
+                        <option value="reject">{{ _('Reject automatically') }}</option>
+                        <option value="hide">{{ _('Only hide them') }}</option>
+                        <option value="off">{{ _('Leave them alone') }}</option>
+                    </select>
+                </div>
+
+                <div class="safesearch-panel__field">
+                    <label for="cb-default-3pc">{{ _('Third-party cookies') }}</label>
+                    <select id="cb-default-3pc" class="filter-input">
+                        <option value="block">{{ _('Block') }}</option>
+                        <option value="allow">{{ _('Allow') }}</option>
+                    </select>
+                </div>
+
+                <div class="safesearch-panel__field">
+                    <label for="cb-default-stealth">{{ _('How hidden ads are hidden') }}</label>
+                    <select id="cb-default-stealth" class="filter-input">
+                        <option value="generic">{{ _('Undetectable where it matters (recommended)') }}</option>
+                        <option value="all">{{ _('Undetectable everywhere (leaves blank spaces)') }}</option>
+                        <option value="off">{{ _('Plain (sites may notice)') }}</option>
+                    </select>
+                </div>
+
+                <div class="safesearch-panel__field">
+                    <label class="checkbox-label" for="cb-default-pause">
+                        <input type="checkbox" id="cb-default-pause">
+                        {{ _('People may allow ads on a site that does not work') }}
+                    </label>
+                </div>
+
+                <div class="safesearch-panel__field">
+                    <span class="safesearch-panel__legend" id="cb-default-lists-label">{{ _('Filter lists') }}</span>
+                    <div id="cb-default-lists" class="source-checkbox-grid" role="group" aria-labelledby="cb-default-lists-label"></div>
+                    <p class="text-muted safesearch-panel__note">{{ _('The router downloads the chosen lists twice a day and hands them to the browsers.') }}</p>
+                </div>
+
+                <div class="safesearch-panel__field">
+                    <label for="cb-default-exempt">{{ _('Sites without blocking') }}</label>
+                    <textarea id="cb-default-exempt" class="filter-input" rows="3" placeholder="{{ _('One domain per line...') }}"></textarea>
+                </div>
+
+                <div class="safesearch-panel__field">
+                    <label for="cb-default-3pc-sites">{{ _('Sites that keep third-party cookies') }}</label>
+                    <textarea id="cb-default-3pc-sites" class="filter-input" rows="3" placeholder="{{ _('One domain per line...') }}"></textarea>
+                </div>
+
+                <div class="safesearch-panel__actions">
+                    <span class="text-muted" id="cb-default-status" role="status" aria-live="polite"></span>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-save-content-blocking">{{ _('Save') }}</button>
+                </div>
+            </section>
+
+            <div id="zones-grid" class="zones-config-grid">
+                <div class="loading-state">
+                    <div class="skeleton skeleton-card"></div>
+                    <div class="skeleton skeleton-card"></div>
+                </div>
+            </div>
+            <div id="zones-empty" class="empty-state hidden" role="status" aria-live="polite">
+                <img src="/static/images/icons/32/network.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                <h3>{{ _('No zones configured') }}</h3>
+                <p>{{ _('Create network zones first to configure DNS filtering per zone.') }}</p>
+                <a href="/admin/zones" class="btn btn-primary">{{ _('Manage Zones') }}</a>
+            </div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="tab-devices" aria-labelledby="tab-btn-devices" hidden tabindex="-1">
+            <div class="tab-actions">
+                <div class="filter-group">
+                    <label for="device-search" class="sr-only">{{ _('Search devices') }}</label>
+                    <input type="search" id="device-search" placeholder="{{ _('Search devices...') }}" autocomplete="off">
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-add-override" title="{{ _('Add device override') }}">
+                    <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    {{ _('Add Override') }}
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="admin-table" id="overrides-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Device') }}</th>
+                            <th scope="col">{{ _('Certificate') }}</th>
+                            <th scope="col">{{ _('Custom Sources') }}</th>
+                            <th scope="col">{{ _('Skipped DNS sources') }}</th>
+                            <th scope="col">{{ _('Whitelist') }}</th>
+                            <th scope="col">{{ _('Blacklist') }}</th>
+                            <th scope="col">{{ _('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="overrides-tbody">
+                        <tr class="loading-row">
+                            <td colspan="7" class="text-center">
+                                <div class="skeleton skeleton-text"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="overrides-empty" class="empty-state hidden" role="status" aria-live="polite">
+                <img src="/static/images/icons/32/monitor.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                <h3>{{ _("No device overrides") }}</h3>
+                <p>{{ _("Configure custom DNS filtering rules for specific devices.") }}</p>
+                <button type="button" class="btn btn-primary" id="btn-add-override-empty">{{ _("Add Override") }}</button>
+            </div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="tab-categories" aria-labelledby="tab-btn-categories" hidden tabindex="-1">
+            <section class="categories-section" id="dns-user-policy" aria-labelledby="dns-user-policy-title" hidden>
+                <h3 id="dns-user-policy-title">{{ _('Effective DNS policy') }} · <span id="dns-user-policy-name"></span></h3>
+                <div id="dns-user-policy-summary"></div>
+            </section>
+            {% include 'partials/connection_policy_flow.html' %}
+            <p class="category-source-notice" id="category-source-notice" hidden>
+                <span id="category-source-notice-text"></span>
+                <a href="?tab=sources">{{ _('Policy presets') }}</a>
+            </p>
+            <div class="tab-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-add-policy" title="{{ _('Create policy') }}">
+                    <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    {{ _('Create Policy') }}
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-categories" title="{{ _('Refresh categories') }}">
+                    <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    {{ _('Refresh') }}
+                </button>
+            </div>
+
+            <div class="categories-section">
+                <h3>{{ _('Policy Templates') }}</h3>
+                <div class="policy-templates-grid" id="policy-templates">
+                    <div class="policy-template-card card-glass" data-template="security">
+                        <div class="template-icon">
+                            <img src="/static/images/icons/24/shield.png" alt="" class="icon-png" aria-hidden="true">
+                        </div>
+                        <h4>{{ _('Security Only') }}</h4>
+                        <p>{{ _('Block malware, phishing, and security threats') }}</p>
+                        <button class="btn btn-secondary btn-sm" data-action="use-template" data-template="security">{{ _('Use Template') }}</button>
+                    </div>
+                    <div class="policy-template-card card-glass" data-template="child-safe">
+                        <div class="template-icon">
+                            <img src="/static/images/icons/24/users.png" alt="" class="icon-png" aria-hidden="true">
+                        </div>
+                        <h4>{{ _('Family Safe') }}</h4>
+                        <p>{{ _('Blocks adult, gambling, drugs and violence outright, puts social, streaming and games on a weekday schedule, and adds SafeSearch. Creates the policy straight away.') }}</p>
+                        <button type="button" class="btn btn-secondary policy-create-button" data-action="use-template" data-template="child-safe">{{ _('Create policy') }}</button>
+                    </div>
+                    <div class="policy-template-card card-glass" data-template="productivity">
+                        <div class="template-icon">
+                            <img src="/static/images/icons/24/clock.png" alt="" class="icon-png" aria-hidden="true">
+                        </div>
+                        <h4>{{ _('Productivity') }}</h4>
+                        <p>{{ _('Block social media, gaming, and distractions') }}</p>
+                        <button class="btn btn-secondary btn-sm" data-action="use-template" data-template="productivity">{{ _('Use Template') }}</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="categories-section">
+                <h3 id="dns-policies-title">{{ _('DNS Policies') }}</h3>
+                <p class="form-hint">{{ _('Build a DNS policy from categories such as malware or gambling. Set schedules and assign the policy to zones, devices, users or roles.') }}</p>
+                <div class="policies-list">
+                    <table class="admin-table" id="policies-table" data-stack="off" role="table" aria-labelledby="dns-policies-title">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th scope="col" role="columnheader">{{ _('Policy Name') }}</th>
+                                <th scope="col" role="columnheader">{{ _('Rules') }}</th>
+                                <th scope="col" role="columnheader">{{ _('Assignments') }}</th>
+                                <th scope="col" role="columnheader">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="policies-tbody" role="rowgroup"
+                               data-label-no-category-blocks="{{ _('No category blocks') }}"
+                               data-label-rules="{{ _('Rules') }}"
+                               data-label-assignments="{{ _('Assignments') }}"
+                               data-label-create-policy="{{ _('Create policy') }}">
+                            <tr class="loading-row" role="row">
+                                <td colspan="4" class="text-center" role="cell">
+                                    <div class="skeleton skeleton-text"></div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="policies-empty" class="empty-state hidden" role="status" aria-live="polite">
+                    <img src="/static/images/icons/32/grid.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                    <h3>{{ _('No policies configured') }}</h3>
+                    <p>{{ _('Create filtering policies using categories to control access.') }}</p>
+                    <button type="button" class="btn btn-primary" id="btn-add-policy-empty">{{ _('Create Policy') }}</button>
+                </div>
+            </div>
+
+            <div class="categories-section">
+                <h3>{{ _('Available Categories') }}</h3>
+                <div class="categories-grid" id="categories-grid">
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="tab-connections" aria-labelledby="tab-btn-connections" hidden tabindex="-1">
+            <p class="form-hint">{{ _('The firewall checks the addresses and ports used by a connection. A DNS exception still leaves firewall blocks in force.') }}</p>
+            <ul class="dns-connection-links">
+                <li><a href="/admin/internet-access">{{ _('Internet Access') }}</a> <span>{{ _('Set which destinations devices, users, roles or zones can reach.') }}</span></li>
+                <li><a href="/admin/settings#settings-section-threat_intel">{{ _('Threat Intelligence') }}</a> <span>{{ _('Block known malicious destination addresses and manage exceptions for those lists.') }}</span></li>
+                <li><a href="/admin/settings#geoblock">{{ _('Geo-Blocking') }}</a> <span>{{ _('Apply address-based rules by country.') }}</span></li>
+                <li><a href="?tab=tls-fp" data-dns-tab-link="tls-fp">{{ _('TLS Fingerprint') }}</a> <span>{{ _('Monitor TLS fingerprints and temporarily block matching clients according to zone policy.') }}</span></li>
+            </ul>
+            <section class="card card-glass dns-p2p-panel" id="p2p-block-card" aria-labelledby="p2p-block-title">
+                <h3 class="panel-title" id="p2p-block-title">{{ _('P2P / BitTorrent firewall block') }}</h3>
+                <p class="text-muted">{{ _('Blocks the ports listed below for traffic forwarded by the router. BitTorrent can also use other ports. Use the P2P category to filter its known domain names in DNS.') }} <a href="?tab=categories" data-dns-tab-link="categories">{{ _('Categories') }}</a></p>
+                <label class="settings-toggle">
+                    <input type="checkbox" id="p2p-block-toggle">
+                    <span>{{ _('Enable P2P port blocking') }}</span>
+                </label>
+                <p class="text-muted" id="p2p-block-ports"></p>
+                <span id="p2p-block-feedback" class="form-feedback" role="status" aria-live="polite"
+                      data-label-not-applied="{{ _('Setting saved. The firewall did not install a P2P rule.') }}"></span>
+            </section>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="tab-upstream" aria-labelledby="tab-btn-upstream" hidden tabindex="-1">
+
+            <div class="apply-config-bar">
+                <span class="apply-status" id="protocol-apply-status"></span>
+                <button type="button" class="btn btn-primary" id="btn-protocol-apply">
+                    <img src="/static/images/icons/18/check.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    {{ _('Apply Configuration') }}
+                </button>
+            </div>
+
+            <div class="protocol-stats-grid">
+                <div class="protocol-stat-card card-glass">
+                    <div class="protocol-stat-value" id="protocol-stat-protocol">-</div>
+                    <div class="protocol-stat-label">{{ _('Protocol') }}</div>
+                </div>
+                <div class="protocol-stat-card card-glass">
+                    <div class="protocol-stat-value" id="protocol-stat-dnssec">-</div>
+                    <div class="protocol-stat-label">{{ _('DNSSEC') }}</div>
+                </div>
+                <div class="protocol-stat-card card-glass">
+                    <div class="protocol-stat-value" id="protocol-stat-resolvers">-</div>
+                    <div class="protocol-stat-label">{{ _('Resolvers') }}</div>
+                </div>
+                <div class="protocol-stat-card card-glass">
+                    <div class="protocol-stat-value" id="protocol-stat-anchor">-</div>
+                    <div class="protocol-stat-label">{{ _('Trust Anchor') }}</div>
+                </div>
+            </div>
+
+            <div class="protocol-section">
+                <div class="protocol-section-header">
+                    <h3>{{ _("Upstream Resolvers") }}</h3>
+                    <div class="section-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-health-check" title="{{ _('Check health') }}">
+                            <img src="/static/images/icons/18/activity.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                            {{ _("Health Check") }}
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-add-resolver">
+                            <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                            {{ _("Add Resolver") }}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="protocol-toggle">
+                    <span class="protocol-toggle-label">{{ _("Upstream Protocol:") }}</span>
+                    <div class="protocol-toggle-group">
+                        <button type="button" class="protocol-toggle-btn active" id="btn-protocol-dot">{{ _("DoT (Encrypted)") }}</button>
+                        <button type="button" class="protocol-toggle-btn" id="btn-protocol-plain">{{ _("Plain DNS") }}</button>
+                    </div>
+                </div>
+
+                <div class="protocol-info">
+                    <img src="/static/images/icons/18/info.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    <span>{{ _("DoH upstream is not supported by Unbound. Use DoT (DNS-over-TLS) for encrypted upstream queries.") }}</span>
+                </div>
+
+                <div class="preset-buttons">
+                    <span class="protocol-toggle-label dns-filter-preset-label">{{ _("Presets:") }}</span>
+                    <button type="button" class="preset-btn" id="btn-preset-cloudflare">{{ _('Cloudflare') }}</button>
+                    <button type="button" class="preset-btn" id="btn-preset-google">{{ _('Google') }}</button>
+                    <button type="button" class="preset-btn" id="btn-preset-quad9">{{ _('Quad9') }}</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="admin-table resolver-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _("Name") }}</th>
+                                <th scope="col">{{ _("Address") }}</th>
+                                <th scope="col">{{ _("Port") }}</th>
+                                <th scope="col">{{ _("TLS Hostname") }}</th>
+                                <th scope="col">{{ _("Latency") }}</th>
+                                <th scope="col">{{ _("TLS") }}</th>
+                                <th scope="col">{{ _("Enabled") }}</th>
+                                <th scope="col">{{ _("Actions") }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resolvers-tbody"></tbody>
+                    </table>
+                    <div class="empty-state hidden" id="resolvers-empty">
+                        <p>{{ _("No upstream resolvers configured.") }}</p>
+                        <p>{{ _("Add a resolver or use a preset above.") }}</p>
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h4>{{ _("Allow plain DNS fallback") }}</h4>
+                        <p>{{ _("If every DoT upstream is unreachable, fall back to plain DNS instead of refusing to resolve. Off by default keeps the zero-trust posture.") }}</p>
+                        <p class="warning-text" id="plain-fallback-warning" hidden>
+                            {{ _("Inconsistent with STRICT DNSSEC: the apply path will reject this combination (RFC-C-03). Switch DNSSEC to PERMISSIVE or keep fallback disabled.") }}
+                        </p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="allow-plain-fallback-toggle"{% if allow_plain_fallback_default %} checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="doh-config-grid">
+                    <div class="form-group">
+                        <label for="dot-idle-timeout">{{ _("DoT idle timeout (seconds)") }}</label>
+                        <input type="number" id="dot-idle-timeout" value="{{ dot_idle_timeout_default }}" min="1" max="3600" class="form-input">
+                        <small>{{ _("RFC 7828 - how long Unbound holds an idle DoT upstream connection. Default 10s.") }}</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="dot-health-probe">{{ _("DoT health probe target") }}</label>
+                        <input type="text" id="dot-health-probe" value="{{ dot_health_probe_name_default }}" placeholder="{{ _('dns.quad9.net') }}" maxlength="253" class="form-input">
+                        <small>{{ _("Resolves an A query for this name after the TLS handshake to verify the resolver's DNS engine answers. Leave blank to disable.") }}</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="protocol-section">
+                <div class="protocol-section-header">
+                    <h3>{{ _("DoH Server (LAN)") }}</h3>
+                </div>
+
+                <div class="protocol-info">
+                    <img src="/static/images/icons/18/info.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    <span>{{ _("Unbound can serve DNS-over-HTTPS to LAN clients. Requires TLS certificate at /etc/unbound/tls/.") }}</span>
+                </div>
+
+                <fieldset class="setting-row encrypted-dns-zones" id="doh-zone-list">
+                    <legend class="setting-info">
+                        <h4>{{ _("Serve DoH to these zones") }}</h4>
+                        <p>{{ _("Devices in a ticked zone can use DNS-over-HTTPS on the router. Devices in other zones are refused by the firewall and are not told about it. Nothing is ticked by default.") }}</p>
+                    </legend>
+                    <div class="zone-checkbox-grid">
+                        <label class="zone-checkbox">
+                            <input type="checkbox" name="doh-zone" value="admin" data-proto="doh">
+                            <span>{{ _("Admin zone") }}</span>
+                        </label>
+                        <label class="zone-checkbox">
+                            <input type="checkbox" name="doh-zone" value="trusted" data-proto="doh">
+                            <span>{{ _("Trusted zone") }}</span>
+                        </label>
+                        <label class="zone-checkbox">
+                            <input type="checkbox" name="doh-zone" value="iot" data-proto="doh">
+                            <span>{{ _("IoT zone") }}</span>
+                        </label>
+                        <label class="zone-checkbox">
+                            <input type="checkbox" name="doh-zone" value="guest" data-proto="doh">
+                            <span>{{ _("Guest zone") }}</span>
+                        </label>
+                    </div>
+                </fieldset>
+                <div class="protocol-info warning" id="doh-admin-passkey-notice" hidden>
+                    <img src="/static/images/icons/18/alert-triangle.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    <span>{{ _("With DoH on port 443 in the admin zone, admin devices can no longer add or use passkeys: the browser checks the router on port 443 before every passkey ceremony, and DoH takes that port. Use a different DoH port or leave the admin zone unticked.") }}</span>
+                </div>
+
+                <div class="doh-config-grid">
+                    <div class="form-group">
+                        <label for="doh-server-port">{{ _("HTTPS Port") }}</label>
+                        <input type="number" id="doh-server-port" value="{{ doh_default_port }}" min="1" max="65535" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="doh-server-endpoint">{{ _("Endpoint") }}</label>
+                        <input type="text" id="doh-server-endpoint" value="/dns-query" class="form-input">
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h4>{{ _("Response padding (RFC 8467)") }}</h4>
+                        <p>{{ _("Pad DoH responses to fixed length blocks so on-path observers cannot infer answer size. On by default.") }}</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="doh-padding-toggle"{% if doh_padding_default %} checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h4>{{ _("Encrypted-DNS discovery (RFC 9462 / RFC 9463)") }}</h4>
+                        <p>{{ _("Tell devices in the ticked zones about the encrypted listeners via DHCPv4 option 162 (RFC 9463). When a protocol is ticked for every zone, it is also published as an SVCB record at _dns.resolver.arpa. (RFC 9462). On by default.") }}</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="doh-discovery-toggle"{% if doh_discovery_default %} checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <details class="bridge-listener-details admin-disclosure">
+                    <summary>{{ _("Listener per zone") }}</summary>
+                    <table class="admin-table bridge-listener-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _("Zone") }}</th>
+                                <th scope="col">{{ _("Listener address") }}</th>
+                                <th scope="col">{{ _("Allowed clients") }}</th>
+                                <th scope="col">{{ _("Status") }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="doh-listener-bridges"></tbody>
+                    </table>
+                    <p class="empty-state hidden" id="doh-listener-bridges-empty">{{ _("DoH is not enabled for any zone.") }}</p>
+                </details>
+            </div>
+
+            <div class="protocol-section">
+                <div class="protocol-section-header">
+                    <h3>{{ _("DoQ Server (LAN)") }}</h3>
+                </div>
+
+                <div class="protocol-info">
+                    <img src="/static/images/icons/18/info.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    <span>{{ _("Unbound can serve DNS-over-QUIC (RFC 9250) to LAN clients on UDP/853. Requires a custom-built Unbound with --enable-dnsoverquic (see CLAUDE.md vendor exceptions). Shares the same TLS certificate as DoH.") }}</span>
+                </div>
+
+                <div class="protocol-info warning" id="doq-unsupported-notice" hidden>
+                    <img src="/static/images/icons/18/alert-triangle.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    <span>{{ _("This router's DNS resolver was built without QUIC support, so DNS-over-QUIC cannot be switched on. DNS-over-HTTPS above works without it.") }}</span>
+                </div>
+                <fieldset class="setting-row encrypted-dns-zones" id="doq-zone-list">
+                    <legend class="setting-info">
+                        <h4>{{ _("Serve DoQ to these zones") }}</h4>
+                        <p>{{ _("Devices in a ticked zone can use DNS-over-QUIC on the router. Needs a resolver built with QUIC support.") }}</p>
+                    </legend>
+                    <div class="zone-checkbox-grid">
+                        <label class="zone-checkbox">
+                            <input type="checkbox" name="doq-zone" value="admin" data-proto="doq">
+                            <span>{{ _("Admin zone") }}</span>
+                        </label>
+                        <label class="zone-checkbox">
+                            <input type="checkbox" name="doq-zone" value="trusted" data-proto="doq">
+                            <span>{{ _("Trusted zone") }}</span>
+                        </label>
+                        <label class="zone-checkbox">
+                            <input type="checkbox" name="doq-zone" value="iot" data-proto="doq">
+                            <span>{{ _("IoT zone") }}</span>
+                        </label>
+                        <label class="zone-checkbox">
+                            <input type="checkbox" name="doq-zone" value="guest" data-proto="doq">
+                            <span>{{ _("Guest zone") }}</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <div class="doh-config-grid">
+                    <div class="form-group">
+                        <label for="doq-server-port">{{ _("QUIC Port (UDP)") }}</label>
+                        <input type="number" id="doq-server-port" value="{{ doq_default_port }}" min="1" max="65535" class="form-input">
+                    </div>
+                </div>
+
+                <details class="bridge-listener-details admin-disclosure">
+                    <summary>{{ _("Listener per zone") }}</summary>
+                    <table class="admin-table bridge-listener-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _("Zone") }}</th>
+                                <th scope="col">{{ _("Listener address") }}</th>
+                                <th scope="col">{{ _("Allowed clients") }}</th>
+                                <th scope="col">{{ _("Status") }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="doq-listener-bridges"></tbody>
+                    </table>
+                    <p class="empty-state hidden" id="doq-listener-bridges-empty">{{ _("DoQ is not enabled for any zone.") }}</p>
+                </details>
+            </div>
+
+            <div class="protocol-section">
+                <div class="protocol-section-header">
+                    <h3>{{ _("DNSSEC Validation") }}</h3>
+                    <div class="section-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-update-anchor" title="{{ _('Update trust anchor') }}">
+                            <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                            {{ _("Update Anchor") }}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h4>{{ _("DNSSEC Validation") }}</h4>
+                        <p>{{ _("Validate DNS responses using DNSSEC signatures") }}</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="dnssec-enabled-toggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="dnssec-mode-options">
+                    <div class="dnssec-mode-card active" id="dnssec-mode-strict">
+                        <h4>{{ _("Strict") }}</h4>
+                        <p>{{ _("Reject responses with invalid DNSSEC signatures. Maximum security.") }}</p>
+                    </div>
+                    <div class="dnssec-mode-card" id="dnssec-mode-permissive">
+                        <h4>{{ _("Permissive") }}</h4>
+                        <p>{{ _("Log invalid signatures but allow responses through. Use for debugging.") }}</p>
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h4>{{ _("Harden DNSSEC-stripped") }}</h4>
+                        <p>{{ _("Require DNSSEC for domains that should be signed") }}</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="harden-stripped-toggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="dnssec-stats">
+                    <div class="dnssec-stat">
+                        <div class="dnssec-stat-value" id="dnssec-stat-validated">0</div>
+                        <div class="dnssec-stat-label">{{ _("Validated Queries") }}</div>
+                    </div>
+                    <div class="dnssec-stat">
+                        <div class="dnssec-stat-value" id="dnssec-stat-bogus">0</div>
+                        <div class="dnssec-stat-label">{{ _("Bogus Queries") }}</div>
+                    </div>
+                    <div class="dnssec-stat">
+                        <div class="dnssec-stat-value" id="dnssec-stat-anchor-age">-</div>
+                        <div class="dnssec-stat-label">{{ _("Anchor Age") }}</div>
+                    </div>
+                </div>
+
+                <div class="protocol-section-header dns-filter-section-header--spaced">
+                    <h3>{{ _("DNSSEC Exceptions") }}</h3>
+                </div>
+                <p class="dns-filter-section-intro">
+                    {{ _("Domains that skip DNSSEC validation (e.g., local domains without DNSSEC).") }}
+                </p>
+
+                <div class="add-domain-group">
+                    <input type="text" id="insecure-domain-input" placeholder="{{ _('example.local') }}" autocomplete="off">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-add-insecure-domain">{{ _("Add") }}</button>
+                </div>
+
+                <ul class="insecure-domains-list" id="insecure-domains-list"></ul>
+            </div>
+
+            <div class="protocol-section">
+                <div class="protocol-section-header">
+                    <h3>{{ _("Recent apply events") }}</h3>
+                    <div class="section-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-audit-events" title="{{ _('Refresh') }}">
+                            <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                            {{ _("Refresh") }}
+                        </button>
+                    </div>
+                </div>
+                <p class="protocol-info">
+                    <img src="/static/images/icons/18/info.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    <span>{{ _("Last 10 audit events for dns_apply / dns_doq_listener / dns_port_desync. Full audit log is available under /admin/audit.") }}</span>
+                </p>
+                <ul id="dns-apply-audit-events" class="audit-events-list">
+                    <li class="empty-state">{{ _("No recent apply events.") }}</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="tab-tls-fp" aria-labelledby="tab-btn-tls-fp" hidden tabindex="-1">
+
+            <div class="card card-glass tabs-container">
+            <nav class="tab-nav sub-tab-nav" id="tls-fp-sub-nav" role="tablist" aria-label="{{ _('TLS Fingerprint sections') }}">
+                <button class="sub-tab-btn active" role="tab" aria-selected="true" id="subtab-btn-tls-fp-overview" aria-controls="tls-fp-overview" data-subtab="tls-fp-overview" tabindex="0">{{ _('Overview') }}</button>
+                <button class="sub-tab-btn" role="tab" aria-selected="false" id="subtab-btn-tls-fp-entries" aria-controls="tls-fp-entries" data-subtab="tls-fp-entries" tabindex="-1">{{ _('Entries') }}</button>
+                <button class="sub-tab-btn" role="tab" aria-selected="false" id="subtab-btn-tls-fp-feeds" aria-controls="tls-fp-feeds" data-subtab="tls-fp-feeds" tabindex="-1">{{ _('Feeds') }}</button>
+                <button class="sub-tab-btn" role="tab" aria-selected="false" id="subtab-btn-tls-fp-zones" aria-controls="tls-fp-zones" data-subtab="tls-fp-zones" tabindex="-1">{{ _('Zone Policies') }}</button>
+                <button class="sub-tab-btn" role="tab" aria-selected="false" id="subtab-btn-tls-fp-monitoring" aria-controls="tls-fp-monitoring" data-subtab="tls-fp-monitoring" tabindex="-1">{{ _('Monitoring') }}</button>
+            </nav>
+
+            <div class="sub-tab-content active" id="tls-fp-overview" role="tabpanel" aria-labelledby="subtab-btn-tls-fp-overview">
+                <div class="stats-grid" id="tls-fp-stats">
+                    <div class="stat-card card-glass">
+                        <div class="stat-value" id="tls-fp-stat-capture">
+                            <span class="tls-fp-capture-dot tls-fp-capture-stopped"></span> {{ _('Stopped') }}
+                        </div>
+                        <div class="stat-label">{{ _('Capture Status') }}</div>
+                    </div>
+                    <div class="stat-card card-glass">
+                        <div class="stat-value" id="tls-fp-stat-total">-</div>
+                        <div class="stat-label">{{ _('Total Entries') }}</div>
+                    </div>
+                    <div class="stat-card card-glass">
+                        <div class="stat-value" id="tls-fp-stat-blocked">-</div>
+                        <div class="stat-label">{{ _('Blocked 24h') }}</div>
+                    </div>
+                    <div class="stat-card card-glass">
+                        <div class="stat-value" id="tls-fp-stat-observed">-</div>
+                        <div class="stat-label">{{ _('Observed 24h') }}</div>
+                    </div>
+                    <div class="stat-card card-glass">
+                        <div class="stat-value" id="tls-fp-stat-feeds">-</div>
+                        <div class="stat-label">{{ _('Active Feeds') }}</div>
+                    </div>
+                    <div class="stat-card card-glass">
+                        <div class="stat-value" id="tls-fp-stat-zones">-</div>
+                        <div class="stat-label">{{ _('Zones Enabled') }}</div>
+                    </div>
+                </div>
+
+                <div class="tab-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-tls-fp-capture-start">
+                        <img src="/static/images/icons/18/check.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Start Capture') }}
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm" id="btn-tls-fp-capture-stop">
+                        <img src="/static/images/icons/18/x.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Stop Capture') }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="sub-tab-content" id="tls-fp-entries" role="tabpanel" aria-labelledby="subtab-btn-tls-fp-entries" hidden>
+                <div class="tab-actions">
+                    <div class="filter-group">
+                        <label for="tls-fp-entry-search" class="sr-only">{{ _('Search entries') }}</label>
+                        <input type="search" id="tls-fp-entry-search" placeholder="{{ _('Search by hash or label...') }}" autocomplete="off">
+                    </div>
+                    <div class="filter-group">
+                        <label for="tls-fp-filter-action" class="sr-only">{{ _('Filter by action') }}</label>
+                        <select id="tls-fp-filter-action">
+                            <option value="">{{ _('All Actions') }}</option>
+                            <option value="block">{{ _('Block') }}</option>
+                            <option value="allow">{{ _('Allow') }}</option>
+                            <option value="log">{{ _('Log') }}</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="tls-fp-filter-type" class="sr-only">{{ _('Filter by type') }}</label>
+                        <select id="tls-fp-filter-type">
+                            <option value="">{{ _('All Types') }}</option>
+                            <option value="ja3">{{ _('JA3') }}</option>
+                            <option value="ja4">{{ _('JA4') }}</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-tls-fp-add-entry" aria-haspopup="dialog">
+                        <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Add Entry') }}
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-tls-fp-bulk-import" aria-haspopup="dialog">
+                        <img src="/static/images/icons/18/upload.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Bulk Import') }}
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="admin-table" id="tls-fp-entries-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _('Hash') }}</th>
+                                <th scope="col">{{ _('Type') }}</th>
+                                <th scope="col">{{ _('Action') }}</th>
+                                <th scope="col">{{ _('Label') }}</th>
+                                <th scope="col">{{ _('Zone') }}</th>
+                                <th scope="col">{{ _('Hits') }}</th>
+                                <th scope="col">{{ _('Last Seen') }}</th>
+                                <th scope="col">{{ _('Expires') }}</th>
+                                <th scope="col" class="actions-cell">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tls-fp-entries-tbody">
+                            <tr><td colspan="9" class="text-center text-muted">{{ _('Loading...') }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination-controls" id="tls-fp-entries-pagination"></div>
+            </div>
+
+            <div class="sub-tab-content" id="tls-fp-feeds" role="tabpanel" aria-labelledby="subtab-btn-tls-fp-feeds" hidden>
+                <div class="tab-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-tls-fp-add-feed" aria-haspopup="dialog">
+                        <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Add Feed') }}
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="admin-table" id="tls-fp-feeds-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _('Name') }}</th>
+                                <th scope="col">{{ _('URL') }}</th>
+                                <th scope="col">{{ _('Format') }}</th>
+                                <th scope="col">{{ _('Type') }}</th>
+                                <th scope="col">{{ _('Entries') }}</th>
+                                <th scope="col">{{ _('Refresh') }}</th>
+                                <th scope="col">{{ _('Status') }}</th>
+                                <th scope="col" class="actions-cell">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tls-fp-feeds-tbody">
+                            <tr><td colspan="8" class="text-center text-muted">{{ _('Loading...') }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="sub-tab-content" id="tls-fp-zones" role="tabpanel" aria-labelledby="subtab-btn-tls-fp-zones" hidden>
+                <div class="zones-config-grid" id="tls-fp-zones-grid">
+                </div>
+            </div>
+
+            <div class="sub-tab-content" id="tls-fp-monitoring" role="tabpanel" aria-labelledby="subtab-btn-tls-fp-monitoring" hidden>
+                <h3>{{ _('Observed Fingerprints (24h)') }}</h3>
+                <div class="table-responsive">
+                    <table class="admin-table" id="tls-fp-observed-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _('Hash') }}</th>
+                                <th scope="col">{{ _('Type') }}</th>
+                                <th scope="col">{{ _('Source IP') }}</th>
+                                <th scope="col">{{ _('Dest IP') }}</th>
+                                <th scope="col">{{ _('Server Name') }}</th>
+                                <th scope="col">{{ _('Hits') }}</th>
+                                <th scope="col">{{ _('Last Seen') }}</th>
+                                <th scope="col">{{ _('Action') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tls-fp-observed-tbody">
+                            <tr><td colspan="8" class="text-center text-muted">{{ _('Loading...') }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3 class="dns-filter-section-heading--spaced">{{ _('Blocked Connections') }}</h3>
+                <div class="table-responsive">
+                    <table class="admin-table" id="tls-fp-blocked-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _('Hash') }}</th>
+                                <th scope="col">{{ _('Type') }}</th>
+                                <th scope="col">{{ _('Source IP') }}</th>
+                                <th scope="col">{{ _('Dest IP') }}</th>
+                                <th scope="col">{{ _('Server Name') }}</th>
+                                <th scope="col">{{ _('Timestamp') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tls-fp-blocked-tbody">
+                            <tr><td colspan="6" class="text-center text-muted">{{ _('Loading...') }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3 class="dns-filter-section-heading--spaced">{{ _('Active Enforcer Rules') }}</h3>
+                <div class="table-responsive">
+                    <table class="admin-table" id="tls-fp-enforcer-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">IP</th>
+                                <th scope="col">{{ _('Reason') }}</th>
+                                <th scope="col">{{ _('Remaining') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tls-fp-enforcer-tbody">
+                            <tr><td colspan="3" class="text-center text-muted">{{ _('Loading...') }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="tab-conditional" aria-labelledby="tab-btn-conditional" hidden tabindex="-1">
+
+            <div id="conditional-health-banner" class="health-warning-banner hidden" role="alert"></div>
+
+            <div class="card card-glass tabs-container">
+            <nav class="tab-nav sub-tab-nav" id="conditional-sub-nav" role="tablist" aria-label="{{ _('Conditional Rules sections') }}">
+                <button class="sub-tab-btn active" role="tab" id="subtab-btn-conditional-rules" aria-selected="true" aria-controls="conditional-rules" data-subtab="conditional-rules" tabindex="0">{{ _('Rules') }}</button>
+                <button class="sub-tab-btn" role="tab" id="subtab-btn-conditional-active" aria-selected="false" aria-controls="conditional-active" data-subtab="conditional-active" tabindex="-1">{{ _('Active Protections') }}</button>
+                <button class="sub-tab-btn" role="tab" id="subtab-btn-conditional-presets" aria-selected="false" aria-controls="conditional-presets" data-subtab="conditional-presets" tabindex="-1">{{ _('Presets') }}</button>
+                <button class="sub-tab-btn" role="tab" id="subtab-btn-conditional-log" aria-selected="false" aria-controls="conditional-log" data-subtab="conditional-log" tabindex="-1">{{ _('Activity Log') }}</button>
+            </nav>
+
+            <div class="sub-tab-content active" id="conditional-rules" role="tabpanel" aria-labelledby="subtab-btn-conditional-rules">
+                <div class="tab-actions">
+                    <div class="filter-group">
+                        <label for="conditional-rule-search" class="sr-only">{{ _('Search rules') }}</label>
+                        <input type="search" id="conditional-rule-search" placeholder="{{ _('Search rules...') }}" autocomplete="off">
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-add-conditional-rule" aria-haspopup="dialog">
+                        <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Add Rule') }}
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="admin-table" id="conditional-rules-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _('Name') }}</th>
+                                <th scope="col">{{ _('Triggers') }}</th>
+                                <th scope="col">{{ _('Blocked') }}</th>
+                                <th scope="col">{{ _('Mode') }}</th>
+                                <th scope="col">{{ _('Status') }}</th>
+                                <th scope="col" class="actions-cell">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="conditional-rules-tbody">
+                            <tr><td colspan="6" class="text-center text-muted">{{ _('Loading...') }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty-state hidden" id="conditional-rules-empty">
+                    <img src="/static/images/icons/32/shield.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                    <h3>{{ _('No Conditional Rules') }}</h3>
+                    <p>{{ _('Create a rule or use a preset template to enable context-aware DNS protection.') }}</p>
+                    <button type="button" class="btn btn-primary" id="btn-add-conditional-rule-empty">
+                        <img src="/static/images/icons/18/plus.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                        {{ _('Add Rule') }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="sub-tab-content" id="conditional-active" role="tabpanel" aria-labelledby="subtab-btn-conditional-active" hidden>
+                <div class="table-responsive">
+                    <table class="admin-table" id="conditional-activations-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _('Rule') }}</th>
+                                <th scope="col">{{ _('Zone') }}</th>
+                                <th scope="col">{{ _('Trigger') }}</th>
+                                <th scope="col">{{ _('Source IP') }}</th>
+                                <th scope="col">{{ _('Expires In') }}</th>
+                                <th scope="col">{{ _('Status') }}</th>
+                                <th scope="col" class="actions-cell">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="conditional-activations-tbody"
+                               data-label-firewall-recorded="{{ _('Firewall rule recorded') }}"
+                               data-label-firewall-none="{{ _('No firewall rule recorded') }}">
+                            <tr><td colspan="7" class="text-center text-muted">{{ _('Loading...') }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty-state hidden" id="conditional-activations-empty">
+                    <img src="/static/images/icons/32/shield.png" alt="" class="icon-png icon-xxl" aria-hidden="true">
+                    <h3>{{ _('No Active Protections') }}</h3>
+                    <p>{{ _('Conditional rules will activate automatically when trigger domains are detected.') }}</p>
+                </div>
+            </div>
+
+            <div class="sub-tab-content" id="conditional-presets" role="tabpanel" aria-labelledby="subtab-btn-conditional-presets" hidden>
+                <div class="presets-grid" id="conditional-presets-grid">
+                </div>
+            </div>
+
+            <div class="sub-tab-content" id="conditional-log" role="tabpanel" aria-labelledby="subtab-btn-conditional-log" hidden>
+                <div class="table-responsive">
+                    <table class="admin-table" id="conditional-log-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _('Time') }}</th>
+                                <th scope="col">{{ _('Rule') }}</th>
+                                <th scope="col">{{ _('Action') }}</th>
+                                <th scope="col">{{ _('Zone') }}</th>
+                                <th scope="col">{{ _('Trigger Domain') }}</th>
+                                <th scope="col">{{ _('Source IP') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="conditional-log-tbody">
+                            <tr><td colspan="6" class="text-center text-muted">{{ _('Loading...') }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty-state hidden" id="conditional-log-empty">
+                    <h3>{{ _('No Activity Yet') }}</h3>
+                    <p>{{ _('Activation and deactivation events will appear here.') }}</p>
+                </div>
+            </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<dialog data-config-sheet="wide" id="catalog-policy-details" class="modal" aria-labelledby="catalog-policy-details-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="catalog-policy-details-title"></h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg" aria-hidden="true">
+            </button>
+        </div>
+        <div class="modal-body" id="catalog-policy-details-body"></div>
+        <form class="modal-footer" method="dialog">
+            <button type="submit" class="btn btn-secondary">{{ _('Close') }}</button>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="dns-filter-help" class="modal" aria-labelledby="dns-filter-help-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="dns-filter-help-title">{{ _('Guide to filtering tabs') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}" autofocus>
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <p>{{ _('Most forms apply their own changes. Use Apply DNS rules after editing a category policy, or to retry a failed DNS apply. It uses the settings already saved for each zone.') }}</p>
+            <dl class="dns-filter-help-list">
+                <dt><a href="?tab=statistics" data-dns-tab-link="statistics">{{ _('Statistics') }}</a></dt>
+                <dd>{{ _('Review DNS queries and blocks over time. Check the most queried and blocked domains and see which lists contributed blocks.') }}</dd>
+
+                <dt><a href="?tab=categories" data-dns-tab-link="categories">{{ _('Categories') }}</a></dt>
+                <dd>{{ _('Build a DNS policy from categories such as malware or gambling. Set schedules and assign the policy to zones, devices, users or roles.') }}</dd>
+
+                <dt><a href="?tab=custom" data-dns-tab-link="custom">{{ _('Custom Lists') }}</a></dt>
+                <dd>{{ _('Block or allow specific domains, build reusable lists and assign them to clients. Use domain lookup to see which DNS list or category matched.') }}</dd>
+
+                <dt><a href="?tab=sources" data-dns-tab-link="sources">{{ _('External Sources') }}</a></dt>
+                <dd>{{ _('Add and refresh subscribed domain lists, or install lists and presets from the catalogue.') }}</dd>
+
+                <dt><a href="?tab=zones" data-dns-tab-link="zones">{{ _('Zones') }}</a></dt>
+                <dd>{{ _('Choose DNS sources for each network zone. Configure SafeSearch and the default ad and cookie controls for GADNET Browser.') }}</dd>
+
+                <dt><a href="?tab=devices" data-dns-tab-link="devices">{{ _('Device Overrides') }}</a></dt>
+                <dd>{{ _('Add or skip a DNS source for one device, or add device-specific blocked and allowed domains.') }}</dd>
+
+                <dt><a href="?tab=connections" data-dns-tab-link="connections">{{ _('IP Connections and Ports') }}</a></dt>
+                <dd>{{ _('Configure P2P port blocking and find firewall settings for internet access, malicious IP addresses and country-based blocks.') }}</dd>
+
+                <dt><a href="?tab=tls-fp" data-dns-tab-link="tls-fp">{{ _('TLS Fingerprint') }}</a></dt>
+                <dd>{{ _('Manage fingerprint entries and feeds, choose how each zone reacts to a match, and review observations and blocks.') }}</dd>
+
+                <dt><a href="?tab=conditional" data-dns-tab-link="conditional">{{ _('Conditional Rules') }}</a></dt>
+                <dd>{{ _('Set protections that run on a schedule or activate when a trigger domain is queried. Review active DNS and firewall protections and their activity log.') }}</dd>
+
+                <dt><a href="?tab=upstream" data-dns-tab-link="upstream">{{ _('Upstream DNS') }}</a></dt>
+                <dd>{{ _('Choose upstream resolvers, manage DNSSEC and fallback, and configure encrypted DNS for clients on the local network.') }}</dd>
+            </dl>
+        </div>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="wide" id="conditional-rule-modal" class="modal" aria-labelledby="conditional-rule-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="conditional-rule-modal-title">{{ _("Add Conditional Rule") }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _("Close modal") }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="conditional-rule-form">
+                <div class="form-group">
+                    <label for="conditional-rule-name">{{ _("Name") }} <span class="required">*</span></label>
+                    <input type="text" id="conditional-rule-name" required maxlength="100" placeholder="{{ _("e.g., Banking Protection") }}">
+                </div>
+                <div class="form-group">
+                    <label for="conditional-rule-description">{{ _("Description") }}</label>
+                    <input type="text" id="conditional-rule-description" maxlength="500" placeholder="{{ _("Brief description of this rule") }}">
+                </div>
+                <div class="form-group">
+                    <label for="conditional-rule-triggers">{{ _("Trigger Domains") }} <span class="required">*</span></label>
+                    <textarea id="conditional-rule-triggers" rows="5" required placeholder="{{ _("One domain per line, e.g.:") }}&#10;mbank.pl&#10;ing.pl&#10;ipko.pl"></textarea>
+                    <span class="form-hint">{{ _("Domains that trigger protection when queried (e.g., bank websites)") }}</span>
+                </div>
+                <div class="form-group">
+                    <label for="conditional-rule-blocked">{{ _("Blocked Domains") }} <span class="required">*</span></label>
+                    <textarea id="conditional-rule-blocked" rows="5" required placeholder="{{ _("One domain per line, e.g.:") }}&#10;teamviewer.com&#10;anydesk.com&#10;rustdesk.com"></textarea>
+                    <span class="form-hint">{{ _("Domains to block when triggered (e.g., remote desktop tools)") }}</span>
+                    <p class="form-hint" id="conditional-rule-current-ports" hidden
+                       data-label-ports="{{ _('Configured firewall ports: {ports}') }}"></p>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="conditional-rule-mode">{{ _("Mode") }}</label>
+                        <select id="conditional-rule-mode">
+                            <option value="triggered">{{ _("Triggered (timed)") }}</option>
+                            <option value="always">{{ _("Always active") }}</option>
+                        </select>
+                        <span class="form-hint">{{ _('Always active filters DNS while enabled and in schedule. Triggered starts a timed DNS block and can also block connections at the firewall.') }}</span>
+                    </div>
+                    <div class="form-group" id="conditional-timeout-group">
+                        <label for="conditional-rule-timeout">{{ _("Timeout (minutes)") }}</label>
+                        <select id="conditional-rule-timeout">
+                            <option value="5">{{ _("5 minutes") }}</option>
+                            <option value="10">{{ _("10 minutes") }}</option>
+                            <option value="15" selected>{{ _("15 minutes") }}</option>
+                            <option value="30">{{ _("30 minutes") }}</option>
+                            <option value="60">{{ _("60 minutes") }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-notice form-notice-info" id="conditional-triggered-race-note">
+                    <img src="/static/images/icons/16/info.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                    <span>{{ _('Triggered protection starts after a brief detection delay. A query or an open connection can complete before the block engages.') }}</span>
+                </div>
+                <div class="form-group">
+                    <label for="conditional-rule-zones">{{ _("Zones") }}</label>
+                    <select id="conditional-rule-zones" multiple>
+                    </select>
+                    <span id="conditional-rule-zones-hint" class="form-hint">{{ _('If both zone and device lists are empty, DNS applies to every client. For a triggered rule, the firewall then applies to the triggering zone.') }}</span>
+                </div>
+                <div class="form-group">
+                    <label for="conditional-rule-devices">{{ _("Devices") }}</label>
+                    <select id="conditional-rule-devices" multiple>
+                    </select>
+                    <span class="form-hint">{{ _('Select devices to limit which of them can trigger the rule.') }}</span>
+                </div>
+                <div class="form-group">
+                    <label class="toggle-label">
+                        <input type="checkbox" id="conditional-rule-enabled" checked>
+                        {{ _("Enabled") }}
+                    </label>
+                </div>
+
+                <fieldset class="form-section">
+                    <legend>{{ _("Schedule (optional)") }}</legend>
+                    <div class="form-hint">{{ _("Leave empty to keep this rule active 24/7. When set, triggers outside the window are ignored.") }}</div>
+                    <div id="conditional-rule-schedule-picker" class="schedule-picker"></div>
+                </fieldset>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-conditional-cancel">{{ _("Cancel") }}</button>
+            <button type="button" class="btn btn-primary" id="btn-conditional-save"
+                    data-label-triggered-required="{{ _('Enter a name, a trigger domain and at least one domain or port to block.') }}"
+                    data-label-always-required="{{ _('Enter a name and at least one domain to block.') }}">{{ _("Save Rule") }}</button>
+        </div>
+        <input type="hidden" id="conditional-rule-id">
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="tls-fp-entry-modal" class="modal" aria-labelledby="tls-fp-entry-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="tls-fp-entry-modal-title">{{ _("Add TLS Fingerprint Entry") | e }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') | e }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="tls-fp-entry-id">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="tls-fp-entry-hash">{{ _("Hash Value") | e }} <span class="required">*</span></label>
+                    <input type="text" id="tls-fp-entry-hash" placeholder="{{ _('e7d705a3286e19ea...') }}" class="hash-cell" required>
+                    <span class="form-hint">{{ _("JA3: 32 hex chars. JA4: t13d1516h2_..._... format") | e }}</span>
+                </div>
+                <div class="form-group">
+                    <label for="tls-fp-entry-type">{{ _("Type") | e }}</label>
+                    <select id="tls-fp-entry-type">
+                        <option value="ja3">{{ _("JA3") | e }}</option>
+                        <option value="ja4">{{ _("JA4") | e }}</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="tls-fp-entry-action">{{ _("Action") | e }}</label>
+                    <select id="tls-fp-entry-action">
+                        <option value="block">{{ _("Block") | e }}</option>
+                        <option value="allow">{{ _("Allow") | e }}</option>
+                        <option value="log">{{ _("Log") | e }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="tls-fp-entry-zone">{{ _("Zone") | e }}</label>
+                    <select id="tls-fp-entry-zone">
+                        <option value="">{{ _("Global (all zones)") | e }}</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="tls-fp-entry-label">{{ _("Label") | e }}</label>
+                <input type="text" id="tls-fp-entry-label" placeholder="{{ _('Cobalt Strike C2') | e }}" maxlength="200">
+            </div>
+            <div class="form-group">
+                <label for="tls-fp-entry-description">{{ _("Description") | e }}</label>
+                <textarea id="tls-fp-entry-description" placeholder="{{ _('Optional description...') | e }}" maxlength="500"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="tls-fp-entry-expires">{{ _("Expires At") | e }}</label>
+                <input type="datetime-local" id="tls-fp-entry-expires">
+                <span class="form-hint">{{ _("Leave empty for no expiry") | e }}</span>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-tls-fp-entry-cancel">{{ _("Cancel") | e }}</button>
+            <button type="button" class="btn btn-primary" id="btn-tls-fp-entry-save">{{ _("Save") | e }}</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="tls-fp-bulk-modal" class="modal modal-lg" aria-labelledby="tls-fp-bulk-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="tls-fp-bulk-modal-title">{{ _("Bulk Import TLS Fingerprints") | e }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') | e }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="tls-fp-bulk-type">{{ _("Type") | e }}</label>
+                    <select id="tls-fp-bulk-type">
+                        <option value="ja3">{{ _("JA3") | e }}</option>
+                        <option value="ja4">{{ _("JA4") | e }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="tls-fp-bulk-action">{{ _("Action") | e }}</label>
+                    <select id="tls-fp-bulk-action">
+                        <option value="block">{{ _("Block") | e }}</option>
+                        <option value="allow">{{ _("Allow") | e }}</option>
+                        <option value="log">{{ _("Log") | e }}</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="tls-fp-bulk-label">{{ _("Label") | e }}</label>
+                    <input type="text" id="tls-fp-bulk-label" placeholder="{{ _('Bulk import label') | e }}" maxlength="200">
+                </div>
+                <div class="form-group">
+                    <label for="tls-fp-bulk-zone">{{ _("Zone") | e }}</label>
+                    <select id="tls-fp-bulk-zone">
+                        <option value="">{{ _("Global (all zones)") | e }}</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="tls-fp-bulk-hashes">{{ _("Hashes (one per line)") | e }} <span class="required">*</span></label>
+                <textarea id="tls-fp-bulk-hashes" rows="10" placeholder="{{ _('e7d705a3286e19ea42f587b344ee6865\na0e9f5d64349fb13191bc781f81f42e1\n...') }}" class="hash-cell"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-tls-fp-bulk-cancel">{{ _("Cancel") | e }}</button>
+            <button type="button" class="btn btn-primary" id="btn-tls-fp-bulk-save">{{ _("Import") | e }}</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="tls-fp-feed-modal" class="modal" aria-labelledby="tls-fp-feed-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="tls-fp-feed-modal-title">{{ _("Add TLS Fingerprint Feed") | e }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') | e }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="tls-fp-feed-id">
+            <div class="form-group">
+                <label for="tls-fp-feed-name">{{ _("Name") | e }} <span class="required">*</span></label>
+                <input type="text" id="tls-fp-feed-name" placeholder="{{ _('Abuse.ch JA3 Feed') | e }}" maxlength="100" required>
+            </div>
+            <div class="form-group">
+                <label for="tls-fp-feed-url">{{ _("URL") | e }} <span class="required">*</span></label>
+                <input type="url" id="tls-fp-feed-url" placeholder="{{ _('https://sslbl.abuse.ch/blacklist/ja3_fingerprints.csv') }}" maxlength="2048" required>
+            </div>
+            <div class="form-group">
+                <label for="tls-fp-feed-description">{{ _("Description") | e }}</label>
+                <textarea id="tls-fp-feed-description" placeholder="{{ _('Optional description...') | e }}" maxlength="500"></textarea>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="tls-fp-feed-format">{{ _("Format") | e }}</label>
+                    <select id="tls-fp-feed-format">
+                        <option value="txt">{{ _("Text (one per line)") | e }}</option>
+                        <option value="json">{{ _("JSON") | e }}</option>
+                        <option value="csv">{{ _("CSV") | e }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="tls-fp-feed-type">{{ _("Type") | e }}</label>
+                    <select id="tls-fp-feed-type">
+                        <option value="ja3">{{ _("JA3") | e }}</option>
+                        <option value="ja4">{{ _("JA4") | e }}</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="tls-fp-feed-action">{{ _("Default Action") | e }}</label>
+                    <select id="tls-fp-feed-action">
+                        <option value="block">{{ _("Block") | e }}</option>
+                        <option value="allow">{{ _("Allow") | e }}</option>
+                        <option value="log">{{ _("Log") | e }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="tls-fp-feed-refresh">{{ _("Refresh Interval (minutes)") | e }}</label>
+                    <input type="number" id="tls-fp-feed-refresh" value="1440" min="15" max="10080">
+                    <span class="form-hint">{{ _("15 min to 7 days (default: 24h)") | e }}</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="toggle-label">
+                    <input type="checkbox" id="tls-fp-feed-enabled" checked>
+                    {{ _("Enabled") | e }}
+                </label>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-tls-fp-feed-cancel">{{ _("Cancel") | e }}</button>
+            <button type="button" class="btn btn-primary" id="btn-tls-fp-feed-save">{{ _("Save") | e }}</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="resolver-modal" class="modal" aria-labelledby="resolver-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="resolver-modal-title">{{ _('Add Resolver') }}</h2>
+            <button type="button" class="modal-close" id="btn-cancel-resolver" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="resolver-id">
+            <div class="form-group">
+                <label for="resolver-name">{{ _('Name') }}</label>
+                <input type="text" id="resolver-name" placeholder="{{ _('My DNS Resolver') }}" required maxlength="100" class="form-input">
+            </div>
+            <div class="form-group">
+                <label for="resolver-address">{{ _('IP Address') }}</label>
+                <input type="text" id="resolver-address" placeholder="1.1.1.1" required class="form-input">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="resolver-port">{{ _('Port') }}</label>
+                    <input type="number" id="resolver-port" value="853" min="1" max="65535" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label for="resolver-priority">{{ _('Priority') }}</label>
+                    <input type="number" id="resolver-priority" value="100" min="1" max="1000" class="form-input">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="resolver-tls-hostname">{{ _('TLS Hostname (required for DoT)') }}</label>
+                <input type="text" id="resolver-tls-hostname" placeholder="{{ _('dns.example.com') }}" class="form-input">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-cancel-resolver-footer">{{ _('Cancel') }}</button>
+            <button type="button" class="btn btn-primary" id="btn-save-resolver">{{ _('Save') }}</button>
+        </div>
+    </div>
+</dialog>
+
+<input type="hidden" id="csrf-token" value="{{ csrf_token | default('') }}">
+
+<dialog data-config-sheet="" id="source-modal" class="modal" aria-labelledby="source-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="source-modal-title">{{ _('Add Source') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="source-form">
+            <input type="hidden" name="source_id" id="source-id">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="source-name">{{ _('Name') }} <span class="required" aria-hidden="true">*</span></label>
+                    <input type="text" id="source-name" name="name" required minlength="2" maxlength="100" placeholder="{{ _('e.g., CERT.pl Malware List') }}">
+                    <small class="form-hint">{{ _('Human-readable name for this source') }}</small>
+                </div>
+                <div class="form-group">
+                    <label for="source-url">{{ _('URL') }} <span class="required" aria-hidden="true">*</span></label>
+                    <input type="url" id="source-url" name="url" required placeholder="{{ _('https://example.com/blocklist.txt') }}">
+                    <small class="form-hint">{{ _('URL to the blocklist/whitelist file. The list is fetched right away and on every refresh interval; if a download fails or yields no domains, the last good copy stays in force.') }}</small>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="source-list-type">{{ _('List Type') }} <span class="required" aria-hidden="true">*</span></label>
+                        <select id="source-list-type" name="list_type" required>
+                            <option value="blacklist">{{ _('Blacklist (block domains)') }}</option>
+                            <option value="whitelist">{{ _('Whitelist (allow domains)') }}</option>
+                        </select>
+                        <small class="form-hint">{{ _('Every entry covers the domain and all its subdomains. Allowed entries override category blocks.') }}</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="source-format">{{ _('Format') }} <span class="required" aria-hidden="true">*</span></label>
+                        <select id="source-format" name="format" required>
+                            <option value="adblock">{{ _('AdBlock / AdGuard (||domain^)') }}</option>
+                            <option value="txt">{{ _('Domains (one per line)') }}</option>
+                            <option value="hosts">{{ _('Hosts file format') }}</option>
+                            <option value="rpz">{{ _('RPZ zone format') }}</option>
+                            <option value="json">{{ _('JSON format') }}</option>
+                            <option value="openphish">{{ _('URL feed (OpenPhish)') }}</option>
+                            <option value="gsb_api_v4">{{ _('Google Safe Browsing API v4') }}</option>
+                        </select>
+                        <small class="form-hint">{{ _('Most published lists (HaGeZi, OISD, AdGuard) link the AdBlock format first. Exceptions (@@) in such a list become allowed domains.') }}</small>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="source-category">{{ _('Category') }}</label>
+                    <select id="source-category" name="category">
+                        <option value="security">{{ _('Security') }}</option>
+                        <option value="adult">{{ _('Adult Content') }}</option>
+                        <option value="productivity">{{ _('Productivity') }}</option>
+                        <option value="advertising">{{ _('Advertising') }}</option>
+                        <option value="custom">{{ _('Custom') }}</option>
+                        <option value="other" selected>{{ _('Other') }}</option>
+                    </select>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="source-refresh">{{ _('Refresh Interval') }}</label>
+                        <select id="source-refresh" name="refresh_interval_minutes">
+                            <option value="60">{{ _('Every hour') }}</option>
+                            <option value="360">{{ _('Every 6 hours') }}</option>
+                            <option value="720">{{ _('Every 12 hours') }}</option>
+                            <option value="1440" selected>{{ _('Daily') }}</option>
+                            <option value="10080">{{ _('Weekly') }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="source-enabled" name="enabled" checked>
+                            <span>{{ _('Enabled') }}</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="source-description">{{ _('Description') }}</label>
+                    <textarea id="source-description" name="description" rows="2" maxlength="500" placeholder="{{ _('Optional description...') }}"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-source-cancel">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary" id="btn-source-submit">{{ _('Add Source') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="domain-modal" class="modal" aria-labelledby="domain-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="domain-modal-title">{{ _('Add Domain') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="domain-form">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="domain-name">{{ _('Domain') }} <span class="required" aria-hidden="true">*</span></label>
+                    <input type="text" id="domain-name" name="domain" required pattern="^[a-zA-Z0-9]([a-zA-Z0-9\-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]*[a-zA-Z0-9])?)*$" placeholder="{{ _('example.com') }}">
+                    <small class="form-hint">{{ _('Enter domain without protocol (e.g., ads.example.com)') }}</small>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="domain-list-type">{{ _('List Type') }} <span class="required" aria-hidden="true">*</span></label>
+                        <select id="domain-list-type" name="list_type" required>
+                            <option value="blacklist">{{ _('Blacklist (block)') }}</option>
+                            <option value="whitelist">{{ _('Whitelist (allow)') }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="domain-zone">{{ _('Zone (optional)') }}</label>
+                        <select id="domain-zone" name="zone_id">
+                            <option value="">{{ _('Global (all zones)') }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="domain-comment">{{ _('Comment') }}</label>
+                    <input type="text" id="domain-comment" name="comment" maxlength="256" placeholder="{{ _('Optional comment...') }}">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-domain-cancel">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary">{{ _('Add Domain') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="bulk-modal" class="modal" aria-labelledby="bulk-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="bulk-modal-title">{{ _('Bulk Import Domains') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="bulk-form">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="bulk-domains">{{ _('Domains') }} <span class="required" aria-hidden="true">*</span></label>
+                    <textarea id="bulk-domains" name="domains" rows="10" required placeholder="{{ _('Enter one domain per line:\nads.example.com\ntracking.example.com\nmalware.example.com') }}"></textarea>
+                    <small class="form-hint">{{ _('One domain per line. Empty lines and duplicates will be ignored.') }}</small>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="bulk-list-type">{{ _('List Type') }} <span class="required" aria-hidden="true">*</span></label>
+                        <select id="bulk-list-type" name="list_type" required>
+                            <option value="blacklist">{{ _('Blacklist (block)') }}</option>
+                            <option value="whitelist">{{ _('Whitelist (allow)') }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="bulk-zone">{{ _('Zone (optional)') }}</label>
+                        <select id="bulk-zone" name="zone_id">
+                            <option value="">{{ _('Global (all zones)') }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="bulk-comment">{{ _('Comment') }}</label>
+                    <input type="text" id="bulk-comment" name="comment" maxlength="256" placeholder="{{ _('Optional comment for all domains...') }}">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-bulk-cancel">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary">{{ _('Import Domains') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="list-modal" class="modal" aria-labelledby="list-modal-title">
+    <div class="modal-content card-glass modal-lg">
+        <div class="modal-header">
+            <h2 id="list-modal-title">{{ _('Create Named List') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="list-form">
+            <input type="hidden" name="list_id" id="list-id">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="list-name">{{ _('List Name') }} <span class="required" aria-hidden="true">*</span></label>
+                        <input type="text" id="list-name" name="name" required minlength="1" maxlength="100" placeholder="{{ _('e.g., Social Media Blocklist') }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="list-list-type">{{ _('List Type') }} <span class="required" aria-hidden="true">*</span></label>
+                        <select id="list-list-type" name="list_type" required>
+                            <option value="blacklist">{{ _('Blacklist (block)') }}</option>
+                            <option value="whitelist">{{ _('Whitelist (allow)') }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="list-entry-type">{{ _('What the list holds') }}</label>
+                    <select id="list-entry-type" name="entry_type">
+                        <option value="domain">{{ _('Domains (whole sites, also blocked by DNS)') }}</option>
+                        <option value="youtube_channel">{{ _('YouTube channels') }}</option>
+                        <option value="youtube_video">{{ _('YouTube videos') }}</option>
+                        <option value="social_handle">{{ _('Social media profiles') }}</option>
+                        <option value="url_pattern">{{ _('Pages (URL patterns)') }}</option>
+                    </select>
+                    <small class="form-hint" id="list-entry-type-hint" hidden>{{ _('Applied by the GADNET Browser only: the channel or profile is blocked on its own pages, its videos and posts, and its cards and comments are hidden everywhere on the site.') }}</small>
+                </div>
+                <div class="form-group">
+                    <label for="list-description">{{ _('Description') }}</label>
+                    <input type="text" id="list-description" name="description" maxlength="500" placeholder="{{ _('Optional description...') }}">
+                </div>
+                <div class="form-group">
+                    <label for="list-domains" id="list-domains-label">{{ _('Domains') }}</label>
+                    <textarea id="list-domains" name="domains" rows="10" placeholder="{{ _('Enter one domain per line:\nfacebook.com\ntwitter.com\ninstagram.com') }}"></textarea>
+                    <small class="form-hint" id="list-domains-hint">{{ _('One domain per line. Empty lines and duplicates will be ignored.') }}</small>
+                    <div class="list-entry-tools" id="list-entry-tools" hidden>
+                        <button type="button" class="btn btn-sm btn-secondary" id="btn-list-resolve" hidden>{{ _('Look up channel ids') }}</button>
+                        <span class="form-hint" id="list-entry-status" role="status" aria-live="polite"></span>
+                    </div>
+                    <ul class="list-entry-preview" id="list-entry-preview" hidden></ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-list-cancel">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary" id="btn-list-submit">{{ _('Create List') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="assignment-modal" class="modal" aria-labelledby="assignment-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="assignment-modal-title">{{ _('Create Assignment') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="assignment-form">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="assignment-list">{{ _('List') }} <span class="required" aria-hidden="true">*</span></label>
+                    <select id="assignment-list" name="list_ref" required aria-describedby="assignment-list-hint">
+                        <option value="">{{ _('Select a list...') }}</option>
+                    </select>
+                    <small class="form-hint" id="assignment-list-hint">{{ _('Your named lists, lists subscribed from the catalogue and lists added by URL under Sources.') }}</small>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="assignment-scope">{{ _('Scope') }} <span class="required" aria-hidden="true">*</span></label>
+                        <select id="assignment-scope" name="scope" required>
+                            <option value="all">{{ _('Every client') }}</option>
+                            <option value="zone">{{ _('Zone') }}</option>
+                            <option value="device">{{ _('Device') }}</option>
+                            <option value="user">{{ _('User') }}</option>
+                            <option value="role">{{ _('Role') }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="assignment-action">{{ _('Action') }} <span class="required" aria-hidden="true">*</span></label>
+                        <select id="assignment-action" name="action" required aria-describedby="assignment-action-hint">
+                            <option value="block">{{ _('Block the domains on this list') }}</option>
+                            <option value="allow">{{ _('Allow the domains on this list') }}</option>
+                        </select>
+                        <small class="form-hint" id="assignment-action-hint"></small>
+                    </div>
+                </div>
+                <div class="form-group" id="assignment-target-group">
+                    <label for="assignment-zone-id" id="assignment-target-label">{{ _('Zone') }} <span class="required" aria-hidden="true">*</span></label>
+                    <select id="assignment-zone-id" name="zone_id" class="assignment-target">
+                        <option value="">{{ _('Select a zone...') }}</option>
+                    </select>
+                    <select id="assignment-device-uuid" name="device_uuid" class="assignment-target" hidden>
+                        <option value="">{{ _('Select a device...') }}</option>
+                    </select>
+                    <select id="assignment-username" name="username" class="assignment-target" hidden>
+                        <option value="">{{ _('Select a user...') }}</option>
+                    </select>
+                    <select id="assignment-role" name="role" class="assignment-target" hidden>
+                        <option value="">{{ _('Select a role...') }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="assignment-priority">{{ _('Priority') }}</label>
+                    <input type="number" id="assignment-priority" name="priority" min="1" max="1000" value="100">
+                    <small class="form-hint">{{ _('Lower value = higher priority (1-1000). Decides between named lists that name the same domain; a subscribed list keeps its own place in the resolver order.') }}</small>
+                </div>
+                <div class="form-group form-checkbox">
+                    <label>
+                        <input type="checkbox" id="assignment-enabled" name="enabled" checked>
+                        <span>{{ _('Enabled') }}</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-assignment-cancel">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary">{{ _('Create Assignment') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="override-modal" class="modal" aria-labelledby="override-modal-title">
+    <div class="modal-content card-glass modal-lg">
+        <div class="modal-header">
+            <h2 id="override-modal-title">{{ _('Device Override') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="override-form">
+            <input type="hidden" name="device_uuid" id="override-device-uuid">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="override-device">{{ _('Device') }} <span class="required" aria-hidden="true">*</span></label>
+                    <div id="override-device-picker" class="device-picker-container">
+                        <input type="text" id="override-device-search" placeholder="{{ _('Search devices...') }}" autocomplete="off">
+                        <div id="override-device-list" class="device-picker-list"></div>
+                    </div>
+                    <input type="hidden" id="override-device-id" name="device_id">
+                </div>
+
+                <fieldset class="form-section">
+                    <legend>{{ _('Source Overrides') }}</legend>
+                    <div class="form-group">
+                        <label>{{ _('Custom Sources (additional)') }}</label>
+                        <div id="override-custom-sources" class="checkbox-grid source-checkbox-grid">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>{{ _('DNS sources to skip for this device') }}</label>
+                        <div id="override-blocked-sources" class="checkbox-grid source-checkbox-grid">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend>{{ _('Custom Domain Rules') }}</legend>
+                    <div class="form-group">
+                        <label for="override-whitelist">{{ _('Custom Whitelist') }}</label>
+                        <textarea id="override-whitelist" name="custom_whitelist" rows="3" placeholder="{{ _('One domain per line...') }}"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="override-blacklist">{{ _('Custom Blacklist') }}</label>
+                        <textarea id="override-blacklist" name="custom_blacklist" rows="3" placeholder="{{ _('One domain per line...') }}"></textarea>
+                    </div>
+                </fieldset>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-override-cancel">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary">{{ _('Save Override') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="wide" id="policy-modal" class="modal" aria-labelledby="policy-modal-title">
+    <div class="modal-content card-glass modal-policy-wide">
+        <div class="modal-header">
+            <h2 id="policy-modal-title">{{ _('Create Policy') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="policy-form">
+            <input type="hidden" name="policy_id" id="policy-id">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="policy-name">{{ _('Policy Name') }} <span class="required" aria-hidden="true">*</span></label>
+                        <input type="text" id="policy-name" name="name" required minlength="2" maxlength="100" placeholder="{{ _('e.g., Family Safe') }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="policy-description">{{ _('Description') }}</label>
+                        <input type="text" id="policy-description" name="description" maxlength="256" placeholder="{{ _('Optional description...') }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="checkbox-label" for="policy-safe-search">
+                        <input type="checkbox" id="policy-safe-search" name="safe_search">
+                        {{ _('Safe versions of search engines and YouTube') }}
+                    </label>
+                    <p class="text-muted">{{ _('Google, Bing, DuckDuckGo, Yandex and YouTube open in their safe versions for every zone, device and user this policy is assigned to. The YouTube strength is set under SafeSearch.') }}</p>
+                </div>
+
+                <fieldset class="form-section">
+                    <legend>{{ _('Category Rules') }}</legend>
+                    <p class="form-hint">{{ _('Turning off a category block here leaves other DNS policies and the firewall in effect. Use the domain allowlist below for individual DNS exceptions.') }}</p>
+                    <div class="category-rules-toolbar">
+                        <div class="cat-search-box">
+                            <input type="search" id="cat-rules-search" class="cat-search-input" placeholder="{{ _('Search categories (e.g. Adult, Malware, Social)...') }}">
+                        </div>
+                        <div class="cat-filter-pills" role="group" aria-label="{{ _('Filter categories by action') }}">
+                            <button type="button" class="cat-filter-pill is-active" data-filter="all">{{ _('All') }} <span class="pill-count" id="cat-count-all">0</span></button>
+                            <button type="button" class="cat-filter-pill cat-filter-pill--block" data-filter="block">{{ _('Blocked') }} <span class="pill-count" id="cat-count-block">0</span></button>
+                            <button type="button" class="cat-filter-pill cat-filter-pill--allow" data-filter="allow">{{ _('No category block') }} <span class="pill-count" id="cat-count-allow">0</span></button>
+                        </div>
+                        <div class="cat-quick-actions">
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-quick-block-safety" title="{{ _('Block Adult, Malware, Phishing, Ransomware and Cryptojacking') }}">
+                                {{ _('Block Adult & Security') }}
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-quick-allow-all">
+                                {{ _('Clear category blocks') }}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="category-rules-container" id="policy-category-rules"
+                         data-label-no-block="{{ _('No category block') }}">
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend>{{ _('Custom Rules (optional)') }}</legend>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="policy-whitelist">{{ _('Whitelist') }}</label>
+                            <textarea id="policy-whitelist" name="custom_whitelist" rows="3" placeholder="{{ _('One domain per line...') }}"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="policy-blacklist">{{ _('Blacklist') }}</label>
+                            <textarea id="policy-blacklist" name="custom_blacklist" rows="3" placeholder="{{ _('One domain per line...') }}"></textarea>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section" id="policy-content-blocking">
+                    <legend>{{ _('GADNET Browser: ads and cookies') }}</legend>
+                    <div class="form-hint">{{ _('Applies in the GADNET Browser of whoever this policy reaches. A narrower assignment (user, then role, device, zone, everyone) wins; a zone that does not allow overrides lets narrower ones only tighten. "Not set" keeps the router default.') }}</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="policy-cb-enabled">{{ _('Ad and tracker blocking') }}</label>
+                            <select id="policy-cb-enabled">
+                                <option value="">{{ _('Not set (inherited)') }}</option>
+                                <option value="true">{{ _('On') }}</option>
+                                <option value="false">{{ _('Off') }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="policy-cb-banners">{{ _('Cookie consent dialogs') }}</label>
+                            <select id="policy-cb-banners">
+                                <option value="">{{ _('Not set (inherited)') }}</option>
+                                <option value="reject">{{ _('Reject automatically') }}</option>
+                                <option value="hide">{{ _('Only hide them') }}</option>
+                                <option value="off">{{ _('Leave them alone') }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="policy-cb-3pc">{{ _('Third-party cookies') }}</label>
+                            <select id="policy-cb-3pc">
+                                <option value="">{{ _('Not set (inherited)') }}</option>
+                                <option value="block">{{ _('Block') }}</option>
+                                <option value="allow">{{ _('Allow') }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="policy-cb-stealth">{{ _('How hidden ads are hidden') }}</label>
+                            <select id="policy-cb-stealth">
+                                <option value="">{{ _('Not set (inherited)') }}</option>
+                                <option value="generic">{{ _('Undetectable where it matters (recommended)') }}</option>
+                                <option value="all">{{ _('Undetectable everywhere (leaves blank spaces)') }}</option>
+                                <option value="off">{{ _('Plain (sites may notice)') }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="policy-cb-pause">{{ _('"Allow ads on this site" in the browser') }}</label>
+                            <select id="policy-cb-pause">
+                                <option value="">{{ _('Not set (inherited)') }}</option>
+                                <option value="true">{{ _('Allowed') }}</option>
+                                <option value="false">{{ _('Not allowed') }}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="policy-cb-exempt">{{ _('Sites without blocking') }}</label>
+                            <textarea id="policy-cb-exempt" rows="3" placeholder="{{ _('One domain per line...') }}"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="policy-cb-3pc-sites">{{ _('Sites that keep third-party cookies') }}</label>
+                            <textarea id="policy-cb-3pc-sites" rows="3" placeholder="{{ _('One domain per line...') }}"></textarea>
+                            <p class="text-muted">{{ _('For a site whose embedded sign-in or comments stop working.') }}</p>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend>{{ _('Category block schedule') }}</legend>
+                    <label class="checkbox-label" id="policy-replace-schedules-option" hidden>
+                        <input type="checkbox" id="policy-replace-schedules">
+                        {{ _('Apply this schedule to all blocked categories') }}
+                    </label>
+                    <p class="form-hint" id="policy-keep-schedules-hint" hidden>{{ _('Existing category schedules are kept. New category blocks run all day unless you apply a shared schedule.') }}</p>
+                    <p class="form-hint" id="policy-use-schedule-hint">{{ _('Leave the schedule empty for all-day blocking.') }}</p>
+                    <div id="policy-schedule-picker" class="schedule-picker"></div>
+                </fieldset>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-policy-cancel">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary" id="btn-policy-submit">{{ _('Create Policy') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="" id="policy-assignment-modal" class="modal" aria-labelledby="policy-assignment-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="policy-assignment-modal-title">{{ _('Assign Policy') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <form id="policy-assignment-form">
+            <input type="hidden" name="policy_id" id="policy-assignment-policy-id">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="policy-assignment-scope">{{ _('Assign To') }} <span class="required" aria-hidden="true">*</span></label>
+                    <select id="policy-assignment-scope" name="scope" required>
+                        <option value="">{{ _('Select scope...') }}</option>
+                        <option value="role">{{ _('Role') }}</option>
+                        <option value="all">{{ _('Every client') }}</option>
+                        <option value="zone">{{ _('Zone') }}</option>
+                        <option value="device">{{ _('Device') }}</option>
+                        <option value="user">{{ _('User') }}</option>
+                    </select>
+                </div>
+                <div class="form-group" id="policy-assignment-role-group" hidden>
+                    <label for="policy-assignment-role">{{ _('Role') }} <span class="required" aria-hidden="true">*</span></label>
+                    <select id="policy-assignment-role" name="role">
+                        <option value="">{{ _('Select role...') }}</option>
+                    </select>
+                    <p class="form-hint">{{ _('Follows every member of the role onto their devices and sign-ins.') }}</p>
+                </div>
+                <div class="form-group" id="policy-assignment-zone-group" hidden>
+                    <label for="policy-assignment-zone">{{ _('Zone') }}</label>
+                    <select id="policy-assignment-zone" name="zone_id">
+                    </select>
+                </div>
+                <div class="form-group" id="policy-assignment-device-group" hidden>
+                    <label for="policy-assignment-device">{{ _('Device') }}</label>
+                    <select id="policy-assignment-device" name="device_uuid">
+                        <option value="">{{ _('Select device...') }}</option>
+                    </select>
+                </div>
+                <div class="form-group" id="policy-assignment-user-group" hidden>
+                    <label for="policy-assignment-user">{{ _('User') }}</label>
+                    <select id="policy-assignment-user" name="username">
+                        <option value="">{{ _('Select user...') }}</option>
+                    </select>
+                    <p class="form-hint">{{ _('Applies to every device this user owns.') }}</p>
+                </div>
+                <div class="form-group" id="policy-assignment-except-devices-group" hidden>
+                    <label for="policy-assignment-except-devices">{{ _('Except devices') }}</label>
+                    <select id="policy-assignment-except-devices" name="excluded_device_uuids" multiple size="4">
+                    </select>
+                    <p class="form-hint">{{ _('These devices keep only their own policies.') }}</p>
+                </div>
+                <div class="form-group" id="policy-assignment-except-users-group" hidden>
+                    <label for="policy-assignment-except-users">{{ _('Except users') }}</label>
+                    <select id="policy-assignment-except-users" name="excluded_usernames" multiple size="4">
+                    </select>
+                    <p class="form-hint">{{ _('Devices owned by these users are exempt from this policy.') }}</p>
+                </div>
+                <div class="form-group" id="policy-assignment-existing" hidden>
+                    <p class="form-hint" id="policy-assignment-current"
+                       data-label-current="{{ _('Current policy for this target: {policy}') }}"></p>
+                    <label class="checkbox-label" id="policy-assignment-replace-option" hidden>
+                        <input type="checkbox" id="policy-assignment-replace">
+                        {{ _('Replace the current policy for this target') }}
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-policy-assignment-cancel">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary">{{ _('Assign Policy') }}</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog data-config-sheet="wide" id="policy-assignments-modal" class="modal" aria-labelledby="policy-assignments-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="policy-assignments-modal-title">{{ _('Policy Assignments') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="table-responsive">
+                <table class="data-table" id="policy-assignments-table">
+                    <thead>
+                        <tr>
+                            <th>{{ _('Scope') }}</th>
+                            <th>{{ _('Target') }}</th>
+                            <th>{{ _('Exceptions') }}</th>
+                            <th>{{ _('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="policy-assignments-tbody"></tbody>
+                </table>
+            </div>
+            <p class="empty-state" id="policy-assignments-empty" hidden>{{ _('This policy is not assigned anywhere yet.') }}</p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-policy-assignments-close">{{ _('Close') }}</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog id="delete-modal" class="modal modal-danger" aria-labelledby="delete-modal-title">
+    <div class="modal-content card-glass">
+        <div class="modal-header">
+            <h2 id="delete-modal-title">{{ _('Confirm Delete') }}</h2>
+            <button type="button" class="modal-close" aria-label="{{ _('Close modal') }}">
+                <img src="/static/images/icons/24/x.png" alt="" class="icon-png icon-lg">
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="warning-message">
+                <img src="/static/images/icons/32/alert-triangle.png" alt="" class="icon-png icon-xl" aria-hidden="true">
+                <p id="delete-message">{{ _('Are you sure you want to delete this item?') }}</p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btn-delete-cancel">{{ _('Cancel') }}</button>
+            <button type="button" class="btn btn-danger" id="btn-delete-confirm">{{ _('Delete') }}</button>
+        </div>
+        <input type="hidden" id="delete-item-type">
+        <input type="hidden" id="delete-item-id">
+    </div>
+</dialog>
+{% endblock %}
+
+{% block footer %}
+{% include "partials/admin_footer.html" with context %}
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/admin-table-utils.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/config-options.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/dns-filter-categories.js?v={{ asset_version }}-source-status"></script>
+<script defer src="/static/js/tls-fingerprint.js?v={{ asset_version }}-connections"></script>
+<script defer src="/static/js/dns-filter.js?v={{ asset_version }}-domain-save"></script>
+<script defer src="/static/js/dns-protocol.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/admin-p2p-block.js?v={{ asset_version }}-connections"></script>
+<script defer src="/static/js/dns-filter-catalog.js?v={{ asset_version }}-preset-sheet"></script>
+{% endblock %}

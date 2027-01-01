@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    <meta name="robots" content="noindex">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ _('My account') }} - {{ config.domain | default('GADNET') | e }}</title>
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+</head>
+<body class="portal-body portal-body--compact">
+    {% set portal_title = _('My account') %}
+
+    <main class="portal-container member-page" aria-label="{{ _('My account') }}"
+          data-csrf="{{ '0' if on_listener else '1' }}"
+          data-sign-in-url="{{ sign_in_url | default('/auth/login') }}"
+          data-msg-none="{{ _('None') }}"
+          data-msg-no-roles="{{ _('No household role - no extra restrictions.') }}"
+          data-msg-end="{{ _('End') }}"
+          data-msg-end-label="{{ _('End the sign-in on %(where)s') }}"
+          data-msg-this-device="{{ _('this device') }}"
+          data-msg-end-title="{{ _('End this sign-in?') }}"
+          data-msg-end-body="{{ _('The device at %(where)s will be signed out of the network.') }}"
+          data-msg-end-current="{{ _('This is the device you are using now. It will lose its network sign-in and this page may stop loading.') }}"
+          data-msg-end-confirm="{{ _('End sign-in') }}"
+          data-msg-cancel="{{ _('Cancel') }}"
+          data-msg-ended="{{ _('Sign-in ended.') }}"
+          data-msg-load-failed="{{ _('Could not load your account. Refresh the page.') }}"
+          data-msg-end-failed="{{ _('Could not end that sign-in.') }}"
+          data-msg-network="{{ _('No connection to the router. Check your Wi-Fi and try again.') }}"
+          data-msg-sent="{{ _('Request sent.') }}"
+          data-msg-already="{{ _('You already asked for this site; waiting for an answer.') }}"
+          data-msg-send-failed="{{ _('Could not send the request.') }}"
+          data-msg-err-invalid-domain="{{ _('Enter a site name such as example.com.') }}"
+          data-msg-err-rate-limited="{{ _('You have asked too many times this hour. Try again later.') }}"
+          data-msg-no-requests="{{ _('You have not asked for any site yet.') }}"
+          data-msg-status-pending="{{ _('waiting') }}"
+          data-msg-status-approved="{{ _('open until %(time)s') }}"
+          data-msg-status-expired="{{ _('was open until %(time)s') }}"
+          data-msg-status-denied="{{ _('refused') }}"
+          data-msg-signout-title="{{ _('Sign out?') }}"
+          data-msg-signout-body="{{ _('Signing out also disconnects the GADNET Browser on all your devices. You will have to pair it again before you can browse with it.') }}"
+          data-msg-signout="{{ _('Sign out') }}">
+        <div class="member-top">
+            {% include 'partials/portal_header.html' with context %}
+            <button type="button" class="member-icon-button member-unlock-trigger" id="member-unlock-open"
+                    aria-label="{{ _('Ask to unblock a site') }}" title="{{ _('Ask to unblock a site') }}"
+                    aria-haspopup="dialog" aria-controls="member-unlock-dialog">
+                <img src="/static/images/icons/24/lock.png" alt="" width="24" height="24">
+            </button>
+        </div>
+
+        <div class="member-intro">
+            <h2>{{ _('Hello, %(name)s') % {'name': display_name} }}</h2>
+            {% if is_admin and not on_listener %}<a class="portal-btn portal-btn--link" href="/admin/">{{ _('Open the admin panel') }}</a>{% endif %}
+        </div>
+
+        <div class="portal-message portal-message--error" id="member-load-error" role="alert"></div>
+
+        <div class="member-grid">
+            <section class="member-section" aria-labelledby="member-account-h">
+                <h3 id="member-account-h">{{ _('Household account') }}</h3>
+                <dl id="member-account" class="member-facts" aria-busy="true"></dl>
+                <ul id="member-restrictions" class="member-list" hidden></ul>
+            </section>
+
+            <section class="member-section" aria-labelledby="member-here-h">
+                <h3 id="member-here-h">{{ _('This device') }}</h3>
+                <div id="member-here" aria-busy="true"><p class="member-muted">{{ _('Loading...') }}</p></div>
+                <div class="member-session-feedback">
+                    <div class="portal-message portal-message--error" role="alert"></div>
+                    <div class="portal-message portal-message--success" role="status"></div>
+                </div>
+            </section>
+
+            <section class="member-section" aria-labelledby="member-devices-h">
+                <h3 id="member-devices-h">{{ _('My devices') }}</h3>
+                <p class="member-muted">{{ _('Devices the administrator assigned to you. Online means the router has seen the device in the last few minutes.') }}</p>
+                <ul id="member-devices" class="member-cards" aria-busy="true"></ul>
+                <h4 id="member-sessions-h" class="member-list-heading">{{ _('Signed in on other devices') }}</h4>
+                <ul id="member-sessions" class="member-list" aria-labelledby="member-sessions-h" aria-busy="true"></ul>
+                <div class="member-session-feedback">
+                    <div class="portal-message portal-message--error" role="alert"></div>
+                    <div class="portal-message portal-message--success" role="status"></div>
+                </div>
+            </section>
+
+            <section class="member-section" aria-labelledby="member-browser-h">
+                <h3 id="member-browser-h">{{ _('GADNET Browser') }}</h3>
+                <div id="member-browser" aria-busy="true"><p class="member-muted">{{ _('Loading...') }}</p></div>
+            </section>
+
+            <section class="member-section member-section--full" id="member-lan-section" aria-labelledby="member-lan-h" hidden>
+                <h3 id="member-lan-h">{{ _('Services in the home network') }}</h3>
+                <p class="member-muted">{{ _('The administrator lets you open these in the GADNET Browser, also when you are away from home.') }}</p>
+                <ul id="member-lan" class="member-cards"></ul>
+            </section>
+        </div>
+
+        <dialog class="member-unlock-dialog" id="member-unlock-dialog" aria-labelledby="member-unlock-h" closedby="any">
+            <header class="member-unlock-header">
+                <h2 id="member-unlock-h">{{ _('Ask to unblock a site') }}</h2>
+                <form method="dialog">
+                    <button type="submit" class="member-icon-button" autofocus aria-label="{{ _('Close') }}">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </form>
+            </header>
+            <div class="member-unlock-content">
+                <form id="unlock-form" autocomplete="off" novalidate>
+                    <div class="portal-form-group">
+                        <label class="portal-label" for="unlock-domain">{{ _('Site') }}</label>
+                        <input type="text" id="unlock-domain" class="portal-input" maxlength="253" required
+                               placeholder="example.com" inputmode="url" autocapitalize="none"
+                               autocomplete="off" autocorrect="off" spellcheck="false">
+                    </div>
+                    <div class="portal-form-group">
+                        <label class="portal-label" for="unlock-reason">{{ _('Why (optional)') }}</label>
+                        <input type="text" id="unlock-reason" class="portal-input" maxlength="200">
+                    </div>
+                    <button type="submit" class="portal-btn" id="unlock-submit">{{ _('Send request') }}</button>
+                    <div class="portal-message portal-message--error" role="alert"></div>
+                    <div class="portal-message portal-message--success" role="status"></div>
+                </form>
+                <div>
+                    <h3 id="member-unlocks-h" class="member-list-heading">{{ _('My requests') }}</h3>
+                    <ul id="member-unlocks" class="member-list" aria-labelledby="member-unlocks-h" aria-live="polite" aria-busy="true"></ul>
+                    <section id="member-grants-section" aria-labelledby="member-grants-h" hidden>
+                        <h3 id="member-grants-h" class="member-list-heading">{{ _('Sites opened for you') }}</h3>
+                        <ul id="member-grants" class="member-list"></ul>
+                    </section>
+                </div>
+            </div>
+        </dialog>
+
+        <form id="sign-out-form" method="post" action="/auth/logout" class="member-footer">
+            <button type="submit" class="portal-btn portal-btn--link" id="sign-out">{{ _('Sign out') }}</button>
+        </form>
+    </main>
+
+    {% set member_msgs = {
+        'name': _('Name'),
+        'username': _('User name'),
+        'since': _('Account since'),
+        'access': _('Access'),
+        'roles': _('Household roles'),
+        'passkeys': _('Passkeys'),
+        'passkeyCount': _('%(n)s, last used %(time)s'),
+        'passkeyNever': _('%(n)s, not used yet'),
+        'certificate': _('Sign-in certificate'),
+        'certValid': _('valid until %(time)s'),
+        'accessAdmin': _('Administrator'),
+        'accessOperator': _('Operator'),
+        'accessUser': _('Household member'),
+        'accessViewer': _('Viewer'),
+        'restrictBrowserOnly': _('New devices of yours use the internet only through the GADNET Browser.'),
+        'restrictSession': _('A network sign-in lasts %(hours)s h.'),
+        'restrictSchedule': _('Internet access follows a schedule set by the administrator.'),
+        'restrictGuardian': _('You can ask a guardian to unblock a site (below).'),
+        'online': _('Online'),
+        'offline': _('Offline'),
+        'lastSeen': _('last seen %(time)s'),
+        'thisDevice': _('This device'),
+        'browserOnly': _('GADNET Browser only'),
+        'browserActive': _('GADNET Browser active'),
+        'zone': _('Zone: %(zone)s'),
+        'address': _('Address: %(ip)s'),
+        'noDevices': _('No device is assigned to you yet. The administrator assigns devices to people on the router.'),
+        'devicesUnavailable': _('Device information is not available right now.'),
+        'sessionMine': _('You are signed in since %(time)s'),
+        'sessionOther': _('%(who)s is signed in since %(time)s'),
+        'sessionSomeone': _('Someone else is signed in since %(time)s'),
+        'sessionUntil': _('until %(time)s'),
+        'hereNotYours': _('This device is not assigned to you.'),
+        'hereUnknown': _('The router does not recognise this device.'),
+        'browserHere': _('You are using a GADNET Browser of yours on this device.'),
+        'browserNotHere': _('No GADNET Browser of yours is active on this device right now.'),
+        'browserNone': _('You have not paired a GADNET Browser yet. It applies your filters on any network, and lets you ask a guardian from the block page.'),
+        'browserPaired': _('Paired browsers'),
+        'browserUnnamed': _('GADNET Browser'),
+        'pairedSince': _('paired %(time)s'),
+        'keyTpm': _('key in the TPM'),
+        'keyKeystore': _('key in the Android keystore'),
+        'keySoftware': _('key in software'),
+        'getBrowser': _('Get the GADNET Browser'),
+        'download': _('Download for %(platform)s'),
+        'downloadMeta': _('version %(version)s, %(size)s'),
+        'openInApp': _('Pair the installed app'),
+        'allDownloads': _('All downloads and instructions'),
+        'iosNone': _('There is no GADNET Browser for iPhone or iPad yet.'),
+        'downloadRefused': _('Downloads are not available from this network. Ask the administrator to approve this device first.'),
+        'noInstallers': _('The router has no installer yet.'),
+        'policyHeading': _('What your GADNET Browser applies'),
+        'policyUnavailable': _('The browser rules could not be read right now.'),
+        'safeSearch': _('SafeSearch'),
+        'categories': _('Blocked categories'),
+        'blockedSites': _('Blocked sites'),
+        'allowedSites': _('Allowed sites'),
+        'keywords': _('Keyword filters'),
+        'urlPatterns': _('Address patterns'),
+        'youtube': _('YouTube channels and videos'),
+        'social': _('Social media accounts'),
+        'lists': _('Lists'),
+        'contentBlocking': _('Ad and cookie blocking'),
+        'exceptions': _('Sites opened by a guardian'),
+        'gateway': _('Browsing through the router at home'),
+        'on': _('On'),
+        'off': _('Off'),
+        'lanAvailable': _('Available'),
+        'lanOffline': _('Device offline'),
+        'lanDisabled': _('Turned off'),
+        'lanExpired': _('Access expired'),
+        'lanUnknown': _('State unknown'),
+        'lanUnavailable': _('Not available'),
+        'lanService': _('%(service)s, port %(port)s'),
+        'lanOn': _('on %(device)s'),
+        'lanUntil': _('until %(time)s'),
+        'lanRemoteOff': _('Remote access is turned off on the router right now.'),
+        'grantUntil': _('open until %(time)s'),
+        'browserUnavailable': _('GADNET Browser information is not available right now.')
+    } %}
+    <script type="application/json" id="member-msgs">{{ member_msgs | tojson }}</script>
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/dom-builder.js?v={{ asset_version }}"></script>
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/member-home.js?v={{ asset_version }}"></script>
+</body>
+</html>

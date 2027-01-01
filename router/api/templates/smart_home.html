@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% set current_page = 'smart-home' %}
+{% set breadcrumb = _('Smart Home discovery') %}
+{% macro help(text) -%}
+<details class="sh-help">
+    <summary aria-label="{{ _('Help') }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 11v6"/><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none"/></svg></summary>
+    <div class="sh-help-content">{{ text }}</div>
+</details>
+{%- endmacro %}
+{% block title %}{{ _('Smart Home discovery') }} - GADNET{% endblock %}
+{% block description %}{{ _('Discover TVs, speakers and printers across zones.') }}{% endblock %}
+{% block preload %}
+<link rel="preload" href="/static/js/smart-home.js?v={{ asset_version }}" as="script">
+{% endblock %}
+{% block header %}{% include 'partials/admin_header.html' with context %}{% endblock %}
+{% block content %}
+<div class="main-content network-page bg-dark-gradient smart-home-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+    <div class="page-header">
+        <div class="network-heading">
+            <h1>{{ _('Smart Home discovery') }}</h1>
+            {% include 'partials/page_freshness.html' %}
+            <p class="description">{{ _('Discover TVs, speakers and printers across zones.') }}</p>
+        </div>
+        <button type="button" class="btn btn-secondary network-refresh" id="smart-home-refresh">{{ _('Refresh') }}</button>
+    </div>
+    <div id="smart-home-error" class="info-box info-box-danger hidden" role="alert">
+        <p id="smart-home-error-detail"></p>
+    </div>
+    <div class="stats-grid sh-overview">
+        <section class="stat-card card-glass" id="smart-home-master-card" data-state="loading" aria-labelledby="smart-home-master-label" aria-live="polite">
+            <div class="sh-card-heading">
+                <span class="stat-label" id="smart-home-master-label">{{ _('Discovery') }}</span>
+                {{ help(_('The switch saves your configuration. Service status below is checked separately. Discovery does not grant access to a device.')) }}
+            </div>
+            <div class="sh-service-row">
+                <div class="pqc-verdict-row">
+                    <span class="verdict-dot" id="smart-home-master-dot" aria-hidden="true"></span>
+                    <strong id="smart-home-master-headline">{{ _('Checking…') }}</strong>
+                </div>
+                <label class="toggle-switch" for="smart-home-master-toggle">
+                    <input type="checkbox" id="smart-home-master-toggle" disabled aria-label="{{ _('Toggle mDNS reflector') }}">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="description" id="smart-home-master-mode-label">—</div>
+            <div class="description sh-source" id="smart-home-master-source">—</div>
+        </section>
+        <section class="stat-card card-glass" aria-labelledby="sh-receivers-label">
+            <div class="sh-card-heading"><span class="stat-label" id="sh-receivers-label">{{ _('Receivers') }}</span>
+                {{ help(_('TVs, speakers or other devices offering a service. Select their role below; roles are assigned manually.')) }}</div>
+            <div class="stat-value" id="smart-home-receiver-count">—</div>
+            <span class="description">{{ _('TVs and speakers') }}</span>
+        </section>
+        <section class="stat-card card-glass" aria-labelledby="sh-discoverers-label">
+            <div class="sh-card-heading"><span class="stat-label" id="sh-discoverers-label">{{ _('Searching devices') }}</span>
+                {{ help(_('Phones or computers searching for receivers. A device can have both roles.')) }}</div>
+            <div class="stat-value" id="smart-home-discoverer-count">—</div>
+            <span class="description">{{ _('Phones and computers') }}</span>
+        </section>
+    </div>
+    <aside class="sh-network-note" id="smart-home-single-bridge-note" hidden>
+        <strong>{{ _('Shared network') }}</strong>
+        <span>{{ _('One bridge: enabling discovery filters unselected devices. Separate zones with VLANs for cross-zone discovery.') }}</span>
+    </aside>
+    <section class="card card-glass sh-devices-card">
+        <div class="card-header sh-card-heading">
+            <h2>{{ _('Devices') }}</h2>
+            {{ help(_('Choose Receiver for a TV or speaker and Discoverer for a phone or computer. Changes are saved automatically. Only devices assigned to a zone with a MAC address appear here.')) }}
+        </div>
+        <p class="description sh-save-state" id="smart-home-save-state" role="status" aria-live="polite">{{ _('Changes save automatically.') }}</p>
+        <div id="smart-home-devices-empty" class="empty-state hidden">
+            <p>{{ _('No assigned devices.') }}</p>
+            <a class="btn btn-secondary" href="/admin/devices">{{ _('Manage devices') }}</a>
+        </div>
+        <table class="admin-table" id="smart-home-devices-table" hidden>
+            <thead><tr>
+                <th scope="col">{{ _('Device') }}</th><th scope="col">{{ _('MAC') }}</th><th scope="col">{{ _('Zone') }}</th>
+                <th scope="col">{{ _('Receiver') }}</th><th scope="col">{{ _('Discoverer role') }}</th>
+            </tr></thead>
+            <tbody id="smart-home-devices-tbody"><tr><td colspan="5">{{ _('Loading…') }}</td></tr></tbody>
+        </table>
+    </section>
+    <div class="sh-two-col">
+        <details class="card card-glass sh-section admin-disclosure">
+            <summary><span>{{ _('By zone') }}</span></summary>
+            <div class="sh-section-content">
+                <table class="admin-table" id="smart-home-zones-table">
+                    <thead><tr><th scope="col">{{ _('Zone') }}</th><th scope="col" class="num">{{ _('Receivers') }}</th><th scope="col" class="num">{{ _('Searching devices') }}</th></tr></thead>
+                    <tbody id="smart-home-zones-tbody"><tr><td colspan="3">{{ _('Loading…') }}</td></tr></tbody>
+                </table>
+            </div>
+        </details>
+        <details class="card card-glass sh-section admin-disclosure">
+            <summary><span>{{ _('Advanced settings') }}</span></summary>
+            <div class="sh-section-content">
+                <form id="smart-home-knobs-form" class="sh-knobs-grid">
+                    <div class="form-group">
+                        <div class="sh-card-heading"><label for="knob-avahi-log-level">{{ _('Discovery logs') }}</label>
+                            {{ help(_('Debug and info enable detailed Avahi logs. Other levels use normal logging. Saving reapplies the settings.')) }}</div>
+                        <select id="knob-avahi-log-level" name="avahi_log_level" class="form-select" disabled>
+                            <option value="debug">{{ _('debug') }}</option><option value="info">{{ _('info') }}</option><option value="notice">{{ _('notice') }}</option><option value="warn">{{ _('warn') }}</option><option value="err">{{ _('err') }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <div class="sh-card-heading"><label for="knob-drop-log-limit">{{ _('Blocked traffic logs') }}</label>
+                            {{ help(_('Maximum log rate, for example 5/min or 1/sec. This limits logs, not traffic.')) }}</div>
+                        <input type="text" id="knob-drop-log-limit" name="mdns_filter_drop_log_limit" class="form-input" placeholder="{{ _('5/min') }}" pattern="^[1-9]\d*/(sec|min|hour|day)$" required disabled>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" id="knobs-save-btn" disabled>{{ _('Save settings') }}</button>
+                        <span class="description" id="knobs-source-hint" role="status" aria-live="polite">—</span>
+                    </div>
+                </form>
+            </div>
+        </details>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if initial_payload_json %}<script type="application/json" id="smart-home-initial-payload" nonce="{{ csp_nonce }}">{{ initial_payload_json | safe }}</script>{% endif %}
+<script defer src="/static/js/smart-home.js?v={{ asset_version }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

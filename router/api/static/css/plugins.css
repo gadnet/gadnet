@@ -1,0 +1,888 @@
+.plugins-page {
+    font-family: var(--font-family-sans);
+}
+
+.plugins-page :is(button, input, select, textarea) {
+    font-family: inherit;
+}
+
+.plugins-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2, 8px);
+    align-items: center;
+}
+
+.plugins-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-3, 12px);
+    margin-bottom: var(--space-4, 16px);
+}
+
+.plugins-section-head h2,
+.plugins-card-header h2 {
+    margin: 0 0 var(--space-1, 4px);
+    font-size: var(--font-size-lg, 1.125rem);
+}
+
+.plugins-section-head .description,
+.plugins-card-header .description {
+    margin: 0;
+}
+
+.plugins-tab-badge {
+    margin-inline-start: var(--space-1, 4px);
+}
+
+.plugins-status-banner {
+    padding: var(--space-3, 12px) var(--space-4, 16px);
+    margin-bottom: var(--space-4, 16px);
+    border-radius: var(--border-radius-lg, 10px);
+    border: 1px solid var(--accent-border, var(--border-secondary));
+    background: var(--accent-soft, var(--bg-secondary));
+    color: var(--text-primary);
+    font-size: var(--font-size-sm, 0.875rem);
+}
+
+.plugins-status-banner.is-error {
+    border-color: var(--tone-red, #d2473a);
+    background: color-mix(in srgb, var(--tone-red, #d2473a) 12%, var(--bg-secondary));
+}
+
+.plugins-status-banner p {
+    margin: 0;
+}
+
+.plugins-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 320px));
+    gap: var(--space-4, 16px);
+    align-items: stretch;
+}
+
+.plugin-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 12px);
+    min-height: 224px;
+    padding: var(--space-5, 20px);
+    border-radius: var(--border-radius-lg, 10px);
+    border: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease,
+        background-color 0.15s ease;
+}
+
+.plugin-tile.is-inactive {
+    border: 1px solid var(--border-primary);
+    background: var(--bg-primary);
+    box-shadow: none;
+}
+
+.plugin-tile.is-inactive:hover,
+.plugin-tile.is-inactive:focus-within {
+    border-color: var(--border-secondary);
+    background: var(--bg-secondary);
+}
+
+.plugin-tile.is-inactive .plugin-tile__title,
+.plugin-tile.is-inactive .plugin-tile__desc {
+    color: var(--text-secondary);
+}
+
+.plugin-tile.is-active {
+    border: 1.5px solid var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 1px var(--accent-border);
+}
+
+[data-theme="light"] .plugin-tile.is-active {
+    background: color-mix(in srgb, var(--accent) 6%, var(--bg-secondary));
+}
+
+.plugin-tile.is-active:hover {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-border);
+}
+
+.plugin-tile--skeleton {
+    gap: var(--space-3, 12px);
+    justify-content: center;
+}
+
+.plugin-tile__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3, 12px);
+}
+
+.plugin-tile__meta-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2, 8px);
+    min-width: 0;
+}
+
+.plugin-tile__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: var(--font-weight-semibold, 600);
+    line-height: 1.4;
+}
+
+.plugin-tile.is-active .plugin-tile__badge {
+    border-color: var(--accent-border);
+    background: var(--color-action);
+    color: var(--color-on-action, #ffffff);
+}
+
+.plugin-tile__category {
+    font-size: var(--font-size-xs, 0.75rem);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+}
+
+.plugin-tile__body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 8px);
+    min-width: 0;
+}
+
+.plugin-tile__title {
+    margin: 0;
+    font-size: var(--font-size-lg, 1.0625rem);
+    font-weight: var(--font-weight-semibold, 600);
+    line-height: 1.3;
+    color: var(--text-primary);
+}
+
+.plugin-tile__desc {
+    margin: 0;
+    font-size: var(--font-size-sm, 0.875rem);
+    line-height: 1.45;
+    color: var(--text-secondary);
+}
+
+.plugin-tile__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2, 8px);
+    margin-top: auto;
+    padding-top: var(--space-3, 12px);
+    border-top: 1px solid var(--border-primary);
+}
+
+.plugin-tile.is-active .plugin-tile__footer {
+    border-top-color: var(--accent-border);
+}
+
+.plugin-tile__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2, 8px);
+    font-size: var(--font-size-xs, 0.75rem);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.plugin-tile__open {
+    white-space: nowrap;
+}
+
+.plugin-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.plugin-switch input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.plugin-switch__track {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-secondary);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.plugin-switch__track::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    inset-inline-start: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--text-secondary);
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.plugin-switch input:checked + .plugin-switch__track {
+    background: var(--color-action);
+    border-color: var(--accent);
+}
+
+.plugin-switch input:checked + .plugin-switch__track::after {
+    transform: translateX(20px);
+    background: var(--color-on-action, #ffffff);
+}
+
+.plugin-switch input:focus-visible + .plugin-switch__track {
+    outline: 2px solid var(--admin-focus-ring, var(--accent));
+    outline-offset: 2px;
+}
+
+.plugin-switch input:disabled + .plugin-switch__track {
+    opacity: 0.55;
+    cursor: progress;
+}
+
+.plugins-inner-card {
+    min-width: 0;
+    padding: var(--space-5, 20px);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--border-radius-lg, 10px);
+    background: var(--bg-secondary);
+}
+
+.plugins-inner-card + .plugins-inner-card {
+    margin-top: var(--space-5, 20px);
+}
+
+.plugins-card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3, 12px);
+    margin-bottom: var(--space-4, 16px);
+}
+
+.wpa-settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4, 16px);
+}
+
+.wpa-settings-form[hidden] {
+    display: none;
+}
+
+.wpa-advanced-body {
+    margin-top: var(--space-3, 12px);
+}
+
+.wpa-settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4, 16px);
+}
+
+.wpa-settings-full {
+    grid-column: 1 / -1;
+}
+
+.plugins-page .form-group .form-label {
+    display: block;
+    margin-bottom: var(--space-2, 8px);
+    font-weight: var(--font-weight-medium, 500);
+    color: var(--text-primary);
+}
+
+.plugins-page .form-group label.wpa-switch-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: var(--space-3, 12px);
+    margin-bottom: 0;
+    padding: var(--space-3, 12px) var(--space-4, 16px);
+    border-radius: var(--border-radius-lg, 10px);
+    border: 1px solid var(--border-primary);
+    background: var(--bg-primary);
+    cursor: pointer;
+}
+
+.plugins-page .form-group label.wpa-switch-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    min-height: 18px;
+    padding: 0;
+    margin: 2px 0 0 0;
+    flex: 0 0 auto;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    accent-color: var(--color-action);
+}
+
+.wpa-zone-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2, 8px);
+}
+
+.plugins-page .form-group label.wpa-zone-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2, 8px);
+    margin-bottom: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--border-primary);
+    border-radius: var(--border-radius-lg, 8px);
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm, 0.875rem);
+    font-weight: var(--font-weight-normal, 400);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.plugins-page .form-group label.wpa-zone-chip:hover {
+    border-color: var(--border-secondary);
+    color: var(--text-primary);
+}
+
+.plugins-page .form-group label.wpa-zone-chip:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text-primary);
+    box-shadow: 0 0 0 1px var(--accent-border);
+}
+
+[data-theme="light"] .plugins-page .form-group label.wpa-zone-chip:has(input:checked) {
+    background: color-mix(in srgb, var(--accent) 8%, var(--bg-secondary));
+}
+
+.plugins-page .form-group label.wpa-zone-chip input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    padding: 0;
+    margin: 0;
+    flex: 0 0 auto;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    accent-color: var(--color-action);
+}
+
+.plugins-page .form-group label.wpa-zone-chip span {
+    line-height: 1.25;
+}
+
+.plugins-page .form-group label.wpa-zone-chip:focus-within {
+    outline: 2px solid var(--admin-focus-ring, var(--accent));
+    outline-offset: 2px;
+}
+
+.d-block {
+    display: block;
+}
+
+.wpa-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2, 8px);
+    align-items: center;
+}
+
+.plugins-page .wpa-status-note {
+    max-width: 24rem;
+    margin: var(--space-1, 4px) 0 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.wpa-report-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3, 12px);
+    padding: var(--space-4, 16px);
+    border-bottom: 1px solid var(--config-chrome-line, var(--border-primary));
+}
+
+.wpa-report-header h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.wpa-report-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-4, 16px);
+    padding: var(--space-4, 16px);
+}
+
+.wpa-report-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3, 12px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wpa-report-item,
+.wpa-report-summary {
+    padding: var(--space-3, 12px) var(--space-4, 16px);
+    border: 1px solid var(--border-primary);
+    border-inline-start-width: 4px;
+    border-radius: var(--border-radius-lg, 10px);
+    background: var(--bg-primary);
+    overflow-wrap: anywhere;
+}
+
+.wpa-report-item--ok { border-inline-start-color: var(--color-success); }
+.wpa-report-item--attention { border-inline-start-color: var(--color-warning-500); }
+.wpa-report-item--problem { border-inline-start-color: var(--color-danger); }
+
+.wpa-report-item__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3, 12px);
+}
+
+.wpa-report-item__head h4 {
+    margin: 0;
+    font-size: var(--font-size-base, 1rem);
+}
+
+.wpa-report-item__head .badge {
+    flex: 0 0 auto;
+}
+
+.wpa-report-item p,
+.wpa-report-summary p {
+    margin: var(--space-2, 8px) 0 0;
+}
+
+.wpa-report-item .description {
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm, 0.875rem);
+}
+
+.wpa-report-item--ok .badge { border-color: var(--color-success); }
+.wpa-report-item--attention .badge { border-color: var(--color-warning-500); }
+.wpa-report-item--problem .badge { border-color: var(--color-danger); }
+
+.wpa-report-item .btn {
+    margin-top: var(--space-3, 12px);
+}
+
+.plugins-page .wpa-vuln-summary {
+    margin: 0 0 var(--space-3, 12px);
+    padding: var(--space-3, 12px) var(--space-4, 16px);
+    border: 1px solid var(--border-primary);
+    border-inline-start: 4px solid var(--color-danger);
+    border-radius: var(--border-radius-lg, 10px);
+    background: var(--bg-primary);
+    overflow-wrap: anywhere;
+}
+
+.wpa-vuln-list,
+.wpa-vuln-details {
+    display: grid;
+    gap: var(--space-3, 12px);
+    margin: var(--space-3, 12px) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wpa-vuln-list > li {
+    padding-top: var(--space-3, 12px);
+    border-top: 1px solid var(--border-primary);
+}
+
+.wpa-vuln-list details {
+    margin-top: var(--space-2, 8px);
+}
+
+.wpa-bundle-output {
+    margin-top: var(--space-4, 16px);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 8px);
+}
+
+.wpa-bundle-output[hidden] {
+    display: none;
+}
+
+.wpa-hosting-steps {
+    margin: 0;
+    padding-left: var(--space-5, 20px);
+    display: grid;
+    gap: var(--space-2, 8px);
+}
+
+.wpa-bundle-output textarea {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs, 0.75rem);
+    width: 100%;
+}
+
+.wpa-alerts-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2, 8px);
+}
+
+#wpa-agents-table td {
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+#wpa-agents-table td:first-child {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wpa-row-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-2, 8px);
+    align-items: center;
+    white-space: nowrap;
+}
+
+.wpa-row-actions .btn {
+    white-space: nowrap;
+    word-break: keep-all;
+    overflow-wrap: normal;
+    flex: 0 0 auto;
+}
+
+.wpa-empty-cell {
+    text-align: center;
+    color: var(--text-secondary);
+    padding: var(--space-5, 20px);
+}
+
+@media (max-width: 768px) {
+    .wpa-settings-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .plugins-inner-card {
+        padding: var(--space-4, 16px);
+    }
+}
+
+@media (max-width: 640px) {
+    .plugins-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .plugin-tile {
+        min-height: 196px;
+        padding: var(--space-4, 16px);
+    }
+
+    .wpa-form-actions .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plugin-tile,
+    .plugin-switch__track,
+    .plugin-switch__track::after {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .plugin-tile.is-active {
+        border: 2px solid Highlight;
+    }
+
+    .plugin-tile.is-inactive {
+        border: 1px solid CanvasText;
+    }
+
+    .plugin-switch input:focus-visible + .plugin-switch__track {
+        outline-color: Highlight;
+    }
+}
+
+#wpa-listener-badge {
+    white-space: normal;
+    text-align: start;
+}
+
+.wpa-alerts-list,
+.wpa-alerts-reviewed[open] {
+    display: grid;
+    gap: var(--space-3, 12px);
+}
+.wpa-alerts-controls {
+    flex-wrap: wrap;
+}
+.wpa-alerts-list summary {
+    cursor: pointer;
+    padding: var(--space-2, 8px) 0;
+    color: var(--text-secondary);
+}
+.wpa-report-item__head h3 {
+    margin: 0;
+    font-size: var(--font-size-base, 1rem);
+}
+.wpa-alert-details {
+    display: grid;
+    gap: var(--space-3, 12px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm, 0.875rem);
+}
+#wpa-alerts-card .btn[hidden] {
+    display: none;
+}
+
+.wpa-changes-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2, 8px);
+}
+.wpa-report-body > .btn { justify-self: start; }
+.wpa-report-item > h4 {
+    margin: 0;
+    font-size: var(--font-size-base, 1rem);
+}
+.wpa-report-item .wpa-change-note {
+    padding: var(--space-2, 8px) var(--space-3, 12px);
+    border-inline-start: 3px solid var(--color-warning-500);
+}
+.wpa-diff {
+    overflow-x: auto;
+    max-height: 60vh;
+    margin-top: var(--space-2, 8px);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--border-radius-md, 4px);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs, 0.75rem);
+    line-height: 1.6;
+    color: var(--text-primary);
+}
+.wpa-diff__line {
+    display: flex;
+    width: max-content;
+    min-width: 100%;
+    white-space: pre;
+}
+.wpa-diff__line--add {
+    background: color-mix(in srgb, var(--color-success) 22%, transparent);
+}
+.wpa-diff__line--del {
+    background: color-mix(in srgb, var(--color-danger) 22%, transparent);
+}
+.wpa-diff__line--hunk {
+    padding: 0 var(--space-2, 8px);
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.wpa-diff__no {
+    flex: 0 0 4ch;
+    padding-inline-end: 1ch;
+    text-align: end;
+    color: var(--text-secondary);
+    user-select: none;
+}
+.wpa-diff__sign {
+    flex: 0 0 2ch;
+    user-select: none;
+}
+.wpa-diff__text {
+    padding-inline-end: var(--space-2, 8px);
+}
+.wpa-diff-count {
+    margin-inline-end: var(--space-2, 8px);
+    font-weight: 600;
+}
+.wpa-diff-count--add { color: var(--color-success); }
+.wpa-diff-count--del { color: var(--color-danger); }
+.wpa-alerts-list summary > * {
+    vertical-align: middle;
+}
+.wpa-alerts-list summary .icon-png {
+    margin-inline-end: var(--space-1, 4px);
+}
+
+.wpa-facts {
+    display: grid;
+    gap: var(--space-1, 4px);
+    margin: var(--space-2, 8px) 0 var(--space-4, 16px);
+}
+.wpa-facts__row {
+    display: grid;
+    grid-template-columns: minmax(9rem, 2fr) 3fr;
+    gap: var(--space-3, 12px);
+    padding: var(--space-1, 4px) 0;
+    border-bottom: 1px solid var(--border-primary);
+}
+.wpa-facts dt { color: var(--text-secondary); }
+.wpa-facts dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+#wpa-agents-table .wpa-row-actions {
+    flex-wrap: nowrap;
+    align-items: center;
+}
+#wpa-agents-table a.dropdown-item { text-decoration: none; }
+#wpa-agents-table .dropdown-menu:not(.hidden) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+#wpa-agents-table .dropdown-menu .dropdown-item {
+    justify-content: flex-start;
+    flex: 0 0 auto;
+}
+.plugins-page .card-glass:has(.dropdown-menu:not(.hidden)) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.wpa-owasp--bad { --owasp-tone: var(--color-danger); }
+.wpa-owasp--unknown { --owasp-tone: var(--color-warning-500); }
+.wpa-owasp--good { --owasp-tone: var(--color-success); }
+.wpa-owasp-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3, 12px);
+    width: 100%;
+    padding: var(--space-3, 12px) var(--space-4, 16px);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--border-radius-lg, 10px);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.wpa-owasp-row:hover { border-color: var(--text-secondary); }
+.wpa-owasp-row:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+.wpa-owasp-row__text {
+    display: grid;
+    gap: var(--space-1, 4px);
+    overflow-wrap: anywhere;
+}
+.wpa-owasp-row__text > span {
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm, 0.875rem);
+}
+.wpa-owasp-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--owasp-tone);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--owasp-tone) 22%, transparent);
+}
+.wpa-owasp-counts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2, 8px);
+    margin-top: var(--space-2, 8px);
+}
+.wpa-owasp-row .wpa-owasp-counts {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+.wpa-owasp-count {
+    --owasp-edge: var(--owasp-tone, var(--border-primary));
+    display: grid;
+    align-content: start;
+    padding: var(--space-2, 8px);
+    border: 1px solid var(--owasp-edge);
+    border-top-width: 4px;
+    border-radius: var(--border-radius-md, 4px);
+    color: var(--text-primary);
+    font-size: var(--font-size-sm, 0.875rem);
+}
+.wpa-owasp-count strong { font-size: var(--font-size-xl, 1.25rem); }
+.wpa-owasp-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3, 12px);
+}
+.wpa-owasp-view :is(h4, h5, p) { margin: 0; }
+.wpa-owasp-view :is(h4, h5) { font-size: var(--font-size-base, 1rem); }
+.wpa-owasp-view > :is(h4, h5) { margin-top: var(--space-2, 8px); }
+.wpa-owasp-view--details { animation: wpa-owasp-forward 220ms ease-out; }
+.wpa-owasp-view--back { animation: wpa-owasp-back 220ms ease-out; }
+@keyframes wpa-owasp-forward { from { transform: translateX(48px); opacity: 0; } }
+@keyframes wpa-owasp-back { from { transform: translateX(-48px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .wpa-owasp-view { animation: none; }
+}
+.wpa-owasp-action {
+    padding: var(--space-3, 12px) var(--space-4, 16px);
+    border: 1px solid var(--border-primary);
+    border-inline-start: 4px solid var(--color-warning-500);
+    border-radius: var(--border-radius-lg, 10px);
+}
+.wpa-owasp-back {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: var(--space-2, 8px);
+}
+.wpa-owasp-title,
+.wpa-owasp-reason {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3, 12px);
+    overflow-wrap: anywhere;
+}
+.wpa-owasp-reason p { margin-top: var(--space-1, 4px); }
+.wpa-owasp-reason .btn { margin-top: var(--space-2, 8px); }
+.wpa-owasp-about summary { cursor: pointer; }
+.wpa-owasp-about p { margin-top: var(--space-2, 8px); }

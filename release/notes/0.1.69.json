@@ -1,0 +1,14 @@
+{
+  "kind": "feature",
+  "summary": "Updated dashboard voice assistant with local command interpretation and configurable speech synthesis.",
+  "summary_pl": "Zaktualizowany asystent głosowy w panelu z lokalną interpretacją poleceń i konfigurowalną syntezą mowy.",
+  "fix": [
+    "Add local language-model support for interpreting voice commands",
+    "Update voice controls and feedback on the administration dashboard",
+    "Replace Python llama bindings and diskcache with native llama.cpp 0.9.0 over a private Unix socket",
+    "Verify the native inference runtime during ARM64 image builds",
+    "Require a fresh image installation to provision the native runtime and local model"
+  ],
+  "min_from": "0.1.69",
+  "reboot_required": false
+}

@@ -1,0 +1,45 @@
+<section id="gadnet-home" class="gn-home" data-dashboard-appearance="preview-20261106" aria-label="{{ _('Home devices and protection') }}">
+    <div class="gn-summary" id="gn-summary"></div>
+    <div class="gn-columns">
+        <div class="gn-primary">
+            <section id="gn-members-card" class="gn-card" aria-labelledby="gn-members-title">
+                <header class="gn-heading"><h2 id="gn-members-title" data-gn-copy="members">{{ _('Device owners') }}</h2><a href="/admin/users" data-gn-copy="managePeople">{{ _('Manage people') }}</a></header>
+                <p class="gn-note" data-gn-copy="ownerNote">{{ _('Owners recorded for devices; this does not indicate who is at home.') }}</p>
+                <div class="gn-members" id="gn-members"></div>
+            </section>
+            <section class="gn-card" aria-labelledby="gn-devices-title">
+                <header class="gn-heading"><h2 id="gn-devices-title" data-gn-copy="devices">{{ _('Devices at home') }}</h2><a href="/admin/devices" data-gn-copy="allDevices">{{ _('Manage devices') }}</a></header>
+                <div class="gn-filters">
+                    <label><span data-gn-copy="zone">{{ _('Zone') }}</span><select id="gn-zone"></select></label>
+                    <label><span data-gn-copy="connection">{{ _('Connection') }}</span><select id="gn-connection"><option value="all">{{ _('All') }}</option><option value="wifi">Wi-Fi</option><option value="ethernet">{{ _('Cable') }}</option><option value="unknown">{{ _('Unknown') }}</option></select></label>
+                    <label><span data-gn-copy="owner">{{ _('Owner') }}</span><select id="gn-owner"></select></label>
+                    <label class="gn-search"><span data-gn-copy="search">{{ _('Find a device') }}</span><input id="gn-search" type="search" autocomplete="off" maxlength="128"></label>
+                </div>
+                <p class="gn-note" id="gn-filter-state" role="status"></p>
+                <div id="gn-device-list" class="gn-device-list"></div>
+            </section>
+            <section class="gn-card" aria-labelledby="gn-protection-title">
+                <header class="gn-heading"><h2 id="gn-protection-title" data-gn-copy="protection">{{ _('Threats, blocks and AI') }}</h2><span class="gn-note" data-gn-copy="separateSources">{{ _('Separate sources, separate counters') }}</span></header>
+                <div class="gn-protection-grid" id="gn-protection"></div>
+            </section>
+        </div>
+        <aside class="gn-aside">
+            <div id="gn-attention-slot"></div>
+            <section class="gn-card gn-signin-card" aria-labelledby="gn-signin-title">
+                <h2 id="gn-signin-title" data-gn-copy="signinTitle">{{ _('Gadnet sign-ins') }}</h2>
+                <div id="gn-signin-content"></div>
+            </section>
+            <section class="gn-card" aria-labelledby="gn-rules-title">
+                <h2 id="gn-rules-title" data-gn-copy="rules">{{ _('Access and rules') }}</h2>
+                <div id="gn-zone-rules"></div>
+                <nav class="gn-links" id="gn-rule-links"></nav>
+            </section>
+            <section class="gn-card" aria-labelledby="gn-events-title">
+                <h2 id="gn-events-title" data-gn-copy="events">{{ _('Activity and investigation') }}</h2>
+                <p class="gn-note" data-gn-copy="eventsNote">{{ _('Sign-ins and administrative changes have a separate history from DNS blocks and anomaly alerts.') }}</p>
+                <div id="gn-events-severity"></div>
+                <nav class="gn-links" id="gn-event-links"></nav>
+            </section>
+        </aside>
+    </div>
+</section>

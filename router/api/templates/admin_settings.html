@@ -1,0 +1,906 @@
+{% extends "base.html" %}
+{% set current_page = 'settings' %}
+
+{% block title %}{{ _('Settings') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Central system configuration in tabs: power and language, updates, security, network access, privacy and logs, notifications.') }}{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/js/shared-auth.js?v={{ asset_version }}" as="script">
+    <link rel="preload" href="/static/js/admin-settings-page.js?v={{ asset_version }}" as="script">
+{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="/static/css/network-diagnostics.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/update-install.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header">
+        <h1>{{ _('Settings') }}</h1>
+        {% include 'partials/page_freshness.html' %}
+        <p class="description">
+            {{ _('Edit operator-tunable values from config/system.conf. Changes are persisted to the LBU overlay, audit-logged, and hot-reloaded where supported.') }}
+        </p>
+    </div>
+
+    <aside id="settings-restart-banner"
+           class="info-box info-box-warning"
+           hidden
+           role="alert"
+           aria-live="polite">
+        <strong>{{ _('Service restart required') }}</strong>
+        <p>{{ _('One or more saved settings only take effect after a gadnet service restart. Until then the running service uses the previous values.') }}</p>
+        <p class="description">
+            {{ _('From the device: doas rc-service gadnet restart (SSH as admin, Settings > Security > SSH access).') }}
+        </p>
+    </aside>
+
+    <div id="settings-aria-status" class="sr-only" role="status" aria-live="polite"></div>
+
+    <div class="card card-glass tabs-container">
+    <nav class="tab-nav settings-tab-nav" role="tablist" aria-label="{{ _('Settings sections') }}">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="settings-tab-general" id="settings-tab-btn-general" data-settings-tab="general" tabindex="0">
+            <img src="/static/images/icons/18/settings.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('General') }}
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="settings-tab-updates" id="settings-tab-btn-updates" data-settings-tab="updates" tabindex="-1">
+            <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Updates') }}
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="settings-tab-security" id="settings-tab-btn-security" data-settings-tab="security" tabindex="-1">
+            <img src="/static/images/icons/18/shield.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Security') }}
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="settings-tab-network" id="settings-tab-btn-network" data-settings-tab="network" tabindex="-1">
+            <img src="/static/images/icons/18/network.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Network & access') }}
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="settings-tab-geoblock" id="settings-tab-btn-geoblock" data-settings-tab="geoblock" tabindex="-1">
+            <img src="/static/images/icons/18/globe.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Geo-blocking') }}
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="settings-tab-privacy" id="settings-tab-btn-privacy" data-settings-tab="privacy" tabindex="-1">
+            <img src="/static/images/icons/18/eye.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Privacy & logs') }}
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="settings-tab-notifications" id="settings-tab-btn-notifications" data-settings-tab="notifications" tabindex="-1">
+            <img src="/static/images/icons/18/bell.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            {{ _('Notifications') }}
+        </button>
+    </nav>
+
+    <div class="tab-content settings-tab-panel active" role="tabpanel" id="settings-tab-general" aria-labelledby="settings-tab-btn-general">
+        <section class="card card-glass" id="settings-system-power"
+                 aria-labelledby="settings-system-power-title">
+            <div class="settings-section-header">
+                <h2 id="settings-system-power-title" class="section-heading">
+                    <span class="lucide-icon icon-md" aria-hidden="true">
+                        <img src="/static/images/icons/24/power.png" alt="" class="icon-png">
+                    </span>
+                    {{ _('System Power') }}
+                </h2>
+            </div>
+            <p class="description">
+                {{ _('Restart or power off the device safely. Powering off first saves all state (zones, users, configuration), then shuts the boot storage down cleanly. Always use these buttons instead of pulling the power — an abrupt power cut can corrupt the boot card.') }}
+            </p>
+            <p class="description">
+                {{ _('Restart Application reloads only the GADNET software (~1 min) and keeps the network up — use it for most changes. Restart Device reboots the whole box (2–3 min) and briefly drops all connectivity — use it only if the application restart does not resolve the issue.') }}
+            </p>
+            <div class="settings-section-footer">
+                <button type="button" class="btn btn-primary" id="system-power-restart-app">
+                    <span class="lucide-icon" aria-hidden="true"><img src="/static/images/icons/24/refresh.png" alt="" class="icon-png"></span>
+                    {{ _('Restart Application') }}
+                </button>
+                <button type="button" class="btn btn-secondary" id="system-power-reboot">
+                    <span class="lucide-icon" aria-hidden="true"><img src="/static/images/icons/24/power.png" alt="" class="icon-png"></span>
+                    {{ _('Restart Device') }}
+                </button>
+                <button type="button" class="btn btn-danger" id="system-power-shutdown">
+                    <span class="lucide-icon" aria-hidden="true"><img src="/static/images/icons/24/power.png" alt="" class="icon-png"></span>
+                    {{ _('Power Off') }}
+                </button>
+            </div>
+        </section>
+
+        <section class="card card-glass" id="settings-maintenance"
+                 aria-labelledby="settings-maintenance-title">
+            <div class="settings-section-header">
+                <h2 id="settings-maintenance-title" class="section-heading">
+                    <span class="lucide-icon icon-md" aria-hidden="true">
+                        <img src="/static/images/icons/24/activity.png" alt="" class="icon-png">
+                    </span>
+                    {{ _('Maintenance and health') }}
+                </h2>
+            </div>
+            <p class="description">
+                {{ _('How the router keeps itself running: services restarted after a failure, the hardware watchdog, power and temperature, backups and certificates.') }}
+            </p>
+            <div id="maintenance-status" class="maintenance-status" aria-live="polite">
+                <p class="description">{{ _('Loading…') }}</p>
+            </div>
+        </section>
+
+        <div id="settings-sections-host" class="settings-sections settings-sections-host" data-settings-tab-host="general">
+            <div class="card card-glass">
+                <div class="skeleton-card-content">
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="section-heading">{{ _('Dedicated pages') }}</h2>
+        <p class="description">
+            {{ _('These areas have their own configuration surfaces. Open the linked page to manage them.') }}
+        </p>
+        <div class="stats-grid" id="settings-cross-links">
+            <a href="/admin/dns-filter?tab=upstream" class="stat-card card-glass settings-tile">
+                <div class="stat-label">{{ _('DNS') }}</div>
+                <div class="settings-tile-title">{{ _('Domain Filtering') }}</div>
+                <div class="description">{{ _('DoH and DoQ per zone, DoT upstream, RPZ, conditional blocks.') }}</div>
+            </a>
+            <a href="/admin/certificates" class="stat-card card-glass settings-tile">
+                <div class="stat-label">{{ _('PKI') }}</div>
+                <div class="settings-tile-title">{{ _('Certificates') }}</div>
+                <div class="description">{{ _('Internal CA, OCSP, CRL, ACME.') }}</div>
+            </a>
+            <a href="/admin/est" class="stat-card card-glass settings-tile">
+                <div class="stat-label">{{ _('PKI / PQC') }}</div>
+                <div class="settings-tile-title">{{ _('EST Server') }}</div>
+                <div class="description">{{ _('RFC 7030 automated enrollment, one-time tokens, ML-KEM & ML-DSA-65.') }}</div>
+            </a>
+            <a href="/admin/federation" class="stat-card card-glass settings-tile">
+                <div class="stat-label">{{ _('Trust / PQC') }}</div>
+                <div class="settings-tile-title">{{ _('Router identity and fleets') }}</div>
+                <div class="description">{{ _('Member of your fleet, guest in others; verify other routers.') }}</div>
+            </a>
+            <a href="/admin/pqc-status" class="stat-card card-glass settings-tile">
+                <div class="stat-label">{{ _('Crypto') }}</div>
+                <div class="settings-tile-title">{{ _('PQC Status') }}</div>
+                <div class="description">{{ _('Hybrid TLS, ML-DSA, ML-KEM substrate.') }}</div>
+            </a>
+            <a href="/admin/plugins" class="stat-card card-glass settings-tile">
+                <div class="stat-label">{{ _('Extensions') }}</div>
+                <div class="settings-tile-title">{{ _('Plugins') }}</div>
+                <div class="description">{{ _('Optional router plugins including WordPress Security Agent.') }}</div>
+            </a>
+            <a href="/admin/smart-home" class="stat-card card-glass settings-tile">
+                <div class="stat-label">{{ _('Smart Home') }}</div>
+                <div class="settings-tile-title">{{ _('mDNS Reflector') }}</div>
+                <div class="description">{{ _('Per-zone Cast/AirPlay/HomeKit relay.') }}</div>
+            </a>
+            <a href="/admin/printing" class="stat-card card-glass settings-tile">
+                <div class="stat-label">{{ _('Network') }}</div>
+                <div class="settings-tile-title">{{ _('Printer Management') }}</div>
+                <div class="description">{{ _('Dual-mode privacy / audit print proxy.') }}</div>
+            </a>
+            <a href="/admin/wifi" class="stat-card card-glass settings-tile">
+                <div class="stat-label">{{ _('Network') }}</div>
+                <div class="settings-tile-title">{{ _('WiFi') }}</div>
+                <div class="description">{{ _('SSID, band, channel, WPA mode.') }}</div>
+            </a>
+            <a href="/admin/zones" class="stat-card card-glass settings-tile">
+                <div class="stat-label">{{ _('Network') }}</div>
+                <div class="settings-tile-title">{{ _('Zones') }}</div>
+                <div class="description">{{ _('Subnets, VLANs, DHCP ranges.') }}</div>
+            </a>
+            <a href="/admin/recovery" class="stat-card card-glass settings-tile">
+                <div class="stat-label">{{ _('Recovery') }}</div>
+                <div class="settings-tile-title">{{ _('Recovery & Escrow') }}</div>
+                <div class="description">{{ _('Master key escrow, recovery seed.') }}</div>
+            </a>
+            <a href="/admin/sni-mode" class="stat-card card-glass settings-tile">
+                <div class="stat-label">{{ _('Privacy') }}</div>
+                <div class="settings-tile-title">{{ _('SNI Observation') }}</div>
+                <div class="description">{{ _('Off / monitor / hide. Detailed page.') }}</div>
+            </a>
+        </div>
+    </div>
+
+    <div class="tab-content settings-tab-panel" role="tabpanel" id="settings-tab-updates" aria-labelledby="settings-tab-btn-updates" hidden>
+        <section class="card card-glass" id="settings-system-updates"
+                 aria-labelledby="settings-system-updates-title">
+            <div class="settings-section-header">
+                <h2 id="settings-system-updates-title" class="section-heading">
+                    <span class="lucide-icon icon-md" aria-hidden="true">
+                        <img src="/static/images/icons/24/refresh.png" alt="" class="icon-png">
+                    </span>
+                    {{ _('System updates') }}
+                </h2>
+                <p class="section-description">
+                    {{ _('Signed updates from the GADNET release server, and the known vulnerabilities affecting what is installed.') }}
+                </p>
+            </div>
+
+            <div class="settings-updates__grid">
+                <div class="settings-updates__block" id="updates-version-block">
+                    <h3 class="settings-updates__subheading">{{ _('Installed version') }}</h3>
+                    <dl class="settings-updates__facts" id="updates-versions">
+                        <div class="settings-updates__fact">
+                            <dt>{{ _('Backend') }}</dt><dd data-field="backend">{{ backend_version }}</dd>
+                        </div>
+                        <div class="settings-updates__fact">
+                            <dt>{{ _('Frontend') }}</dt><dd data-field="frontend">{{ frontend_version }}</dd>
+                        </div>
+                        <div class="settings-updates__fact">
+                            <dt>{{ _('Alpine') }}</dt><dd data-field="alpine">{{ host_versions.alpine_version }}</dd>
+                        </div>
+                        <div class="settings-updates__fact">
+                            <dt>{{ _('Kernel') }}</dt><dd data-field="kernel">{{ host_versions.kernel_version }}</dd>
+                        </div>
+                    </dl>
+                    <p class="settings-updates__meta" id="updates-channel-line">—</p>
+                </div>
+
+                <div class="settings-updates__block" id="updates-pending-block">
+                    <h3 class="settings-updates__subheading">{{ _('Pending update') }}</h3>
+                    <p class="settings-updates__server settings-updates__server--pending"
+                       id="updates-server-line" role="status">{{ _('Contacting the update server…') }}</p>
+                    <p class="settings-updates__meta" id="updates-enrollment-status" role="status"></p>
+                    <div class="hidden" id="updates-access-code-field">
+                        <label class="form-label" for="updates-access-code">{{ _('Access code for updates') }}</label>
+                        <input class="form-control" id="updates-access-code" type="text" maxlength="64"
+                               autocomplete="off" autocapitalize="characters" spellcheck="false"
+                               placeholder="GAD-XXXX-XXXX-XXXX-XXXX" aria-describedby="updates-access-code-help">
+                        <p class="settings-updates__meta" id="updates-access-code-help">{{ _('Type the code from GADNET support to get updates right away. Without a code the router waits until it is approved by hand.') }}</p>
+                    </div>
+                    <div id="updates-pending-body" aria-live="polite">
+                        <p class="settings-updates__meta">{{ _('Checking…') }}</p>
+                    </div>
+                    <div class="settings-updates__actions">
+                        <button class="btn btn-secondary hidden" id="updates-connect-btn" type="button">
+                            {{ _('Connect to the update server') }}
+                        </button>
+                        <button class="btn btn-secondary" id="updates-check-btn" type="button">
+                            {{ _('Check now') }}
+                        </button>
+                        <button class="btn btn-primary hidden" id="updates-install-btn" type="button">
+                            {{ _('Install now') }}
+                        </button>
+                        <button class="btn btn-secondary hidden" id="updates-rollback-btn" type="button">
+                            {{ _('Restore previous release') }}
+                        </button>
+                        <button class="btn btn-secondary hidden" id="updates-schedule-cancel-btn" type="button">
+                            {{ _('Cancel scheduled update') }}
+                        </button>
+                    </div>
+                    <div class="settings-updates__offline hidden" id="updates-offline-block">
+                        <h4 class="settings-updates__subheading">{{ _('Install from the SD card') }}</h4>
+                        <p class="settings-updates__meta">{{ _('This update replaces software the router cannot change while it runs. The router prepares it first; then GADNET Card Updater, a small program for Windows, macOS or Linux, writes it to the router\'s card without internet and keeps your settings.') }}</p>
+                        <p class="settings-updates__meta hidden" id="updates-offline-unavailable" role="status">{{ _('The update server has not published an SD-card image for this release yet. Check again later.') }}</p>
+                        <ol class="settings-updates__steps" id="updates-offline-steps">
+                            <li>
+                                <strong>{{ _('Prepare the update on the router') }}</strong>
+                                <div class="settings-updates__meta" id="updates-offline-pkg-state" role="status" aria-live="polite"></div>
+                                <div class="settings-updates__progress hidden" id="updates-offline-pkg-bar"><div></div></div>
+                                <div class="settings-updates__actions">
+                                    <button class="btn btn-primary" id="updates-offline-prepare-btn" type="button">
+                                        {{ _('Prepare for installation from the SD card') }}
+                                    </button>
+                                </div>
+                            </li>
+                            <li>
+                                <strong>{{ _('Download the program for your computer') }}</strong>
+                                <div class="settings-updates__offline-dl">
+                                    <label for="updates-offline-platform" class="settings-updates__meta">{{ _('Your computer') }}</label>
+                                    <select id="updates-offline-platform" class="form-select">
+                                        <option value="windows-amd64">Windows (Intel / AMD)</option>
+                                        <option value="windows-arm64">Windows (ARM)</option>
+                                        <option value="macos-arm64">macOS (Apple M1 / M2 / M3 / M4)</option>
+                                        <option value="macos-amd64">macOS (Intel)</option>
+                                        <option value="linux-amd64">Linux (Intel / AMD)</option>
+                                        <option value="linux-arm64">Linux (ARM)</option>
+                                    </select>
+                                    <a class="btn btn-secondary disabled" id="updates-offline-dl-btn" href="#" download aria-disabled="true">
+                                        {{ _('Download the program') }}
+                                    </a>
+                                    <a class="btn btn-secondary disabled hidden" id="updates-offline-dl-pkg-btn" href="#" download aria-disabled="true">
+                                        {{ _('Download the package') }}
+                                    </a>
+                                    <a class="btn btn-secondary disabled hidden" id="updates-offline-dl-alone-btn" href="#" download aria-disabled="true">
+                                        {{ _('Download the program alone') }}
+                                    </a>
+                                </div>
+                                <p class="settings-updates__meta" id="updates-offline-dl-note"></p>
+                                <a class="btn btn-ghost" id="updates-offline-guide-btn" href="/admin/api/updates/offline/guide" download>
+                                    {{ _('Download the guide') }}
+                                </a>
+                            </li>
+                            <li>
+                                <strong>{{ _('Save the settings and shut the router down') }}</strong>
+                                <p class="settings-updates__meta">{{ _('Then put the card into the computer and start the program you downloaded. The router comes back with the new version and your settings.') }}</p>
+                                <div class="settings-updates__actions">
+                                    <button class="btn btn-secondary" id="updates-offline-shutdown-btn" type="button" disabled>
+                                        {{ _('Save settings and shut down') }}
+                                    </button>
+                                </div>
+                            </li>
+                        </ol>
+                    </div>
+                    <p class="settings-updates__meta hidden" id="updates-schedule-info" role="status"></p>
+                    <div class="alert alert-warning hidden" id="updates-reboot-countdown" role="alert" aria-live="assertive"></div>
+                    <p class="settings-updates__meta hidden" id="updates-rollback-info"></p>
+                    <p class="settings-updates__error hidden" id="updates-error" role="alert"></p>
+                </div>
+
+                <div class="settings-updates__block" id="updates-packages-block">
+                    <h3 class="settings-updates__subheading">{{ _('System packages') }}</h3>
+                    <div id="updates-packages-body" aria-live="polite">
+                        <p class="settings-updates__meta">{{ _('Checking…') }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <details class="settings-updates__block settings-updates__disclosure settings-updates__disclosure--compare hidden"
+                     id="updates-compare-details" open>
+                <summary class="settings-updates__summary">
+                    <span class="settings-updates__summary-title" id="updates-compare-title">{{ _('Changes in the new version') }}</span>
+                    <span class="settings-updates__severity-row" id="updates-compare-chips" aria-live="polite"></span>
+                </summary>
+                <div class="settings-updates__disclosure-body">
+                    <p class="settings-updates__meta" id="updates-compare-meta"></p>
+                    <div class="settings-updates__toolbar" role="search">
+                        <label class="sr-only" for="updates-compare-search">{{ _('Search changes') }}</label>
+                        <input class="form-input settings-updates__search" id="updates-compare-search" type="search"
+                               autocomplete="off" spellcheck="false"
+                               placeholder="{{ _('Search component or CVE…') }}">
+                    </div>
+                    <h4 class="settings-updates__compare-heading">{{ _('Vulnerabilities') }}</h4>
+                    <div id="updates-compare-vulns"></div>
+                    <h4 class="settings-updates__compare-heading">{{ _('Components') }}</h4>
+                    <div id="updates-compare-components"></div>
+                </div>
+            </details>
+
+            <details class="settings-updates__block settings-updates__disclosure" id="updates-cve-details">
+                <summary class="settings-updates__summary">
+                    <span class="settings-updates__summary-title">{{ _('Known vulnerabilities') }}</span>
+                    <span class="settings-updates__summary-count" id="updates-cve-count"></span>
+                    <span class="settings-updates__severity-row" id="updates-severity-row" aria-live="polite">
+                        <span class="settings-updates__meta">{{ _('Loading…') }}</span>
+                    </span>
+                </summary>
+                <div class="settings-updates__disclosure-body">
+                    <div class="settings-updates__toolbar" id="updates-cve-toolbar" role="search">
+                        <label class="sr-only" for="updates-cve-search">{{ _('Search vulnerabilities') }}</label>
+                        <input class="form-input settings-updates__search" id="updates-cve-search" type="search"
+                               autocomplete="off" spellcheck="false"
+                               placeholder="{{ _('Search component or CVE…') }}">
+                        <label class="sr-only" for="updates-cve-severity">{{ _('Severity') }}</label>
+                        <select class="form-input settings-updates__filter" id="updates-cve-severity">
+                            <option value="">{{ _('All severities') }}</option>
+                            <option value="critical">{{ _('Critical') }}</option>
+                            <option value="high">{{ _('High') }}</option>
+                            <option value="medium">{{ _('Medium') }}</option>
+                            <option value="low">{{ _('Low') }}</option>
+                            <option value="negligible">{{ _('Negligible') }}</option>
+                            <option value="unknown">{{ _('Unknown') }}</option>
+                        </select>
+                    </div>
+                    <p class="settings-updates__meta" id="updates-cve-shown" aria-live="polite"></p>
+                    <ul class="settings-updates__list settings-updates__list--cve" id="updates-cve-list"
+                        aria-label="{{ _('Vulnerabilities affecting installed components') }}"></ul>
+                </div>
+            </details>
+            <details class="settings-updates__block settings-updates__disclosure hidden" id="updates-accepted-details">
+                <summary class="settings-updates__summary">
+                    <span class="settings-updates__summary-title">{{ _('Accepted in this release') }}</span>
+                    <span class="settings-updates__summary-count" id="updates-accepted-count"></span>
+                </summary>
+                <div class="settings-updates__disclosure-body">
+                    <p class="settings-updates__meta" id="updates-accepted-intro"></p>
+                    <div class="settings-updates__accepted-header" aria-hidden="true">
+                        <span>{{ _('Component') }}</span>
+                        <span>{{ _('Installed') }}</span>
+                        <span>{{ _('Advisory') }}</span>
+                        <span>{{ _('Why it was accepted') }}</span>
+                    </div>
+                    <ul class="settings-updates__list settings-updates__list--accepted" id="updates-accepted-list"
+                        aria-label="{{ _('Vulnerabilities accepted in this release') }}"></ul>
+                </div>
+            </details>
+            <div class="settings-updates__unmatched hidden" id="updates-unmatchable"></div>
+            <p class="settings-updates__unmatched hidden" id="updates-inventory-warning" role="status"></p>
+
+            <details class="settings-updates__block settings-updates__disclosure" id="updates-sbom-details">
+                <summary class="settings-updates__summary">
+                    <span class="settings-updates__summary-title">{{ _('Installed software inventory (SBOM)') }}</span>
+                    <span class="settings-updates__summary-count" id="updates-sbom-count"></span>
+                    <span class="settings-updates__meta settings-updates__summary-meta" id="updates-sbom-line">{{ _('Loading…') }}</span>
+                </summary>
+                <div class="settings-updates__disclosure-body">
+                    <p class="settings-updates__meta">{{ _('This inventory contains installed software. Build-only tools are excluded; the full release SBOM preserves them separately. System libraries may be indirect dependencies, so an unused feature does not prove that its packages can be removed.') }}</p>
+                    <div class="settings-updates__toolbar" role="search">
+                        <label class="sr-only" for="updates-sbom-search">{{ _('Search components') }}</label>
+                        <input class="form-input settings-updates__search" id="updates-sbom-search" type="search"
+                               autocomplete="off" spellcheck="false"
+                               placeholder="{{ _('Search name, version or purl…') }}">
+                        <label class="sr-only" for="updates-sbom-filter">{{ _('Show') }}</label>
+                        <select class="form-input settings-updates__filter" id="updates-sbom-filter">
+                            <option value="">{{ _('All components') }}</option>
+                            <option value="vulnerable">{{ _('With known vulnerabilities') }}</option>
+                            <option value="unversioned">{{ _('Not checkable (no version)') }}</option>
+                            <option value="unchecked">{{ _('Not assessed by this report') }}</option>
+                        </select>
+                    </div>
+                    <p class="settings-updates__meta" id="updates-sbom-shown" aria-live="polite"></p>
+                    <div id="updates-sbom-groups"></div>
+                </div>
+            </details>
+
+            <div class="settings-updates__block">
+                <h3 class="settings-updates__subheading">{{ _('Release signing key') }}</h3>
+                <p class="settings-updates__meta" id="updates-keys-line">{{ _('Loading…') }}</p>
+
+                <div class="info-box info-box-danger hidden" id="updates-key-offer" role="alert">
+                    <p><strong>{{ _('A new release signing key is being offered.') }}</strong></p>
+                    <p>{{ _('It is not signed by any key this router already trusts, which happens when the publisher rotated the key while this device was offline. Compare the fingerprint below with the one published on the update site, then type it in to confirm.') }}</p>
+                    <p><code class="digest" id="updates-key-fingerprint-shown"></code></p>
+                    <p class="settings-updates__meta" id="updates-key-offer-source"></p>
+                    <label class="form-label" for="updates-key-fingerprint">{{ _('Fingerprint from the update site') }}</label>
+                    <input class="form-input" id="updates-key-fingerprint" type="text"
+                           autocomplete="off" spellcheck="false"
+                           placeholder="{{ _('paste the fingerprint here') }}">
+                    <div class="settings-updates__actions">
+                        <button class="btn btn-primary" id="updates-key-trust-btn" type="button">
+                            {{ _('Trust this key') }}
+                        </button>
+                        <button class="btn btn-secondary" id="updates-key-reject-btn" type="button">
+                            {{ _('Discard') }}
+                        </button>
+                    </div>
+                    <p class="settings-updates__error hidden" id="updates-key-error" role="alert"></p>
+                </div>
+            </div>
+        </section>
+
+        <div class="settings-sections settings-sections-host" data-settings-tab-host="updates">
+            <div class="card card-glass">
+                <div class="skeleton-card-content">
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-content settings-tab-panel" role="tabpanel" id="settings-tab-security" aria-labelledby="settings-tab-btn-security" hidden>
+        <section class="card card-glass ssh-access" id="settings-ssh" aria-labelledby="settings-ssh-title">
+            <div class="settings-section-header">
+                <h2 id="settings-ssh-title" class="section-heading">
+                    <span class="lucide-icon icon-md" aria-hidden="true">
+                        <img src="/static/images/icons/24/terminal.png" alt="" class="icon-png">
+                    </span>
+                    {{ _('SSH access') }}
+                </h2>
+            </div>
+            <p class="description">
+                {{ _('Sign in to the router over SSH from a device in the admin zone. Keys only - no passwords - with modern ciphers, never from the internet. Every sign-in and change is logged and announced.') }}
+            </p>
+            <p class="text-muted" id="ssh-status-line" role="status" aria-live="polite">{{ _('Checking…') }}</p>
+            <p class="text-muted" id="ssh-persistence-status" role="status" aria-live="polite"></p>
+
+            <div class="settings-subsection">
+                <label class="ssh-switch">
+                    <input type="checkbox" id="ssh-enabled-toggle">
+                    <span>{{ _('Allow SSH from the admin zone') }}</span>
+                </label>
+                <label class="ssh-switch">
+                    <input type="checkbox" id="ssh-root-toggle">
+                    <span>{{ _('Also allow signing in as root (needs a root key; not recommended)') }}</span>
+                </label>
+                <dl class="ssh-facts">
+                    <dt>{{ _('Address') }}</dt>
+                    <dd><code id="ssh-address">-</code></dd>
+                    <dt>{{ _('Host key') }}</dt>
+                    <dd><code id="ssh-host-fingerprint">-</code></dd>
+                </dl>
+                <p class="description">{{ _("On the first connection your SSH client shows the router's host key: it must match the fingerprint above.") }}</p>
+                <button type="button" class="btn btn-secondary" id="ssh-copy-known-hosts">
+                    {{ _('Copy known_hosts line') }}
+                </button>
+            </div>
+
+            <div class="settings-subsection">
+                <h3 class="panel-title">{{ _('Option 1: permanent key') }}</h3>
+                <p class="description">{{ _('Valid until revoked. This key has no expiry date; delete it from the list below to revoke access.') }}</p>
+                <p class="description">{{ _('A key pair for your own SSH client. "Generate" creates it in this browser: you download the private key, the router keeps only the public one. Or paste a public key you already have, including a security key (ssh-keygen -t ed25519-sk -O verify-required).') }}</p>
+                <div class="form-group">
+                    <label for="ssh-key-account">{{ _('Sign in as') }}</label>
+                    <select id="ssh-key-account" class="form-control">
+                        <option value="admin">{{ _('admin (recommended; root through doas)') }}</option>
+                        <option value="root">{{ _('root') }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="ssh-key-comment">{{ _('Name of the key (for example the computer)') }}</label>
+                    <input type="text" id="ssh-key-comment" class="form-control" maxlength="64" autocomplete="off">
+                </div>
+                <div class="ssh-actions">
+                    <button type="button" class="btn btn-primary" id="ssh-key-generate">{{ _('Generate key in the browser') }}</button>
+                </div>
+                <p id="ssh-key-progress" class="form-feedback" role="status" aria-live="polite" hidden></p>
+                <div class="form-group">
+                    <label for="ssh-key-paste">{{ _('…or paste a public key (.pub)') }}</label>
+                    <textarea id="ssh-key-paste" class="form-control ssh-mono" rows="3" spellcheck="false" placeholder="ssh-ed25519 AAAA… name"></textarea>
+                </div>
+                <label class="ssh-switch">
+                    <input type="checkbox" id="ssh-key-verify">
+                    <span>{{ _('Security key: require its PIN on every sign-in') }}</span>
+                </label>
+                <div class="ssh-actions">
+                    <input type="file" id="ssh-key-file" accept=".pub,text/plain" hidden>
+                    <button type="button" class="btn btn-secondary" id="ssh-key-file-pick">{{ _('Load .pub file') }}</button>
+                    <button type="button" class="btn btn-secondary" id="ssh-key-add">{{ _('Add public key') }}</button>
+                </div>
+                <div id="ssh-generated" class="info-box info-box-warning" hidden>
+                    <p>{{ _('Your permanent key is valid until revoked. Adding a passphrase protects the downloaded file and does not change its validity.') }}</p>
+                    <p>{{ _('The private key is in your downloads and nowhere else - the router never had it. Keep it safe and give it a passphrase:') }}</p>
+                    <p><code class="ssh-mono" id="ssh-generated-passphrase"></code></p>
+                    <p>{{ _('Connect with:') }}</p>
+                    <p><code class="ssh-mono" id="ssh-generated-command"></code></p>
+                </div>
+                <div class="table-responsive">
+                    <table class="admin-table" id="ssh-keys-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _('Account') }}</th>
+                                <th scope="col">{{ _('Key') }}</th>
+                                <th scope="col">{{ _('Added') }}</th>
+                                <th scope="col">{{ _('Last used') }}</th>
+                                <th scope="col"><span class="sr-only">{{ _('Actions') }}</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="ssh-keys-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="settings-subsection">
+                <h3 class="panel-title">{{ _('Option 2: temporary session file') }}</h3>
+                <p class="description">{{ _("A file you run once, like a privileged-access vault: it carries a one-off key and a certificate the router signs for it, valid only for the time you choose and only from this device's address. It opens the SSH session itself and deletes its key when you close it.") }}</p>
+                <div class="ssh-session-form">
+                    <div class="form-group">
+                        <label for="ssh-session-account">{{ _('Sign in as') }}</label>
+                        <select id="ssh-session-account" class="form-control">
+                            <option value="admin">{{ _('admin') }}</option>
+                            <option value="root">{{ _('root') }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ssh-session-minutes">{{ _('Valid for') }}</label>
+                        <select id="ssh-session-minutes" class="form-control"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ssh-session-os">{{ _('File for') }}</label>
+                        <select id="ssh-session-os" class="form-control">
+                            <option value="windows">{{ _('Windows (.cmd)') }}</option>
+                            <option value="posix">{{ _('macOS / Linux (.sh)') }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="ssh-actions">
+                    <button type="button" class="btn btn-primary" id="ssh-session-create">{{ _('Download session file') }}</button>
+                </div>
+                <p id="ssh-session-progress" class="form-feedback" role="status" aria-live="polite" hidden></p>
+                <p class="text-muted" id="ssh-session-zone-hint" hidden>{{ _('Session files can only be prepared on a device in the admin zone.') }}</p>
+                <div class="table-responsive">
+                    <table class="admin-table" id="ssh-sessions-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _('Account') }}</th>
+                                <th scope="col">{{ _('Prepared by') }}</th>
+                                <th scope="col">{{ _('From address') }}</th>
+                                <th scope="col">{{ _('Valid until') }}</th>
+                                <th scope="col"><span class="sr-only">{{ _('Actions') }}</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="ssh-sessions-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="settings-subsection">
+                <h3 class="panel-title">{{ _('Root rights for the admin account') }}</h3>
+                <p class="description">{{ _('Signed in as admin, run commands as root with "doas <command>" (or "doas -s"). doas asks for this password - the key alone is not enough to become root.') }}</p>
+                <p class="text-muted" id="ssh-doas-state"></p>
+                <div class="ssh-actions">
+                    <button type="button" class="btn btn-secondary" id="ssh-doas-set">{{ _('Set a new doas password') }}</button>
+                    <button type="button" class="btn btn-secondary" id="ssh-doas-clear">{{ _('Take root rights away') }}</button>
+                </div>
+                <div id="ssh-doas-reveal" class="info-box info-box-warning" hidden>
+                    <p>{{ _('Shown once. Copy it now:') }}</p>
+                    <p><code class="ssh-mono" id="ssh-doas-password"></code></p>
+                    <button type="button" class="btn btn-secondary" id="ssh-doas-copy">{{ _('Copy') }}</button>
+                </div>
+            </div>
+            <span id="ssh-feedback" class="form-feedback" role="status" aria-live="polite"></span>
+        </section>
+
+        <div class="settings-sections settings-sections-host" data-settings-tab-host="security">
+            <div class="card card-glass">
+                <div class="skeleton-card-content">
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-content settings-tab-panel" role="tabpanel" id="settings-tab-network" aria-labelledby="settings-tab-btn-network" hidden>
+        <section id="settings-network-diagnostics" class="card card-glass settings-section-card" aria-labelledby="network-diagnostics-title">
+            <div class="nd-header">
+                <div class="nd-heading">
+                    <span class="nd-heading-icon"><img src="/static/images/icons/24/network.png" alt="" class="icon-png"></span>
+                    <div><h2 id="network-diagnostics-title">{{ _('Network diagnostics') }}</h2><p class="description">{{ _('Connection status, DNS and network adapter traffic.') }}</p></div>
+                </div>
+                <div class="nd-actions">
+                    <a href="/admin/ports" class="btn btn-secondary">{{ _('Network ports') }}</a>
+                    <button type="button" id="network-diagnostics-refresh" class="btn btn-primary"><img src="/static/images/icons/24/refresh.png" alt="" class="icon-png icon-sm">{{ _('Refresh diagnostics') }}</button>
+                </div>
+            </div>
+            <p id="network-diagnostics-status" role="status" aria-live="polite">{{ _('Checking…') }}</p>
+            <div id="network-diagnostics-content"></div>
+        </section>
+        <div class="settings-sections settings-sections-host" data-settings-tab-host="network">
+            <div class="card card-glass">
+                <div class="skeleton-card-content">
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-content settings-tab-panel" role="tabpanel" id="settings-tab-geoblock" aria-labelledby="settings-tab-btn-geoblock" hidden>
+        <section class="card card-glass" id="settings-geoblock" aria-labelledby="settings-geoblock-title">
+            <div class="settings-section-header geoblock-heading">
+                <h2 id="settings-geoblock-title" class="section-heading">
+                    {{ _('Country geo-blocking') }}
+                </h2>
+                <div class="geoblock-database-badges">
+                    <span id="geoblock-csv-badge" class="geoblock-database-badge" role="status" hidden></span>
+                    <span id="geoblock-mmdb-badge" class="geoblock-database-badge" role="status" hidden></span>
+                </div>
+            </div>
+            <p class="description">
+                {{ _('Drop all traffic to and from the selected countries at the firewall. Requires the MaxMind GeoLite2-Country-CSV database (upload below). Enforced only after the admin exists.') }}
+            </p>
+
+            <div class="settings-subsection">
+                <p id="geoblock-firewall-status" class="description" role="status" aria-live="polite"></p>
+                <button type="button" class="btn btn-secondary btn-sm" id="geoblock-firewall-refresh">{{ _('Refresh firewall status') }}</button>
+                <details class="geoblock-firewall-details admin-disclosure">
+                    <summary>{{ _('Country rules currently in the firewall') }}</summary>
+                    <ul id="geoblock-firewall-rules"></ul>
+                </details>
+                <label class="settings-toggle geoblock-enable-toggle">
+                    <input type="checkbox" id="geoblock-enabled-toggle">
+                    <span>{{ _('Enable geo-blocking') }}</span>
+                </label>
+                <div class="geoblock-country-header">
+                    <div>
+                        <h3 class="panel-title">{{ _('Blocked countries') }} <span id="geoblock-country-count" class="geoblock-count">0</span></h3>
+                        <p class="description">{{ _('Edit the list, then apply your changes.') }}</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" id="geoblock-edit-countries">
+                        <img src="/static/images/icons/24/globe.png" class="icon-png" alt="">
+                        {{ _('Choose countries') }}
+                    </button>
+                </div>
+                <input type="hidden" id="geoblock-countries">
+                <label class="geoblock-bulk-toggle">
+                    <input type="checkbox" id="geoblock-all-directions">
+                    <span>{{ _('Block both directions for every country on this list') }}</span>
+                </label>
+                <ul id="geoblock-country-list" class="geoblock-country-list" aria-label="{{ _('Blocked countries') }}"></ul>
+                <p id="geoblock-country-empty" class="description" hidden>{{ _('No countries selected. Choose countries to create your list.') }}</p>
+                <input type="hidden" id="geoblock-direction" value="both">
+                <p class="description geoblock-flow-help">{{ _('Click an arrow to change that direction. Red means blocked; green means unblocked. Confirm changes with Apply.') }}</p>
+                <div class="settings-section-footer geoblock-savebar" id="geoblock-country-savebar">
+                    <div id="geoblock-country-dirty" role="status" aria-live="polite" hidden>
+                        <strong>{{ _('You have unsaved changes') }}</strong>
+                        <p>{{ _('Changed countries have an orange border. Save your changes for them to take effect. Removing a country also requires saving.') }}</p>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="geoblock-apply">{{ _('Save changes') }}</button>
+                </div>
+            </div>
+
+            <div class="settings-subsection">
+                <h3 class="panel-title">{{ _('GeoLite2 CSV database') }}</h3>
+                <p class="text-muted" id="geoblock-csv-status">{{ _('Checking…') }}</p>
+                <input type="file" id="geoblock-csv-file" accept=".zip,application/zip" aria-label="{{ _('GeoLite2 CSV database') }}" aria-describedby="geoblock-upload-feedback">
+                <button type="button" class="btn btn-secondary" id="geoblock-csv-upload">
+                    {{ _('Upload CSV archive') }}
+                </button>
+                <p id="geoblock-upload-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+            </div>
+
+            <section class="settings-subsection geoip-mmdb" aria-labelledby="geoip-mmdb-title">
+                <h3 class="panel-title" id="geoip-mmdb-title">{{ _('GeoIP lookup database (MMDB)') }}</h3>
+                <p class="description" id="geoip-mmdb-help">
+                    {{ _('Separate from the CSV above, this database shows connection countries in the dashboard and logs.') }}
+                </p>
+                <div class="geoip-mmdb-status">
+                    <p class="text-muted" id="geoip-mmdb-status" role="status">{{ _('Checking…') }}</p>
+                    <button type="button" class="btn btn-secondary" id="geoip-delete" aria-describedby="geoip-mmdb-status" hidden>
+                        {{ _('Remove database') }}
+                    </button>
+                </div>
+                <div class="geoip-mmdb-group" role="group" aria-labelledby="geoip-credentials-title">
+                    <h4 class="settings-subtitle" id="geoip-credentials-title">{{ _('MaxMind credentials') }}</h4>
+                    <dl id="geoip-saved-credentials" class="geoip-saved-credentials" hidden>
+                        <div>
+                            <dt id="geoip-saved-account-label">{{ _('Saved Account ID') }}</dt>
+                            <dd id="geoip-saved-account"></dd>
+                        </div>
+                        <div>
+                            <dt id="geoip-saved-key-label">{{ _('Saved license key') }}</dt>
+                            <dd>
+                                <span class="geoip-saved-key-mask" aria-hidden="true">••••••••</span>
+                                <span class="sr-only" id="geoip-saved-key-description">{{ _('Key stored securely') }}</span>
+                            </dd>
+                        </div>
+                    </dl>
+                    <div class="settings-form-grid">
+                        <div class="settings-field">
+                            <label for="geoip-account-id">Account ID</label>
+                            <input type="text" id="geoip-account-id" class="filter-input"
+                                   inputmode="numeric" pattern="[0-9]+" autocomplete="off">
+                        </div>
+                        <div class="settings-field">
+                            <label for="geoip-license-key">{{ _('MaxMind license key') }}</label>
+                            <input type="password" id="geoip-license-key" class="filter-input" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="settings-actions geoip-mmdb-actions">
+                        <button type="button" class="btn btn-secondary" id="geoip-download">
+                            {{ _('Download from MaxMind') }}
+                        </button>
+                    </div>
+                </div>
+                <div class="geoip-mmdb-group" role="group" aria-labelledby="geoip-updates-title">
+                    <h4 class="settings-subtitle" id="geoip-updates-title">{{ _('Automatic updates') }}</h4>
+                    <p id="geoip-update-status" class="form-feedback" role="status" aria-live="polite"></p>
+                    <div class="geoip-mmdb-update-controls">
+                        <div class="settings-field geoip-mmdb-interval">
+                            <label for="geoip-update-interval" id="geoip-update-label">{{ _('Check for updates') }}</label>
+                            <select id="geoip-update-interval" class="filter-input">
+                                <option value="6">6 h</option>
+                                <option value="12" selected>12 h</option>
+                                <option value="24">24 h</option>
+                            </select>
+                        </div>
+                        <div class="settings-actions geoip-mmdb-actions">
+                            <button type="button" class="btn btn-primary" id="geoip-update-save" disabled>
+                                {{ _('Enable automatic updates') }}
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="geoip-update-forget" hidden>
+                                {{ _('Remove MaxMind credentials') }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <span id="geoblock-feedback" class="form-feedback" role="status" aria-live="polite"></span>
+            <dialog data-config-sheet="" id="geoblock-country-dialog" class="geoblock-country-dialog" aria-labelledby="geoblock-country-dialog-title" aria-describedby="geoblock-country-dialog-help">
+                <div class="geoblock-country-header">
+                    <h3 id="geoblock-country-dialog-title">{{ _('Choose countries') }}</h3>
+                </div>
+                <p id="geoblock-country-dialog-help" class="description">{{ _('Search by country name or two-letter code.') }}</p>
+                <label class="geoblock-bulk-toggle">
+                    <input type="checkbox" id="geoblock-country-invert" role="switch">
+                    <span>{{ _('Block unselected countries instead') }}</span>
+                </label>
+                <p id="geoblock-country-mode-help" class="description" aria-live="polite"></p>
+                <label class="geoblock-bulk-toggle">
+                    <input type="checkbox" id="geoblock-country-select-all">
+                    <span>{{ _('Select all countries (including hidden search results)') }}</span>
+                </label>
+                <label class="sr-only" for="geoblock-country-search">{{ _('Search countries') }}</label>
+                <div class="geoblock-country-search-wrap">
+                    <img src="/static/images/icons/24/search.png" class="icon-png" alt="">
+                    <input type="search" id="geoblock-country-search" class="form-control" placeholder="{{ _('Search countries, e.g. Poland or PL') }}" autocomplete="off">
+                </div>
+                <p id="geoblock-country-results-status" class="description" role="status" aria-live="polite"></p>
+                <div id="geoblock-country-options" class="geoblock-country-options" role="group" aria-label="{{ _('Countries') }}"></div>
+                <div class="geoblock-dialog-footer">
+                    <span id="geoblock-country-selected" class="description" aria-live="polite"></span>
+                    <div class="geoblock-dialog-buttons">
+                        <button type="button" id="geoblock-country-close" class="btn btn-secondary">{{ _('Cancel') }}</button>
+                        <button type="button" id="geoblock-country-confirm" class="btn btn-primary">{{ _('Update list') }}</button>
+                    </div>
+                </div>
+            </dialog>
+        </section>
+
+        <div class="settings-sections settings-sections-host" data-settings-tab-host="geoblock"></div>
+    </div>
+
+    <div class="tab-content settings-tab-panel" role="tabpanel" id="settings-tab-privacy" aria-labelledby="settings-tab-btn-privacy" hidden>
+        <div class="settings-sections settings-sections-host" data-settings-tab-host="privacy">
+            <div class="card card-glass">
+                <div class="skeleton-card-content">
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-content settings-tab-panel" role="tabpanel" id="settings-tab-notifications" aria-labelledby="settings-tab-btn-notifications" hidden>
+        <div class="settings-sections settings-sections-host" data-settings-tab-host="notifications">
+            <div class="card card-glass">
+                <div class="skeleton-card-content">
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                    <div class="skeleton skeleton-text-short"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    </div>
+    <dialog id="system-power-dialog">
+        <h3 id="system-power-dialog-title">{{ _('Confirm') }}</h3>
+        <p id="system-power-dialog-message" class="dialog-hint"></p>
+        <div class="dialog-actions">
+            <button class="btn btn-secondary" id="system-power-cancel" type="button">{{ _('Cancel') }}</button>
+            <button class="btn btn-danger" id="system-power-confirm" type="button">{{ _('Confirm') }}</button>
+        </div>
+    </dialog>
+
+    <dialog data-config-sheet="" id="updates-reboot-dialog" aria-labelledby="updates-reboot-dialog-title">
+        <h3 id="updates-reboot-dialog-title">{{ _('This update restarts the router') }}</h3>
+        <p class="dialog-hint">{{ _('After installing, the router restarts once to finish the update. Every device loses its connection for about two minutes.') }}</p>
+        <fieldset class="updates-reboot-dialog__when">
+            <legend>{{ _('When') }}</legend>
+            <label><input type="radio" name="updates-reboot-when" value="now" checked> {{ _('Now') }}</label>
+            <label><input type="radio" name="updates-reboot-when" value="window"> <span id="updates-reboot-window-label">{{ _('In the next maintenance window') }}</span></label>
+            <label><input type="radio" name="updates-reboot-when" value="at"> {{ _('At a time I choose') }}</label>
+            <input type="datetime-local" id="updates-reboot-at" aria-label="{{ _('Install at') }}" disabled>
+        </fieldset>
+        <p class="settings-updates__error hidden" id="updates-reboot-dialog-error" role="alert"></p>
+        <div class="dialog-actions">
+            <button class="btn btn-secondary" id="updates-reboot-cancel" type="button">{{ _('Cancel') }}</button>
+            <button class="btn btn-primary" id="updates-reboot-confirm" type="button">{{ _('Install now') }}</button>
+        </div>
+    </dialog>
+
+    <div class="restart-overlay hidden" id="system-power-overlay" aria-live="assertive">
+        <div class="restart-overlay__card">
+            <div class="restart-overlay__spinner" id="system-power-spinner"></div>
+            <h3 id="system-power-overlay-title">{{ _('Device restarting') }}</h3>
+            <p id="system-power-overlay-message">{{ _('Reconnecting in') }} <span id="system-power-countdown">5</span>s…</p>
+            <a href="/admin/settings" class="restart-overlay__fallback hidden" id="system-power-fallback">
+                {{ _('Click here to reload manually') }}
+            </a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="/static/js/admin-network-diagnostics.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/update-install-view.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/admin-settings-page.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/admin-geoblock.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/core/step-up.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/core/openssh-key.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/admin-ssh.js?v={{ asset_version }}"></script>
+{% endblock %}

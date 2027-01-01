@@ -1,0 +1,19 @@
+{
+  "kind": "security",
+  "summary": "Redesigned home dashboard with configurable security news, stricter WAN and IPv6 management boundaries, bounded camera replies and accurate backup health reporting.",
+  "summary_pl": "Nowy dashboard domowy z konfigurowalnymi wiadomościami o bezpieczeństwie, wzmocnione ograniczenia zarządzania od strony WAN i IPv6, ograniczone odpowiedzi kamer i rzetelne informacje o stanie kopii zapasowych.",
+  "fix": [
+    "Show home users, expandable devices, network zones and Wi-Fi or wired connections with links to existing management pages",
+    "Separate blocked threats, panel access attempts and AI anomaly monitoring; add a system and logs sidebar with severity indicators",
+    "Add Polish and English security news sources, individual source toggles, custom RSS discovery and browser-local read, remove and restore actions",
+    "Restrict management recovery rules to validated LAN bridges and enforce IPv6 zone ingress boundaries in both firewall backends",
+    "Keep WAN management blocked when base or zone firewall initialization fails and retire legacy recovery grants",
+    "Limit streamed ONVIF camera response sizes, including compressed and chunked bodies",
+    "Report backup readability separately from integrity and restore verification",
+    "Update pyasn1 and the bundled certificate-export library; backport the GLib D-Bus XML parser fix against stable system libraries",
+    "Python dependency changes require an offline image update with configuration preservation rather than an in-place OTA",
+    "Known limitations: the eight LAN management gaps documented in the 2026-10-29 audit remain unresolved, including user-specific enforcement and rapid rule identifier collisions"
+  ],
+  "min_from": "0.1.61",
+  "reboot_required": true
+}

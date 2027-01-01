@@ -1,0 +1,16 @@
+{
+    "blocked": [
+        {
+            "device_name": "Quarantined - Unknown Device",
+            "mac": "AA:BB:CC:DD:EE:19",
+            "created_at": "2025-01-15T09:51:00Z",
+            "expires_at": "2025-01-16T09:51:00Z"
+        },
+        {
+            "device_name": "Laptop Serwisant",
+            "mac": "AA:BB:CC:DD:EE:15",
+            "created_at": "2025-01-15T08:31:00Z",
+            "expires_at": null
+        }
+    ]
+}

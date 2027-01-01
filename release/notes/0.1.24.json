@@ -1,0 +1,14 @@
+{
+  "kind": "feature",
+  "summary": "Setup pages use the admin panel's dark theme, and finishing setup no longer reports a failed restart while the router is restarting normally.",
+  "summary_pl": "Strony konfiguracji używają ciemnego motywu panelu administratora, a zakończenie konfiguracji nie zgłasza już błędu restartu, gdy router uruchamia się ponownie poprawnie.",
+  "fix": [
+    "Setup wizard, captive portal and recovery pages dark by default in the admin palette; light mode remains available from the toggle",
+    "Setup wizard waits for the router to restart instead of showing a failed-setup message when the first response is lost",
+    "Admin panel readiness and restart status now agree while a restart is still finishing",
+    "Restart helper clears its heartbeat reliably and never leaves an orphaned refresher behind",
+    "Startup no longer records a missing admin on a transient database error"
+  ],
+  "min_from": "0.1.23",
+  "reboot_required": false
+}

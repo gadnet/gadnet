@@ -1,0 +1,6583 @@
+{
+ "prefix": "/admin/api",
+ "routes": {
+  "/admin/escrow/confirm": {
+   "POST": {
+    "body": {
+     "fields": {
+      "bundle_sha256": {},
+      "confirmed": {}
+     },
+     "open": false,
+     "required": [
+      "confirmed"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/admin/escrow/generate": {
+   "POST": {
+    "body": {
+     "fields": {
+      "passphrase": {}
+     },
+     "open": false,
+     "required": [
+      "passphrase"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/admin/escrow/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/admin/generate-recovery-seed": {
+   "POST": {
+    "body": {
+     "fields": {
+      "username": {}
+     },
+     "open": false,
+     "required": [
+      "username"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/ai-access": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/ai-access/preview": {
+   "GET": {
+    "body": null,
+    "query": [
+     "device_uuid",
+     "username",
+     "zone_id"
+    ]
+   }
+  },
+  "/ai-access/rules": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "enabled": {},
+      "mode": {
+       "enum": [
+        "block_all",
+        "allow_all",
+        "allow_selected"
+       ]
+      },
+      "schedule": {},
+      "scope": {
+       "enum": [
+        "all",
+        "zone",
+        "role",
+        "user",
+        "device"
+       ]
+      },
+      "services": {},
+      "target": {}
+     },
+     "open": false,
+     "required": [
+      "mode",
+      "scope"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/ai-access/rules/{rule_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/ai-access/usage": {
+   "GET": {
+    "body": null,
+    "query": [
+     "days"
+    ]
+   }
+  },
+  "/anomaly/alerts": {
+   "GET": {
+    "body": null,
+    "query": [
+     "limit",
+     "severity"
+    ]
+   }
+  },
+  "/anomaly/alerts/{alert_id}/exception": {
+   "POST": {
+    "body": {
+     "fields": {
+      "days": {
+       "enum": [
+        1,
+        7,
+        30
+       ]
+      },
+      "destination": {},
+      "kind": {
+       "enum": [
+        "mute",
+        "trust"
+       ]
+      }
+     },
+     "open": false,
+     "required": [
+      "kind"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/anomaly/alerts/{alert_id}/feedback": {
+   "POST": {
+    "body": {
+     "fields": {
+      "classification": {}
+     },
+     "open": false,
+     "required": [
+      "classification"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/anomaly/alerts/{alert_id}/resolve": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/anomaly/alerts/{alert_id}/review": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/anomaly/config": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/anomaly/exceptions": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/anomaly/exceptions/{exception_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/anomaly/ips/blocked": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/anomaly/ips/blocked/{mac}/release": {
+   "POST": {
+    "body": null,
+    "query": [
+     "target_zone"
+    ]
+   }
+  },
+  "/anomaly/ips/config": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "auto_critical": {},
+      "auto_expire_hours": {},
+      "auto_types": {},
+      "bruteforce_detection_enabled": {},
+      "enforcement_mode": {},
+      "enforcement_zones": {},
+      "portscan_allow_sources": {},
+      "portscan_detection_enabled": {},
+      "require_tier_agreement": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/anomaly/metrics/current": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/anomaly/settings": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "bandwidth_enabled": {},
+      "connections_enabled": {},
+      "contamination": {},
+      "cpu_threshold_percent": {},
+      "group_window_seconds": {},
+      "memory_threshold_percent": {},
+      "min_training_samples": {},
+      "normal_buffer_size": {},
+      "resource_sustain_seconds": {},
+      "resources_enabled": {},
+      "retrain_interval_minutes": {},
+      "score_threshold": {},
+      "upload_enabled": {},
+      "upload_threshold_mibps": {},
+      "zscore_threshold": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/anomaly/stats": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/anomaly/test/generate": {
+   "POST": {
+    "body": null,
+    "query": [
+     "anomaly_type"
+    ]
+   }
+  },
+  "/anomaly/training/baseline": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/anomaly/trends": {
+   "GET": {
+    "body": null,
+    "query": [
+     "hours"
+    ]
+   }
+  },
+  "/audit/config": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/audit/event-types": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/audit/logs": {
+   "GET": {
+    "body": null,
+    "query": [
+     "destination",
+     "event",
+     "exclude_events",
+     "exclude_statuses",
+     "limit",
+     "offset",
+     "source",
+     "status",
+     "time_end",
+     "time_start"
+    ]
+   }
+  },
+  "/backup/configure": {
+   "POST": {
+    "body": {
+     "fields": {
+      "destination": {},
+      "tier": {
+       "enum": [
+        "ssh",
+        "s3"
+       ]
+      }
+     },
+     "open": false,
+     "required": [
+      "destination",
+      "tier"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/backup/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/browser/blocks/{username}": {
+   "GET": {
+    "body": null,
+    "query": [
+     "days"
+    ]
+   }
+  },
+  "/browser/devices": {
+   "GET": {
+    "body": null,
+    "query": [
+     "candidates"
+    ]
+   }
+  },
+  "/browser/devices/{device_mac}/browser-only": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "browser_only": {}
+     },
+     "open": false,
+     "required": [
+      "browser_only"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/browser/policy/{username}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/browser/posture/requirements/{scope}/{target}": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "required": {}
+     },
+     "open": false,
+     "required": [
+      "required"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/browser/remote": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/browser/remote/guide": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/browser/remote/identity": {
+   "POST": {
+    "body": {
+     "fields": {
+      "device_mac": {},
+      "port": {},
+      "service": {
+       "enum": [
+        "https",
+        "ssh",
+        "sftp"
+       ]
+      }
+     },
+     "open": false,
+     "required": [
+      "device_mac",
+      "port",
+      "service"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/browser/remote/partners": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/browser/remote/partners/{partner_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "access_policy": {
+       "enum": [
+        "device_passkey",
+        "certificate_fido2"
+       ]
+      },
+      "name": {},
+      "relay_url": {}
+     },
+     "open": false,
+     "required": [
+      "access_policy",
+      "name",
+      "relay_url"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/browser/remote/resources": {
+   "POST": {
+    "body": {
+     "fields": {
+      "allowed_packages": {},
+      "device_grant_hours": {},
+      "device_mac": {},
+      "enabled": {},
+      "expires_at": {},
+      "extra_ports": {},
+      "identity": {},
+      "label": {},
+      "native_access": {},
+      "port": {},
+      "sensitive": {},
+      "service": {
+       "enum": [
+        "https",
+        "http",
+        "ssh",
+        "sftp",
+        "rdp",
+        "vnc",
+        "smb",
+        "tcp"
+       ]
+      },
+      "users": {}
+     },
+     "open": false,
+     "required": [
+      "device_mac",
+      "label",
+      "port",
+      "service",
+      "users"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/browser/remote/resources/{resource_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "allowed_packages": {},
+      "device_grant_hours": {},
+      "device_mac": {},
+      "enabled": {},
+      "expires_at": {},
+      "extra_ports": {},
+      "identity": {},
+      "label": {},
+      "native_access": {},
+      "port": {},
+      "sensitive": {},
+      "service": {
+       "enum": [
+        "https",
+        "http",
+        "ssh",
+        "sftp",
+        "rdp",
+        "vnc",
+        "smb",
+        "tcp"
+       ]
+      },
+      "users": {}
+     },
+     "open": false,
+     "required": [
+      "device_mac",
+      "label",
+      "port",
+      "service",
+      "users"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/browser/remote/settings": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "relay_url": {},
+      "requested_enabled": {},
+      "sensitive_unlock_minutes": {},
+      "unlock_minutes": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/browser/remote/transport/rotate": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/browser/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/cameras/devices": {
+   "GET": {
+    "body": null,
+    "query": [
+     "include_candidates"
+    ]
+   }
+  },
+  "/cameras/devices/{device_mac}/capability": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "camera_recorder": {},
+      "camera_target": {}
+     },
+     "open": false,
+     "required": [
+      "camera_recorder",
+      "camera_target"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/cameras/discover": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/cameras/grid": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/cameras/live/{session_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/cameras/live/{session_id}/keepalive": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/cameras/live/{session_id}/stream": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/cameras/mode": {
+   "POST": {
+    "body": {
+     "fields": {
+      "mode": {
+       "enum": [
+        "disabled",
+        "discover",
+        "preview"
+       ]
+      },
+      "reason": {}
+     },
+     "open": false,
+     "required": [
+      "mode"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/cameras/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/cameras/{device_mac}/credentials": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "password": {},
+      "username": {}
+     },
+     "open": false,
+     "required": [
+      "password",
+      "username"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/cameras/{device_mac}/frame": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/cameras/{device_mac}/live": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/cameras/{device_mac}/probe": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/cameras/{device_mac}/web-panel": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/certificates/ca/backup": {
+   "POST": {
+    "body": {
+     "fields": {
+      "include_intermediate": {},
+      "include_root": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/certificates/ca/backups": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/certificates/ca/restore/{backup_id}": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/certificates/ca/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/certificates/crl/regenerate": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/certificates/custom/issue": {
+   "POST": {
+    "body": {
+     "fields": {
+      "classical_key_algo": {},
+      "domain": {},
+      "register_dns": {},
+      "register_dns_ip": {},
+      "san_domains": {},
+      "san_ips": {},
+      "signature_algorithm": {},
+      "validity_days": {}
+     },
+     "open": false,
+     "required": [
+      "domain"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/certificates/custom/sign-csr": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/certificates/custom/{serial_number}": {
+   "DELETE": {
+    "body": null,
+    "query": [
+     "also_remove_dns_record",
+     "confirm_ca_compromise",
+     "reason"
+    ]
+   }
+  },
+  "/certificates/custom/{serial_number}/download": {
+   "GET": {
+    "body": null,
+    "query": [
+     "bundle",
+     "fmt"
+    ]
+   }
+  },
+  "/certificates/details/{serial_number}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/certificates/device-service": {
+   "GET": {
+    "body": null,
+    "query": [
+     "device_mac"
+    ]
+   }
+  },
+  "/certificates/device-service/issue": {
+   "POST": {
+    "body": {
+     "fields": {
+      "csr_pem": {},
+      "device_mac": {},
+      "extra_dns_names": {},
+      "hostname": {},
+      "include_device_ip": {},
+      "key_format": {
+       "enum": [
+        "pem",
+        "p12"
+       ]
+      },
+      "p12_passphrase": {},
+      "profile": {
+       "enum": [
+        "server",
+        "client",
+        "server_client"
+       ]
+      },
+      "validity_days": {}
+     },
+     "open": false,
+     "required": [
+      "device_mac"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/certificates/device-service/{serial_number}": {
+   "DELETE": {
+    "body": null,
+    "query": [
+     "reason"
+    ]
+   }
+  },
+  "/certificates/device-service/{serial_number}/download": {
+   "GET": {
+    "body": null,
+    "query": [
+     "bundle"
+    ]
+   }
+  },
+  "/certificates/expiration/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/certificates/list": {
+   "GET": {
+    "body": null,
+    "query": [
+     "cert_type",
+     "limit",
+     "offset",
+     "status_filter"
+    ]
+   }
+  },
+  "/certificates/local/import-sign": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/certificates/local/issue": {
+   "POST": {
+    "body": {
+     "fields": {
+      "auto_renew": {},
+      "classical_key_algo": {},
+      "domain": {},
+      "extra_sans": {},
+      "ip": {},
+      "signature_algorithm": {},
+      "validity_days": {}
+     },
+     "open": false,
+     "required": [
+      "domain"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/certificates/local/list": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/certificates/local/records/{record_id}/address": {
+   "PATCH": {
+    "body": {
+     "fields": {
+      "ip": {},
+      "previous_ip": {}
+     },
+     "open": false,
+     "required": [
+      "ip",
+      "previous_ip"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/certificates/local/renew/{serial_number}": {
+   "POST": {
+    "body": {
+     "fields": {
+      "revoke_old": {},
+      "validity_days": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/certificates/local/{serial_number}": {
+   "DELETE": {
+    "body": null,
+    "query": [
+     "also_remove_dns_record",
+     "confirm_ca_compromise",
+     "reason"
+    ]
+   }
+  },
+  "/certificates/local/{serial_number}/download": {
+   "GET": {
+    "body": null,
+    "query": [
+     "bundle",
+     "fmt"
+    ]
+   }
+  },
+  "/certificates/mtls/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/certificates/mtls/toggle": {
+   "POST": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/certificates/revoke": {
+   "POST": {
+    "body": {
+     "fields": {
+      "confirm_ca_compromise": {},
+      "reason": {},
+      "serial_number": {}
+     },
+     "open": false,
+     "required": [
+      "serial_number"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/config/defaults": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/config/device-tags": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": null,
+    "query": [
+     "color",
+     "label",
+     "value"
+    ]
+   }
+  },
+  "/config/device-tags/{value}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/config/device-types": {
+   "POST": {
+    "body": null,
+    "query": [
+     "icon",
+     "label",
+     "value"
+    ]
+   }
+  },
+  "/config/device-types/{value}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/config/reset-defaults": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/config/ui-options": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/config/wifi-channels": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/config/wifi-channels/{country_code}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/config/wifi-security-modes": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": null,
+    "query": [
+     "label",
+     "value"
+    ]
+   }
+  },
+  "/config/wifi-security-modes/{value}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/config/zone-colors/{zone_id}": {
+   "PUT": {
+    "body": null,
+    "query": [
+     "color"
+    ]
+   }
+  },
+  "/config/zone-labels": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/config/zone-labels/{zone_id}": {
+   "PUT": {
+    "body": null,
+    "query": [
+     "label"
+    ]
+   }
+  },
+  "/config/{config_key}": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "value": {}
+     },
+     "open": false,
+     "required": [
+      "value"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/credentials": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/credentials/add": {
+   "POST": {
+    "body": {
+     "fields": {
+      "aaguid": {},
+      "backup_eligible": {},
+      "backup_state": {},
+      "credential_id": {},
+      "device_fingerprint": {},
+      "device_name": {},
+      "device_type": {},
+      "public_key": {},
+      "transports": {},
+      "user_agent": {}
+     },
+     "open": false,
+     "required": [
+      "credential_id",
+      "device_name",
+      "device_type",
+      "public_key"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/credentials/register": {
+   "POST": {
+    "body": null,
+    "query": [
+     "credential_name"
+    ]
+   }
+  },
+  "/credentials/register/complete": {
+   "POST": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/credentials/remove": {
+   "POST": {
+    "body": {
+     "fields": {
+      "credential_id": {}
+     },
+     "open": false,
+     "required": [
+      "credential_id"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/credentials/set-primary": {
+   "POST": {
+    "body": {
+     "fields": {
+      "credential_id": {}
+     },
+     "open": false,
+     "required": [
+      "credential_id"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/credentials/stats": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/credentials/update": {
+   "POST": {
+    "body": {
+     "fields": {
+      "credential_id": {},
+      "device_name": {}
+     },
+     "open": false,
+     "required": [
+      "credential_id",
+      "device_name"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/credentials/{credential_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dashboard": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dashboard/aggregated": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dashboard/live-metrics": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/debug/wifi-popup-state": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices": {
+   "GET": {
+    "body": null,
+    "query": [
+     "limit",
+     "offset",
+     "status",
+     "zone"
+    ]
+   }
+  },
+  "/devices/admin-device-info": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/authorize": {
+   "POST": {
+    "body": {
+     "fields": {
+      "certificate_serial": {},
+      "device_uuid": {},
+      "duration_hours": {},
+      "mac_address": {},
+      "owner_username": {},
+      "zone": {}
+     },
+     "open": false,
+     "required": [
+      "mac_address",
+      "zone"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/devices/block": {
+   "POST": {
+    "body": {
+     "fields": {
+      "duration": {
+       "enum": [
+        "1h",
+        "24h",
+        "7d",
+        "30d",
+        "permanent"
+       ]
+      },
+      "mac_address": {},
+      "notes": {},
+      "reason": {
+       "enum": [
+        "suspicious",
+        "policy",
+        "unknown",
+        "unauthorized",
+        "other"
+       ]
+      },
+      "revoke_est_certificates": {}
+     },
+     "open": false,
+     "required": [
+      "duration",
+      "mac_address",
+      "reason"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/devices/confirm-device-trust": {
+   "POST": {
+    "body": {
+     "fields": {
+      "action": {
+       "enum": [
+        "confirm",
+        "deny"
+       ]
+      },
+      "certificate_serial": {},
+      "device_uuid": {}
+     },
+     "open": false,
+     "required": [
+      "action",
+      "device_uuid"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/devices/merge-proposals": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/merge-proposals/{mac}/accept": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/merge-proposals/{mac}/dismiss": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/recover-pre-admin": {
+   "POST": {
+    "body": null,
+    "query": [
+     "dry_run",
+     "target_zone"
+    ]
+   }
+  },
+  "/devices/revoke": {
+   "POST": {
+    "body": null,
+    "query": [
+     "mac_address"
+    ]
+   }
+  },
+  "/devices/scan": {
+   "POST": {
+    "body": {
+     "fields": {
+      "profile": {
+       "enum": [
+        "quick",
+        "standard",
+        "detailed"
+       ]
+      },
+      "target": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/devices/scan/{scan_id}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/stats": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/stream": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/stream/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/{device_id}/assign-zone": {
+   "POST": {
+    "body": {
+     "fields": {
+      "device_mac": {},
+      "device_name": {},
+      "zone_id": {}
+     },
+     "open": false,
+     "required": [
+      "device_mac",
+      "device_name",
+      "zone_id"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/devices/{device_id}/family-dns": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/{device_id}/isolate": {
+   "POST": {
+    "body": null,
+    "query": [
+     "device_name"
+    ]
+   }
+  },
+  "/devices/{device_id}/name": {
+   "PUT": {
+    "body": null,
+    "query": [
+     "name"
+    ]
+   }
+  },
+  "/devices/{device_id}/owner": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "username": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/devices/{device_id}/tags": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": null,
+    "query": [
+     "tag"
+    ]
+   }
+  },
+  "/devices/{device_id}/tags/{tag}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/{device_id}/zone-change-status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/{device_mac}/static-ip": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "ip_address": {}
+     },
+     "open": false,
+     "required": [
+      "ip_address"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/devices/{mac}/scan": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/{mac}/scan-results": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/devices/{mac}/zone": {
+   "POST": {
+    "body": {
+     "fields": {
+      "zone": {}
+     },
+     "open": false,
+     "required": [
+      "zone"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/discover-devices": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/apply-all": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/c2-suspects": {
+   "GET": {
+    "body": null,
+    "query": [
+     "limit"
+    ]
+   }
+  },
+  "/dns-filter/catalog": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/catalog/conditional/{catalog_id}/install": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/catalog/installed/{catalog_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/catalog/policies/{catalog_id}/install": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/catalog/refresh": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/catalog/sources/{catalog_id}/install": {
+   "POST": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/categories": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/categories/{category}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/categories/{category}/refresh": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/category-sources": {
+   "GET": {
+    "body": null,
+    "query": [
+     "category"
+    ]
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "category": {
+       "enum": [
+        "malware",
+        "phishing",
+        "ransomware",
+        "cryptojacking",
+        "adult",
+        "gambling",
+        "drugs",
+        "violence",
+        "weapons",
+        "dating",
+        "social_networks",
+        "streaming",
+        "games",
+        "shopping",
+        "news",
+        "advertising",
+        "tracker",
+        "audio_video",
+        "forums",
+        "webmail",
+        "chat",
+        "vpn",
+        "mixed_adult",
+        "warez",
+        "p2p",
+        "hacking",
+        "redirect",
+        "custom"
+       ]
+      },
+      "enabled": {},
+      "name": {},
+      "priority": {},
+      "refresh_hours": {},
+      "source_format": {
+       "enum": [
+        "ut1",
+        "hosts",
+        "txt",
+        "rpz",
+        "json",
+        "adblock",
+        "mf_register"
+       ]
+      },
+      "source_url": {}
+     },
+     "open": false,
+     "required": [
+      "category",
+      "name",
+      "source_url"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/category-sources/{source_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "enabled": {},
+      "name": {},
+      "priority": {},
+      "refresh_hours": {},
+      "source_format": {
+       "enum": [
+        "ut1",
+        "hosts",
+        "txt",
+        "rpz",
+        "json",
+        "adblock",
+        "mf_register"
+       ]
+      },
+      "source_url": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/category-sources/{source_id}/refresh": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/category-statistics": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/conditional/activate/{rule_id}": {
+   "POST": {
+    "body": null,
+    "query": [
+     "zone_id"
+    ]
+   }
+  },
+  "/dns-filter/conditional/activations": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/conditional/deactivate/{activation_id}": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/conditional/from-preset/{preset_name}": {
+   "POST": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/conditional/health": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/conditional/health/fix": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/conditional/log": {
+   "GET": {
+    "body": null,
+    "query": [
+     "limit",
+     "offset"
+    ]
+   }
+  },
+  "/dns-filter/conditional/presets": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/conditional/rules": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "blocked_domains": {},
+      "blocked_ports_tcp": {},
+      "blocked_ports_udp": {},
+      "description": {},
+      "device_ids": {},
+      "enabled": {},
+      "mode": {
+       "enum": [
+        "always",
+        "triggered"
+       ]
+      },
+      "name": {},
+      "schedule": {},
+      "timeout_minutes": {},
+      "trigger_domains": {},
+      "usernames": {},
+      "zone_ids": {}
+     },
+     "open": false,
+     "required": [
+      "name"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/conditional/rules/{rule_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "blocked_domains": {},
+      "blocked_ports_tcp": {},
+      "blocked_ports_udp": {},
+      "description": {},
+      "device_ids": {},
+      "enabled": {},
+      "mode": {
+       "enum": [
+        "always",
+        "triggered"
+       ]
+      },
+      "name": {},
+      "schedule": {},
+      "timeout_minutes": {},
+      "trigger_domains": {},
+      "usernames": {},
+      "zone_ids": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/conditional/statistics": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/conditional/test-trigger": {
+   "POST": {
+    "body": {
+     "fields": {
+      "domain": {},
+      "source_ip": {}
+     },
+     "open": false,
+     "required": [
+      "domain",
+      "source_ip"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/content-blocking/catalog": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/creators/{scope}/{target}": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "entries": {},
+      "lines": {},
+      "mode": {
+       "enum": [
+        "block",
+        "allow"
+       ]
+      }
+     },
+     "open": false,
+     "required": [
+      "mode"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/devices/overrides": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/devices/{device_uuid}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "blocked_sources": {},
+      "custom_blacklist": {},
+      "custom_sources": {},
+      "custom_whitelist": {},
+      "enabled": {},
+      "override_zone": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/devices/{device_uuid}/blacklist": {
+   "POST": {
+    "body": {
+     "fields": {
+      "domain": {}
+     },
+     "open": false,
+     "required": [
+      "domain"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/devices/{device_uuid}/lists": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/devices/{device_uuid}/policy": {
+   "POST": {
+    "body": null,
+    "query": [
+     "policy_id"
+    ]
+   }
+  },
+  "/dns-filter/domains": {
+   "GET": {
+    "body": null,
+    "query": [
+     "list_type",
+     "page",
+     "per_page",
+     "zone_id"
+    ]
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "comment": {},
+      "domain": {},
+      "expires_at": {},
+      "list_type": {
+       "enum": [
+        "whitelist",
+        "blacklist"
+       ]
+      },
+      "zone_id": {}
+     },
+     "open": false,
+     "required": [
+      "domain",
+      "list_type"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/domains/bulk": {
+   "POST": {
+    "body": {
+     "fields": {
+      "comment": {},
+      "domains": {},
+      "list_type": {
+       "enum": [
+        "whitelist",
+        "blacklist"
+       ]
+      },
+      "zone_id": {}
+     },
+     "open": false,
+     "required": [
+      "domains",
+      "list_type"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/domains/{domain_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/ech/observed": {
+   "GET": {
+    "body": null,
+    "query": [
+     "limit"
+    ]
+   }
+  },
+  "/dns-filter/effective-policy": {
+   "GET": {
+    "body": null,
+    "query": [
+     "device_uuid",
+     "role",
+     "username",
+     "zone_id"
+    ]
+   }
+  },
+  "/dns-filter/enhanced-lookup": {
+   "POST": {
+    "body": null,
+    "query": [
+     "device_uuid",
+     "domain",
+     "username",
+     "zone_id"
+    ]
+   }
+  },
+  "/dns-filter/entries/parse": {
+   "POST": {
+    "body": {
+     "fields": {
+      "entry_type": {
+       "enum": [
+        "domain",
+        "keyword",
+        "url_pattern",
+        "youtube_channel",
+        "youtube_video",
+        "social_handle"
+       ]
+      },
+      "lines": {}
+     },
+     "open": false,
+     "required": [
+      "lines"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/entries/resolve-channel": {
+   "POST": {
+    "body": {
+     "fields": {
+      "value": {}
+     },
+     "open": false,
+     "required": [
+      "value"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/keywords/preview": {
+   "POST": {
+    "body": {
+     "fields": {
+      "matching": {
+       "enum": [
+        "exact",
+        "inflections",
+        "fuzzy"
+       ]
+      },
+      "sentence": {},
+      "terms": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/list-assignments": {
+   "GET": {
+    "body": null,
+    "query": [
+     "scope"
+    ]
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "action": {
+       "enum": [
+        "block",
+        "allow"
+       ]
+      },
+      "device_uuid": {},
+      "enabled": {},
+      "list_id": {},
+      "priority": {},
+      "role": {},
+      "scope": {
+       "enum": [
+        "zone",
+        "device",
+        "user",
+        "role",
+        "all"
+       ]
+      },
+      "source_id": {},
+      "username": {},
+      "zone_id": {}
+     },
+     "open": false,
+     "required": [
+      "action",
+      "scope"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/list-assignments/{assignment_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/lists": {
+   "GET": {
+    "body": null,
+    "query": [
+     "list_type",
+     "page",
+     "per_page"
+    ]
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "description": {},
+      "domains": {},
+      "entry_type": {
+       "enum": [
+        "domain",
+        "keyword",
+        "url_pattern",
+        "youtube_channel",
+        "youtube_video",
+        "social_handle"
+       ]
+      },
+      "keyword_action": {
+       "enum": [
+        "block_page",
+        "hide_element"
+       ]
+      },
+      "keyword_match": {},
+      "keyword_matching": {
+       "enum": [
+        "exact",
+        "inflections",
+        "fuzzy"
+       ]
+      },
+      "list_type": {
+       "enum": [
+        "whitelist",
+        "blacklist"
+       ]
+      },
+      "name": {}
+     },
+     "open": false,
+     "required": [
+      "list_type",
+      "name"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/lists/{list_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "description": {},
+      "domains": {},
+      "keyword_action": {
+       "enum": [
+        "block_page",
+        "hide_element"
+       ]
+      },
+      "keyword_match": {},
+      "keyword_matching": {
+       "enum": [
+        "exact",
+        "inflections",
+        "fuzzy"
+       ]
+      },
+      "list_type": {
+       "enum": [
+        "whitelist",
+        "blacklist"
+       ]
+      },
+      "name": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/lookup": {
+   "GET": {
+    "body": null,
+    "query": [
+     "device_uuid",
+     "domain",
+     "zone_id"
+    ]
+   }
+  },
+  "/dns-filter/p2p-block": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "enabled": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/p2p-block/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/policies": {
+   "GET": {
+    "body": null,
+    "query": [
+     "include_templates"
+    ]
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "allow_device_override": {},
+      "allow_user_override": {},
+      "category_rules": {},
+      "content_blocking": {},
+      "custom_blacklist": {},
+      "custom_whitelist": {},
+      "description": {},
+      "is_template": {},
+      "name": {},
+      "override_direction": {
+       "enum": [
+        "both",
+        "restrictive_only",
+        "permissive_only"
+       ]
+      },
+      "priority": {},
+      "safe_search": {}
+     },
+     "open": false,
+     "required": [
+      "name"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/policies/from-kids-preset": {
+   "POST": {
+    "body": {
+     "fields": {
+      "policy_name": {},
+      "zone_id": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/policies/from-template": {
+   "POST": {
+    "body": {
+     "fields": {
+      "description": {},
+      "name": {},
+      "template_id": {}
+     },
+     "open": false,
+     "required": [
+      "template_id"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/policies/templates": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/policies/{policy_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "allow_device_override": {},
+      "allow_user_override": {},
+      "category_rules": {},
+      "content_blocking": {},
+      "custom_blacklist": {},
+      "custom_whitelist": {},
+      "description": {},
+      "enabled": {},
+      "is_template": {},
+      "name": {},
+      "override_direction": {
+       "enum": [
+        "both",
+        "restrictive_only",
+        "permissive_only"
+       ]
+      },
+      "priority": {},
+      "safe_search": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/policy-assignments": {
+   "GET": {
+    "body": null,
+    "query": [
+     "policy_id",
+     "scope"
+    ]
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "allow_device_override": {},
+      "allow_user_override": {},
+      "device_uuid": {},
+      "excluded_device_uuids": {},
+      "excluded_usernames": {},
+      "override_direction": {
+       "enum": [
+        "both",
+        "restrictive_only",
+        "permissive_only"
+       ]
+      },
+      "policy_id": {},
+      "role": {},
+      "scope": {
+       "enum": [
+        "zone",
+        "device",
+        "user",
+        "role",
+        "all"
+       ]
+      },
+      "username": {},
+      "zone_id": {}
+     },
+     "open": false,
+     "required": [
+      "policy_id",
+      "scope"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/policy-assignments/{assignment_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/policy-statistics": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/roles/{slug}/lists": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/roles/{slug}/policy": {
+   "POST": {
+    "body": null,
+    "query": [
+     "excluded_device_uuids",
+     "excluded_usernames",
+     "policy_id"
+    ]
+   }
+  },
+  "/dns-filter/scheduler/jobs": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/scheduler/sync": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/settings": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "c2_enabled": {},
+      "c2_interval_cv_threshold": {},
+      "c2_interval_enabled": {},
+      "c2_interval_history_max_age_seconds": {},
+      "c2_interval_history_samples": {},
+      "c2_interval_max_seconds": {},
+      "c2_interval_min_samples": {},
+      "c2_interval_min_seconds": {},
+      "c2_subdomain_threshold": {},
+      "c2_window_seconds": {},
+      "content_blocking": {},
+      "default_refresh_interval": {},
+      "doh_block_zones": {},
+      "idn_homograph_action": {},
+      "log_blocked_queries": {},
+      "max_list_size": {},
+      "rpz_ttl": {},
+      "safe_search_device_uuids": {},
+      "safe_search_roles": {},
+      "safe_search_router_wide": {},
+      "safe_search_usernames": {},
+      "safe_search_youtube_strict": {},
+      "safe_search_zones": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/sources": {
+   "GET": {
+    "body": null,
+    "query": [
+     "page",
+     "per_page"
+    ]
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "api_key_secret_ref": {},
+      "auth_scheme": {
+       "enum": [
+        "none",
+        "header",
+        "query"
+       ]
+      },
+      "catalog_id": {},
+      "catalog_sequence": {},
+      "category": {
+       "enum": [
+        "security",
+        "adult",
+        "productivity",
+        "advertising",
+        "custom",
+        "other"
+       ]
+      },
+      "description": {},
+      "enabled": {},
+      "expected_sha256": {},
+      "format": {
+       "enum": [
+        "txt",
+        "hosts",
+        "rpz",
+        "json",
+        "adblock",
+        "openphish",
+        "gsb_api_v4"
+       ]
+      },
+      "list_type": {
+       "enum": [
+        "whitelist",
+        "blacklist"
+       ]
+      },
+      "mirror_path": {},
+      "name": {},
+      "origin": {
+       "enum": [
+        "gadnet",
+        "external"
+       ]
+      },
+      "refresh_interval_minutes": {},
+      "url": {}
+     },
+     "open": false,
+     "required": [
+      "name",
+      "url"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/sources/{source_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "api_key_secret_ref": {},
+      "auth_scheme": {
+       "enum": [
+        "none",
+        "header",
+        "query"
+       ]
+      },
+      "category": {
+       "enum": [
+        "security",
+        "adult",
+        "productivity",
+        "advertising",
+        "custom",
+        "other"
+       ]
+      },
+      "description": {},
+      "enabled": {},
+      "format": {
+       "enum": [
+        "txt",
+        "hosts",
+        "rpz",
+        "json",
+        "adblock",
+        "openphish",
+        "gsb_api_v4"
+       ]
+      },
+      "list_type": {
+       "enum": [
+        "whitelist",
+        "blacklist"
+       ]
+      },
+      "name": {},
+      "refresh_interval_minutes": {},
+      "url": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/sources/{source_id}/refresh": {
+   "POST": {
+    "body": null,
+    "query": [
+     "force"
+    ]
+   }
+  },
+  "/dns-filter/statistics": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/users/{username}/lists": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/users/{username}/policy": {
+   "POST": {
+    "body": null,
+    "query": [
+     "excluded_device_uuids",
+     "policy_id"
+    ]
+   }
+  },
+  "/dns-filter/zones/{zone_id}": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "blacklist_enabled": {},
+      "enabled_sources": {},
+      "override_mode": {
+       "enum": [
+        "merge",
+        "zone_only",
+        "global_only"
+       ]
+      },
+      "whitelist_enabled": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-filter/zones/{zone_id}/apply": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/zones/{zone_id}/lists": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-filter/zones/{zone_id}/policy": {
+   "POST": {
+    "body": null,
+    "query": [
+     "excluded_device_uuids",
+     "excluded_usernames",
+     "policy_id"
+    ]
+   }
+  },
+  "/dns-protocol/apply": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-protocol/audit-events": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-protocol/dnssec/insecure-domains": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "domain": {}
+     },
+     "open": false,
+     "required": [
+      "domain"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-protocol/dnssec/insecure-domains/{domain}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-protocol/dnssec/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-protocol/dnssec/update-anchor": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-protocol/resolver-presets": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-protocol/resolvers": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "address": {},
+      "confirm_external": {},
+      "enabled": {},
+      "name": {},
+      "port": {},
+      "priority": {},
+      "protocol": {
+       "enum": [
+        "dot",
+        "plain",
+        "doq"
+       ]
+      },
+      "tls_hostname": {}
+     },
+     "open": false,
+     "required": [
+      "address",
+      "name"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-protocol/resolvers/from-preset": {
+   "POST": {
+    "body": null,
+    "query": [
+     "preset"
+    ]
+   }
+  },
+  "/dns-protocol/resolvers/health": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns-protocol/resolvers/reorder": {
+   "POST": {
+    "body": {
+     "fields": {
+      "resolver_ids": {}
+     },
+     "open": false,
+     "required": [
+      "resolver_ids"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/dns-protocol/resolvers/{resolver_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "address": {},
+      "confirm_external": {},
+      "enabled": {},
+      "name": {},
+      "port": {},
+      "priority": {},
+      "protocol": {
+       "enum": [
+        "dot",
+        "plain",
+        "doq"
+       ]
+      },
+      "tls_hostname": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-protocol/settings": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "allow_plain_fallback": {},
+      "dnssec_enabled": {},
+      "dnssec_mode": {
+       "enum": [
+        "strict",
+        "permissive"
+       ]
+      },
+      "doh_discovery_enabled": {},
+      "doh_response_padding_enabled": {},
+      "doh_server_enabled": {},
+      "doh_server_endpoint": {},
+      "doh_server_port": {},
+      "doh_server_zones": {},
+      "domain_insecure_list": {},
+      "doq_server_enabled": {},
+      "doq_server_port": {},
+      "doq_server_zones": {},
+      "dot_health_probe_name": {},
+      "dot_tls_idle_timeout_sec": {},
+      "harden_dnssec_stripped": {},
+      "upstream_protocol": {
+       "enum": [
+        "dot",
+        "plain",
+        "doq"
+       ]
+      }
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/dns-protocol/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/dns/stats": {
+   "GET": {
+    "body": null,
+    "query": [
+     "hours",
+     "top_n"
+    ]
+   }
+  },
+  "/est/certificates": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/est/certificates/{serial}": {
+   "DELETE": {
+    "body": null,
+    "query": [
+     "reason"
+    ]
+   }
+  },
+  "/est/config": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "allowed_zones": {},
+      "bind_source_mac": {},
+      "cert_validity_days": {},
+      "enabled": {},
+      "pq_issuance_enabled": {},
+      "pqc_transport_mode": {
+       "enum": [
+        "hybrid",
+        "strict"
+       ]
+      },
+      "reenroll_enabled": {},
+      "token_ttl_seconds": {}
+     },
+     "open": false,
+     "required": [
+      "bind_source_mac",
+      "cert_validity_days",
+      "enabled",
+      "pq_issuance_enabled",
+      "pqc_transport_mode",
+      "reenroll_enabled",
+      "token_ttl_seconds"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/est/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/est/tokens": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "bind_source_mac": {},
+      "common_name": {},
+      "device_mac": {},
+      "device_name": {},
+      "profile": {
+       "enum": [
+        "client",
+        "server",
+        "server_client"
+       ]
+      },
+      "san_domains": {},
+      "san_ips": {},
+      "signature_algorithm": {
+       "enum": [
+        "classical",
+        "pq"
+       ]
+      },
+      "ttl_seconds": {},
+      "validity_days": {}
+     },
+     "open": false,
+     "required": [
+      "common_name"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/est/tokens/{token_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/events": {
+   "GET": {
+    "body": null,
+    "query": [
+     "channels"
+    ]
+   }
+  },
+  "/federation": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/federation/answer": {
+   "POST": {
+    "body": {
+     "fields": {
+      "confirm": {},
+      "document": {}
+     },
+     "open": false,
+     "required": [
+      "confirm",
+      "document"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/answer/preview": {
+   "POST": {
+    "body": {
+     "fields": {
+      "document": {}
+     },
+     "open": false,
+     "required": [
+      "document"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/challenges": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/federation/fleets": {
+   "POST": {
+    "body": {
+     "fields": {
+      "document": {},
+      "fingerprint": {}
+     },
+     "open": false,
+     "required": [
+      "document",
+      "fingerprint"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/fleets/remove": {
+   "POST": {
+    "body": {
+     "fields": {
+      "fingerprint": {}
+     },
+     "open": false,
+     "required": [
+      "fingerprint"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/key/policy": {
+   "POST": {
+    "body": {
+     "fields": {
+      "agreed": {},
+      "days": {},
+      "mode": {}
+     },
+     "open": false,
+     "required": [
+      "mode"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/key/rotate": {
+   "POST": {
+    "body": {
+     "fields": {
+      "reason": {}
+     },
+     "open": false,
+     "required": [
+      "reason"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/membership-request": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/federation/offers": {
+   "POST": {
+    "body": {
+     "fields": {
+      "document": {}
+     },
+     "open": false,
+     "required": [
+      "document"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/passports": {
+   "POST": {
+    "body": {
+     "fields": {
+      "document": {}
+     },
+     "open": false,
+     "required": [
+      "document"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/passports/remove": {
+   "POST": {
+    "body": {
+     "fields": {
+      "fingerprint": {}
+     },
+     "open": false,
+     "required": [
+      "fingerprint"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/revocations": {
+   "POST": {
+    "body": {
+     "fields": {
+      "document": {}
+     },
+     "open": false,
+     "required": [
+      "document"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/routers": {
+   "POST": {
+    "body": {
+     "fields": {
+      "confirm": {},
+      "fingerprint": {},
+      "label": {}
+     },
+     "open": false,
+     "required": [
+      "confirm",
+      "fingerprint"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/routers/names": {
+   "POST": {
+    "body": {
+     "fields": {
+      "fingerprint": {},
+      "names": {}
+     },
+     "open": false,
+     "required": [
+      "fingerprint"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/routers/offer": {
+   "POST": {
+    "body": {
+     "fields": {
+      "fingerprint": {},
+      "rotate_secret": {}
+     },
+     "open": false,
+     "required": [
+      "fingerprint"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/routers/remove": {
+   "POST": {
+    "body": {
+     "fields": {
+      "fingerprint": {}
+     },
+     "open": false,
+     "required": [
+      "fingerprint"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/routers/resume": {
+   "POST": {
+    "body": {
+     "fields": {
+      "fingerprint": {}
+     },
+     "open": false,
+     "required": [
+      "fingerprint"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/routers/suspend": {
+   "POST": {
+    "body": {
+     "fields": {
+      "fingerprint": {},
+      "reason": {}
+     },
+     "open": false,
+     "required": [
+      "fingerprint"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/routers/terms": {
+   "POST": {
+    "body": {
+     "fields": {
+      "allowed_zones": {},
+      "fingerprint": {},
+      "relay": {},
+      "services": {}
+     },
+     "open": false,
+     "required": [
+      "fingerprint"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/federation/verify": {
+   "POST": {
+    "body": {
+     "fields": {
+      "document": {}
+     },
+     "open": false,
+     "required": [
+      "document"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/firewall/reload": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/firewall/terminal/execute": {
+   "POST": {
+    "body": {
+     "fields": {
+      "command": {}
+     },
+     "open": false,
+     "required": [
+      "command"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/gdpr/erase": {
+   "POST": {
+    "body": {
+     "fields": {
+      "cert_serial": {},
+      "device_uuid": {},
+      "email": {},
+      "mac": {},
+      "mode": {
+       "enum": [
+        "delete",
+        "pseudonymize"
+       ]
+      },
+      "user": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/gdpr/export": {
+   "POST": {
+    "body": {
+     "fields": {
+      "cert_serial": {},
+      "device_uuid": {},
+      "email": {},
+      "mac": {},
+      "user": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/generate-setup-qr": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/generate-setup-qr-initial": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/geoblock/config": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "countries": {},
+      "country_directions": {},
+      "direction": {},
+      "enabled": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/geoblock/database/upload": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/geoblock/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/geoip/database": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/geoip/download": {
+   "POST": {
+    "body": {
+     "fields": {
+      "account_id": {},
+      "license_key": {}
+     },
+     "open": false,
+     "required": [
+      "account_id",
+      "license_key"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/geoip/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/geoip/updates": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "account_id": {},
+      "interval_hours": {
+       "enum": [
+        6,
+        12,
+        24
+       ]
+      },
+      "license_key": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/geoip/upload": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/guardian/requests": {
+   "GET": {
+    "body": null,
+    "query": [
+     "status"
+    ]
+   }
+  },
+  "/guardian/requests/{request_id}/approve": {
+   "POST": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/guardian/requests/{request_id}/deny": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/guardian/requests/{request_id}/extend": {
+   "POST": {
+    "body": {
+     "fields": {
+      "minutes": {}
+     },
+     "open": false,
+     "required": [
+      "minutes"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/guardian/requests/{request_id}/revoke": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/internet-access": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/internet-access/preview": {
+   "GET": {
+    "body": null,
+    "query": [
+     "destination_ip",
+     "destination_port",
+     "mac",
+     "username",
+     "zone_id"
+    ]
+   }
+  },
+  "/internet-access/profiles": {
+   "POST": {
+    "body": {
+     "fields": {
+      "cidrs": {},
+      "description": {},
+      "dns_lists": {},
+      "domains": {},
+      "name": {},
+      "ports": {},
+      "template_id": {}
+     },
+     "open": false,
+     "required": [
+      "name"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/internet-access/profiles/{profile_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "cidrs": {},
+      "description": {},
+      "dns_lists": {},
+      "domains": {},
+      "name": {},
+      "ports": {},
+      "template_id": {}
+     },
+     "open": false,
+     "required": [
+      "name"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/internet-access/rules": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "enabled": {},
+      "learn": {},
+      "mode": {
+       "enum": [
+        "allow_all",
+        "allowlist",
+        "block_all",
+        "games_vod"
+       ]
+      },
+      "note": {},
+      "profiles": {},
+      "schedule": {},
+      "scope": {
+       "enum": [
+        "zone",
+        "role",
+        "user",
+        "device"
+       ]
+      },
+      "services": {},
+      "target": {}
+     },
+     "open": false,
+     "required": [
+      "mode",
+      "scope",
+      "target"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/internet-access/rules/{rule_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/internet-access/rules/{rule_id}/suggestions": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/maintenance/backup/run": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/maintenance/backup/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/maintenance/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/metrics/history": {
+   "GET": {
+    "body": null,
+    "query": [
+     "series",
+     "window"
+    ]
+   }
+  },
+  "/network-access": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "allowed_networks": {},
+      "use_static_config": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/network-access/networks": {
+   "POST": {
+    "body": {
+     "fields": {
+      "cidr": {},
+      "description": {},
+      "enabled": {}
+     },
+     "open": false,
+     "required": [
+      "cidr"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/network-access/networks/{cidr}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network-access/networks/{cidr}/toggle": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network-access/test": {
+   "POST": {
+    "body": {
+     "fields": {
+      "ip_address": {}
+     },
+     "open": false,
+     "required": [
+      "ip_address"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/network-map/": {
+   "GET": {
+    "body": null,
+    "query": [
+     "device_type",
+     "include_offline",
+     "zone"
+    ]
+   }
+  },
+  "/network-map/connection-rules": {
+   "POST": {
+    "body": {
+     "fields": {
+      "all_traffic": {},
+      "direction": {
+       "enum": [
+        "bidirectional",
+        "from_to",
+        "to_from"
+       ]
+      },
+      "duration_hours": {},
+      "from_device": {},
+      "from_device_uuid": {},
+      "ports": {},
+      "protocols": {},
+      "rule_type": {
+       "enum": [
+        "allow_communication",
+        "see_network",
+        "block_communication",
+        "log_only",
+        "priority_traffic",
+        "rate_limited",
+        "scheduled_access",
+        "internet_only",
+        "hub_only",
+        "quarantine"
+       ]
+      },
+      "temporary": {},
+      "to_device": {},
+      "to_device_uuid": {},
+      "user_specific": {}
+     },
+     "open": false,
+     "required": [
+      "rule_type"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/network-map/connection-rules/{rule_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network-map/connection-rules/{rule_id}/audit": {
+   "GET": {
+    "body": null,
+    "query": [
+     "limit"
+    ]
+   }
+  },
+  "/network-map/connection-rules/{rule_id}/reorder": {
+   "PATCH": {
+    "body": {
+     "fields": {
+      "direction": {}
+     },
+     "open": false,
+     "required": [
+      "direction"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/network-map/connections": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network-map/connections/device/{device_identifier}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network-map/device/{mac_address}": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "description": {},
+      "device_type": {},
+      "name": {},
+      "parameters": {},
+      "tags": {},
+      "zone": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/network-map/device/{mac_address}/position": {
+   "POST": {
+    "body": {
+     "fields": {
+      "x": {},
+      "y": {}
+     },
+     "open": false,
+     "required": [
+      "x",
+      "y"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/network-map/devices": {
+   "GET": {
+    "body": null,
+    "query": [
+     "device_type",
+     "include_offline",
+     "zone"
+    ]
+   }
+  },
+  "/network-map/discover": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network-map/positions/bulk": {
+   "POST": {
+    "body": {
+     "fields": {
+      "updates": {}
+     },
+     "open": false,
+     "required": [
+      "updates"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/network-map/positions/reset": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network-map/reachability/{mac_address}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network-map/search": {
+   "GET": {
+    "body": null,
+    "query": [
+     "device_type",
+     "limit",
+     "q",
+     "zone_id"
+    ]
+   }
+  },
+  "/network-map/stats": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network-map/topology": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network/pool-utilization": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network/switch": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network/switch/discover": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network/switch/snmp": {
+   "POST": {
+    "body": {
+     "fields": {
+      "auth_key": {},
+      "auth_protocol": {
+       "enum": [
+        "sha",
+        "sha224",
+        "sha256",
+        "sha384",
+        "sha512"
+       ]
+      },
+      "ip": {},
+      "priv_key": {},
+      "priv_protocol": {
+       "enum": [
+        "aes128",
+        "aes192",
+        "aes256",
+        "aes192c",
+        "aes256c"
+       ]
+      },
+      "uplink_port": {},
+      "username": {}
+     },
+     "open": false,
+     "required": [
+      "auth_key",
+      "auth_protocol",
+      "ip",
+      "priv_key",
+      "priv_protocol",
+      "username"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/network/switch/{mac}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network/switch/{mac}/credentials": {
+   "POST": {
+    "body": {
+     "fields": {
+      "password": {},
+      "username": {}
+     },
+     "open": false,
+     "required": [
+      "password",
+      "username"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/network/switch/{mac}/ports": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network/switch/{mac}/ports/{port}": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "vlan_id": {}
+     },
+     "open": false,
+     "required": [
+      "vlan_id"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/network/switch/{mac}/uplink": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "port": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/network/switch/{mac}/vlans": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network/switch/{mac}/vlans/sync": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network/switches/overview": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network/topology": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/network/topology/apply": {
+   "POST": {
+    "body": {
+     "fields": {
+      "confirm": {},
+      "expected_current_mode": {},
+      "mode": {}
+     },
+     "open": false,
+     "required": [
+      "confirm",
+      "expected_current_mode",
+      "mode"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/network/topology/redetect": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/pin-status/{setup_id}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/plugins": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/plugins/{plugin_id}": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "enabled": {}
+     },
+     "open": false,
+     "required": [
+      "enabled"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/policies/device": {
+   "POST": {
+    "body": {
+     "fields": {
+      "allowed_zones": {},
+      "device_mac": {},
+      "device_name": {},
+      "session_duration_hours": {},
+      "username": {}
+     },
+     "open": false,
+     "required": [
+      "allowed_zones",
+      "device_mac",
+      "device_name",
+      "username"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/policies/device/{username}/{device_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/policies/user/{username}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/ports": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/ports/segment-suggest": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/ports/wan-switch/confirm": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/ports/wan/backup": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "mode": {
+       "enum": [
+        "dhcp",
+        "static"
+       ]
+      },
+      "static_address": {},
+      "static_gateway": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/ports/wan/config": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "mac_clone": {},
+      "mode": {
+       "enum": [
+        "dhcp",
+        "static",
+        "pppoe"
+       ]
+      },
+      "pppoe_mtu": {},
+      "pppoe_password": {},
+      "pppoe_user": {},
+      "static_address": {},
+      "static_dns": {},
+      "static_gateway": {},
+      "vlan_id": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/ports/wan/failover": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "check_ips": {},
+      "enabled": {},
+      "fail_count": {},
+      "failback": {},
+      "hold_seconds": {},
+      "recover_count": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/ports/{mac}/dismiss": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/ports/{mac}/pin": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/ports/{mac}/restart": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/ports/{mac}/role": {
+   "POST": {
+    "body": {
+     "fields": {
+      "previous_wan_role": {
+       "enum": [
+        "off",
+        "lan"
+       ]
+      },
+      "role": {
+       "enum": [
+        "wan",
+        "wan2",
+        "lan",
+        "trunk",
+        "off",
+        "zone"
+       ]
+      },
+      "zone_id": {}
+     },
+     "open": false,
+     "required": [
+      "role"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/ports/{mac}/segment": {
+   "POST": {
+    "body": {
+     "fields": {
+      "dhcp_range_end": {},
+      "dhcp_range_start": {},
+      "gateway_v6": {},
+      "internet_access": {},
+      "ipv6_enabled": {},
+      "mode": {
+       "enum": [
+        "access",
+        "trunk"
+       ]
+      },
+      "subnet": {},
+      "subnet_v6": {},
+      "vlan_id": {},
+      "zone_id": {},
+      "zone_name": {}
+     },
+     "open": false,
+     "required": [
+      "dhcp_range_end",
+      "dhcp_range_start",
+      "subnet",
+      "vlan_id",
+      "zone_id",
+      "zone_name"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/ports/{mac}/settings": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "clear_mtu": {},
+      "description": {},
+      "link": {
+       "enum": [
+        "auto",
+        "10-half",
+        "10-full",
+        "100-half",
+        "100-full",
+        "1000-full",
+        "2500-full",
+        "5000-full",
+        "10000-full"
+       ]
+      },
+      "mtu": {},
+      "name": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/ports/{mac}/trunk": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "native": {},
+      "tagged": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/pqc/leaf/reissue": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/pqc/listener/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/pqc/listener/toggle": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/pqc/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/prewarm": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/printing/config": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "airprint_advertised_name": {},
+      "daily_bytes_quota": {},
+      "daily_page_quota": {},
+      "drain_timeout_sec": {},
+      "retention_hours": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/printing/devices": {
+   "GET": {
+    "body": null,
+    "query": [
+     "candidates"
+    ]
+   }
+  },
+  "/printing/devices/{device_mac}/capability": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "printer_consumer": {},
+      "printer_target": {}
+     },
+     "open": false,
+     "required": [
+      "printer_consumer",
+      "printer_target"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/printing/jobs": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/printing/jobs/{job_id}/cancel": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/printing/mode": {
+   "POST": {
+    "body": {
+     "fields": {
+      "mode": {
+       "enum": [
+        "disabled",
+        "privacy",
+        "audit"
+       ]
+      },
+      "reason": {}
+     },
+     "open": false,
+     "required": [
+      "mode"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/printing/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/push-protection/coverage": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/push-protection/messages": {
+   "POST": {
+    "body": {
+     "fields": {
+      "audience": {
+       "enum": [
+        "all",
+        "admins",
+        "user"
+       ]
+      },
+      "body": {},
+      "level": {
+       "enum": [
+        "info",
+        "alert"
+       ]
+      },
+      "title": {},
+      "user_uuid": {}
+     },
+     "open": false,
+     "required": [
+      "body",
+      "title"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/push-protection/native-devices": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/push-protection/recipients": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/push-protection/rules": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "action": {
+       "enum": [
+        "push_alert",
+        "block"
+       ]
+      },
+      "block_duration_minutes": {},
+      "block_remote_desktop_ports": {},
+      "blocked_domains": {},
+      "correlation_type": {
+       "enum": [
+        "udp_voice",
+        "tcp_chat",
+        "person_call",
+        "none"
+       ]
+      },
+      "custom_help_message": {},
+      "description": {},
+      "enabled": {},
+      "help_topic": {},
+      "name": {},
+      "rule_id": {},
+      "trigger_domain": {}
+     },
+     "open": false,
+     "required": [
+      "name",
+      "trigger_domain"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/push-protection/rules/{rule_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/push-protection/subscriptions": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/push-protection/subscriptions/{sub_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/push-protection/test-notification": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/push-protection/test-notification/{job_id}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/remote-network": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/remote-network/changes/{nonce}/{action}": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/remote-network/ddns": {
+   "PUT": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/remote-network/ddns/check": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/remote-network/peers": {
+   "POST": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/remote-network/peers/{identifier}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/remote-network/relay": {
+   "PUT": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/remote-network/server": {
+   "PUT": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/roles": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "defaults": {},
+      "description": {},
+      "name": {},
+      "slug": {}
+     },
+     "open": false,
+     "required": [
+      "name",
+      "slug"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/roles/{slug}": {
+   "DELETE": {
+    "body": null,
+    "query": [
+     "force"
+    ]
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PATCH": {
+    "body": {
+     "fields": {
+      "defaults": {},
+      "description": {},
+      "name": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/roles/{slug}/clone": {
+   "POST": {
+    "body": {
+     "fields": {
+      "description": {},
+      "name": {},
+      "slug": {}
+     },
+     "open": false,
+     "required": [
+      "name",
+      "slug"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/roles/{slug}/reset": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/routing/frr": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "bfd_min_rx_ms": {},
+      "bfd_min_tx_ms": {},
+      "bfd_multiplier": {},
+      "bgp_announced_prefixes": {},
+      "bgp_asn": {},
+      "bgp_blackhole_prefixes": {},
+      "bgp_enabled": {},
+      "bgp_neighbors": {},
+      "enabled": {},
+      "ospf_active_interfaces": {},
+      "ospf_enabled": {},
+      "ospf_networks": {},
+      "router_id": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/routing/frr/blackhole": {
+   "POST": {
+    "body": {
+     "fields": {
+      "prefix": {}
+     },
+     "open": false,
+     "required": [
+      "prefix"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/routing/multipath": {
+   "POST": {
+    "body": {
+     "fields": {
+      "description": {},
+      "destination": {},
+      "metric": {},
+      "nexthops": {},
+      "table": {}
+     },
+     "open": false,
+     "required": [
+      "nexthops"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/routing/policy-rules": {
+   "POST": {
+    "body": {
+     "fields": {
+      "description": {},
+      "destination": {},
+      "enabled": {},
+      "fwmark": {},
+      "iif": {},
+      "oif": {},
+      "priority": {},
+      "rule_id": {},
+      "source": {},
+      "table": {}
+     },
+     "open": false,
+     "required": [
+      "rule_id",
+      "table"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/routing/policy-rules/{rule_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/routing/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/routing/vpn-kill-switch": {
+   "POST": {
+    "body": {
+     "fields": {
+      "fwmark": {},
+      "gateway": {},
+      "priority": {},
+      "source_subnet": {},
+      "table": {},
+      "wg_interface": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/routing/wan-sqm": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "ack_filter": {},
+      "autorate_ingress": {},
+      "diffserv": {
+       "enum": [
+        "diffserv4",
+        "diffserv3",
+        "diffserv8",
+        "besteffort",
+        "voice"
+       ]
+      },
+      "download_kbps": {},
+      "enabled": {},
+      "interface": {},
+      "nat": {},
+      "overhead_preset": {
+       "enum": [
+        "none",
+        "ethernet",
+        "pppoe-ptm",
+        "pppoe-llc",
+        "bridged-ptm",
+        "docsis"
+       ]
+      },
+      "upload_kbps": {},
+      "wash": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/rum": {
+   "POST": {
+    "body": {
+     "fields": {
+      "marks": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/security-news/feed": {
+   "GET": {
+    "body": null,
+    "query": [
+     "url"
+    ]
+   }
+  },
+  "/security-news/sources": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/session-policies/active-sessions": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/session-policies/active-sessions/{session_id}/terminate": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/session-policies/stats": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/session-user": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/settings/health-checks": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/settings/network-diagnostics": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/settings/sections": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/settings/{section}": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "expected_values": {},
+      "values": {}
+     },
+     "open": false,
+     "required": [
+      "values"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/setup/manual-token": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/setup/manual-token-initial": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/setup/status/{setup_id}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/smart-home/devices": {
+   "GET": {
+    "body": null,
+    "query": [
+     "candidates"
+    ]
+   }
+  },
+  "/smart-home/devices/{device_mac}/capability": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "cast_discoverer": {},
+      "cast_receiver": {}
+     },
+     "open": false,
+     "required": [
+      "cast_discoverer",
+      "cast_receiver"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/smart-home/knobs": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "avahi_log_level": {},
+      "cast_receiver_tcp_ports": {},
+      "cast_receiver_udp_ports": {},
+      "mdns_filter_drop_log_limit": {}
+     },
+     "open": false,
+     "required": [
+      "avahi_log_level",
+      "cast_receiver_tcp_ports",
+      "cast_receiver_udp_ports",
+      "mdns_filter_drop_log_limit"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/smart-home/reflector/toggle": {
+   "POST": {
+    "body": {
+     "fields": {
+      "enabled": {}
+     },
+     "open": false,
+     "required": [
+      "enabled"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/smart-home/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/sni-mode": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "expected_mode": {
+       "enum": [
+        "off",
+        "monitor",
+        "hide"
+       ]
+      },
+      "mode": {
+       "enum": [
+        "off",
+        "monitor",
+        "hide"
+       ]
+      }
+     },
+     "open": false,
+     "required": [
+      "mode"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/sni-mode/observations": {
+   "GET": {
+    "body": null,
+    "query": [
+     "limit"
+    ]
+   }
+  },
+  "/ssh": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/ssh/admin-password": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/ssh/enabled": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "allow_root": {},
+      "enabled": {}
+     },
+     "open": false,
+     "required": [
+      "enabled"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/ssh/keys": {
+   "POST": {
+    "body": {
+     "fields": {
+      "account": {
+       "enum": [
+        "admin",
+        "root"
+       ]
+      },
+      "comment": {},
+      "public_key": {},
+      "source": {
+       "enum": [
+        "generated",
+        "uploaded"
+       ]
+      },
+      "verify_required": {}
+     },
+     "open": false,
+     "required": [
+      "public_key"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/ssh/keys/{key_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/ssh/sessions": {
+   "POST": {
+    "body": {
+     "fields": {
+      "account": {
+       "enum": [
+        "admin",
+        "root"
+       ]
+      },
+      "minutes": {},
+      "public_key": {}
+     },
+     "open": false,
+     "required": [
+      "minutes",
+      "public_key"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/ssh/sessions/{serial}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/system/control": {
+   "POST": {
+    "body": {
+     "fields": {
+      "action": {}
+     },
+     "open": false,
+     "required": [
+      "action"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/system/control/restart-app": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/system/control/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/system/health": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/system/readiness": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/system/readiness/heal": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/system/startup-status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/timeline/{kind}/{entity_id}": {
+   "GET": {
+    "body": null,
+    "query": [
+     "before",
+     "category",
+     "limit"
+    ]
+   }
+  },
+  "/tls-fingerprint/blocked-log": {
+   "GET": {
+    "body": null,
+    "query": [
+     "limit"
+    ]
+   }
+  },
+  "/tls-fingerprint/capture/start": {
+   "POST": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/tls-fingerprint/capture/stop": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/tls-fingerprint/enforcer/rules": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/tls-fingerprint/entries": {
+   "GET": {
+    "body": null,
+    "query": [
+     "action",
+     "fingerprint_type",
+     "page",
+     "per_page",
+     "search",
+     "zone_id"
+    ]
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "action": {
+       "enum": [
+        "block",
+        "allow",
+        "log"
+       ]
+      },
+      "description": {},
+      "expires_at": {},
+      "fingerprint_type": {
+       "enum": [
+        "ja3",
+        "ja4"
+       ]
+      },
+      "hash_value": {},
+      "label": {},
+      "zone_id": {}
+     },
+     "open": false,
+     "required": [
+      "hash_value"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/tls-fingerprint/entries/bulk": {
+   "POST": {
+    "body": {
+     "fields": {
+      "action": {
+       "enum": [
+        "block",
+        "allow",
+        "log"
+       ]
+      },
+      "fingerprint_type": {
+       "enum": [
+        "ja3",
+        "ja4"
+       ]
+      },
+      "hash_values": {},
+      "label": {},
+      "zone_id": {}
+     },
+     "open": false,
+     "required": [
+      "hash_values"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/tls-fingerprint/entries/{entry_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "action": {
+       "enum": [
+        "block",
+        "allow",
+        "log"
+       ]
+      },
+      "description": {},
+      "expires_at": {},
+      "label": {},
+      "zone_id": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/tls-fingerprint/feeds": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "default_action": {
+       "enum": [
+        "block",
+        "allow",
+        "log"
+       ]
+      },
+      "description": {},
+      "enabled": {},
+      "fingerprint_type": {
+       "enum": [
+        "ja3",
+        "ja4"
+       ]
+      },
+      "format": {
+       "enum": [
+        "txt",
+        "json",
+        "csv"
+       ]
+      },
+      "name": {},
+      "refresh_interval_minutes": {},
+      "url": {}
+     },
+     "open": false,
+     "required": [
+      "name",
+      "url"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/tls-fingerprint/feeds/{feed_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "default_action": {
+       "enum": [
+        "block",
+        "allow",
+        "log"
+       ]
+      },
+      "description": {},
+      "enabled": {},
+      "fingerprint_type": {
+       "enum": [
+        "ja3",
+        "ja4"
+       ]
+      },
+      "format": {
+       "enum": [
+        "txt",
+        "json",
+        "csv"
+       ]
+      },
+      "name": {},
+      "refresh_interval_minutes": {},
+      "url": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/tls-fingerprint/feeds/{feed_id}/refresh": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/tls-fingerprint/observed": {
+   "GET": {
+    "body": null,
+    "query": [
+     "limit"
+    ]
+   }
+  },
+  "/tls-fingerprint/statistics": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/tls-fingerprint/zones": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/tls-fingerprint/zones/{zone_id}": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "enabled": {},
+      "enforcement_mode": {
+       "enum": [
+        "block",
+        "log_only",
+        "disabled"
+       ]
+      },
+      "log_blocked_only": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/traffic-destinations": {
+   "GET": {
+    "body": null,
+    "query": [
+     "device_mac",
+     "direction",
+     "hours",
+     "limit",
+     "source",
+     "types"
+    ]
+   }
+  },
+  "/traffic-destinations/flows": {
+   "DELETE": {
+    "body": null,
+    "query": [
+     "confirm"
+    ]
+   },
+   "GET": {
+    "body": null,
+    "query": [
+     "device_mac",
+     "direction",
+     "limit",
+     "since_ts",
+     "until_ts"
+    ]
+   }
+  },
+  "/traffic-destinations/history": {
+   "GET": {
+    "body": null,
+    "query": [
+     "device_mac",
+     "range"
+    ]
+   }
+  },
+  "/updates/apply": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/check": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/compare": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/connect": {
+   "POST": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/updates/keys": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/keys/confirm": {
+   "POST": {
+    "body": {
+     "fields": {
+      "fingerprint": {}
+     },
+     "open": false,
+     "required": [
+      "fingerprint"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/updates/keys/reject": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/offline/guide": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/offline/package": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/offline/package/{platform}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/offline/program/{platform}": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/rollback": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/sbom/components": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/sbom/summary": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/schedule": {
+   "POST": {
+    "body": {
+     "fields": {
+      "at": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/updates/schedule/cancel": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/updates/vulnerabilities": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/users": {
+   "GET": {
+    "body": null,
+    "query": [
+     "filter_role",
+     "filter_status",
+     "limit",
+     "offset",
+     "search"
+    ]
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "display_name": {},
+      "policy_roles": {},
+      "roles": {},
+      "username": {}
+     },
+     "open": false,
+     "required": [
+      "username"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/users/stats": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/users/{username}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PATCH": {
+    "body": {
+     "fields": {
+      "display_name": {},
+      "policy_roles": {},
+      "roles": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/users/{username}/browser-code": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/users/{username}/browser-devtools": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "enabled": {}
+     },
+     "open": false,
+     "required": [
+      "enabled"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/users/{username}/browser-profile-code": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "code": {}
+     },
+     "open": false,
+     "required": [
+      "code"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/users/{username}/browsers": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/users/{username}/browsers/{session_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/users/{username}/disable": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/users/{username}/enable": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/users/{username}/enrol-link": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/users/{username}/member-certificate": {
+   "POST": {
+    "body": {
+     "fields": {
+      "pin": {}
+     },
+     "open": false,
+     "required": [
+      "pin"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/users/{username}/reset-passkey": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/users/{username}/sessions/invalidate": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/users/{username}/unlock": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/validate-setup-pin": {
+   "POST": {
+    "body": {
+     "fields": {
+      "pin": {},
+      "setup_id": {}
+     },
+     "open": false,
+     "required": [
+      "pin",
+      "setup_id"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/verify-admin-access": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/vm/browser/check": {
+   "POST": {
+    "body": {
+     "fields": {
+      "device_mac": {},
+      "url": {}
+     },
+     "open": false,
+     "required": [
+      "device_mac",
+      "url"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/vm/browser/check-resources": {
+   "POST": {
+    "body": {
+     "fields": {
+      "device_mac": {},
+      "url": {}
+     },
+     "open": false,
+     "required": [
+      "device_mac",
+      "url"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/vm/device/{mac}/info": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/vm/terminal/execute": {
+   "POST": {
+    "body": {
+     "fields": {
+      "command": {},
+      "device_mac": {}
+     },
+     "open": false,
+     "required": [
+      "command",
+      "device_mac"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/vm/zone-compatibility": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/voice/assistant/cancel": {
+   "POST": {
+    "body": {
+     "fields": {
+      "confirmation_token": {},
+      "conversation_id": {}
+     },
+     "open": false,
+     "required": [
+      "confirmation_token",
+      "conversation_id"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/voice/assistant/confirm": {
+   "POST": {
+    "body": {
+     "fields": {
+      "confirmation_token": {},
+      "conversation_id": {}
+     },
+     "open": false,
+     "required": [
+      "confirmation_token",
+      "conversation_id"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/voice/assistant/help": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/voice/assistant/plan": {
+   "POST": {
+    "body": {
+     "fields": {
+      "conversation_id": {},
+      "language": {
+       "enum": [
+        "pl",
+        "en"
+       ]
+      },
+      "prompt": {},
+      "voice_id": {
+       "enum": [
+        "darkman",
+        "gosia",
+        "mc_speech",
+        "lessac"
+       ]
+      }
+     },
+     "open": false,
+     "required": [
+      "conversation_id",
+      "prompt"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/voice/execute": {
+   "POST": {
+    "body": {
+     "fields": {
+      "language": {
+       "enum": [
+        "pl",
+        "en"
+       ]
+      },
+      "prompt": {},
+      "voice_id": {
+       "enum": [
+        "darkman",
+        "gosia",
+        "mc_speech",
+        "lessac"
+       ]
+      }
+     },
+     "open": false,
+     "required": [
+      "prompt"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/voice/history": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/voice/history/clear": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/voice/parse": {
+   "POST": {
+    "body": {
+     "fields": {
+      "language": {
+       "enum": [
+        "pl",
+        "en"
+       ]
+      },
+      "prompt": {},
+      "voice_id": {
+       "enum": [
+        "darkman",
+        "gosia",
+        "mc_speech",
+        "lessac"
+       ]
+      }
+     },
+     "open": false,
+     "required": [
+      "prompt"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/voice/presence": {
+   "POST": {
+    "body": {
+     "fields": {
+      "panel_id": {}
+     },
+     "open": false,
+     "required": [
+      "panel_id"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/voice/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/voice/stream-ticket": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/voice/transcribe": {
+   "POST": {
+    "body": {
+     "fields": {
+      "audio_base64": {}
+     },
+     "open": false,
+     "required": [
+      "audio_base64"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/voice/tts": {
+   "POST": {
+    "body": {
+     "fields": {
+      "language": {
+       "enum": [
+        "pl",
+        "en"
+       ]
+      },
+      "text": {},
+      "voice_id": {
+       "enum": [
+        "darkman",
+        "gosia",
+        "mc_speech",
+        "lessac"
+       ]
+      }
+     },
+     "open": false,
+     "required": [
+      "text"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/webauthn/client-error": {
+   "POST": {
+    "body": {
+     "fields": {
+      "client_capabilities": {},
+      "elapsed_ms": {},
+      "error_message": {},
+      "error_name": {},
+      "page_host": {},
+      "phase": {},
+      "platform": {},
+      "rp_id": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/webauthn/credentials": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/webauthn/credentials/{credential_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/webauthn/device-enrol-link": {
+   "POST": {
+    "body": {
+     "fields": {
+      "mac": {}
+     },
+     "open": false,
+     "required": [
+      "mac"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/webauthn/enrol-devices": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/webauthn/register/begin": {
+   "POST": {
+    "body": {
+     "fields": {
+      "credential_name": {},
+      "device_name": {},
+      "device_type": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/webauthn/register/complete": {
+   "POST": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/wifi/client-link": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wifi/config": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "ap_max_inactivity": {},
+      "auto_channel": {},
+      "band": {},
+      "beacon_interval": {},
+      "channel": {},
+      "channel_width": {},
+      "country_code": {},
+      "disable_legacy_rates": {},
+      "dtim_period": {},
+      "fragm_threshold": {},
+      "hidden": {},
+      "max_clients": {},
+      "password": {},
+      "pmf_mode": {},
+      "rts_threshold": {},
+      "security_mode": {},
+      "ssid": {},
+      "tx_power_dbm": {},
+      "wmm_enabled": {}
+     },
+     "open": false,
+     "required": [
+      "password",
+      "ssid"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/wifi/connection-profile": {
+   "POST": {
+    "body": {
+     "fields": {
+      "hidden": {},
+      "password": {},
+      "platform": {
+       "enum": [
+        "windows",
+        "apple",
+        "linux",
+        "qr"
+       ]
+      },
+      "security_mode": {},
+      "ssid": {}
+     },
+     "open": false,
+     "required": [
+      "password",
+      "platform",
+      "ssid"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/wifi/defaults": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wifi/generate-credentials": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wifi/password": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wifi/qr-code": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wifi/stations": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wifi/status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wireguard": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "open": true
+    },
+    "query": []
+   }
+  },
+  "/wp-agents": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wp-agents/config": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "direct_enabled": {},
+      "direct_port": {},
+      "relay_url": {}
+     },
+     "open": false,
+     "required": []
+    },
+    "query": []
+   }
+  },
+  "/wp-agents/enroll-tokens": {
+   "POST": {
+    "body": {
+     "fields": {
+      "enroll_token_ttl_seconds": {},
+      "heartbeat_timeout_s": {},
+      "install_method": {
+       "enum": [
+        "server",
+        "hosting"
+       ]
+      },
+      "label": {},
+      "settings": {},
+      "site_url": {},
+      "transport_mode": {
+       "enum": [
+        "relay",
+        "direct"
+       ]
+      }
+     },
+     "open": false,
+     "required": [
+      "label"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/wp-agents/{agent_id}": {
+   "DELETE": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wp-agents/{agent_id}/alerts": {
+   "GET": {
+    "body": null,
+    "query": [
+     "limit",
+     "offset"
+    ]
+   }
+  },
+  "/wp-agents/{agent_id}/alerts/ack": {
+   "POST": {
+    "body": {
+     "fields": {
+      "event_ids": {}
+     },
+     "open": false,
+     "required": [
+      "event_ids"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/wp-agents/{agent_id}/alerts/{event_id}/ack": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wp-agents/{agent_id}/alerts/{event_id}/diff": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wp-agents/{agent_id}/approve-baseline": {
+   "POST": {
+    "body": {
+     "fields": {
+      "baseline_hash": {}
+     },
+     "open": false,
+     "required": [
+      "baseline_hash"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/wp-agents/{agent_id}/owasp": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wp-agents/{agent_id}/revoke": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wp-agents/{agent_id}/settings": {
+   "PUT": {
+    "body": {
+     "fields": {
+      "heartbeat_timeout_s": {},
+      "label": {},
+      "settings": {},
+      "site_url": {}
+     },
+     "open": false,
+     "required": [
+      "heartbeat_timeout_s",
+      "label",
+      "settings"
+     ]
+    },
+    "query": []
+   }
+  },
+  "/wp-agents/{agent_id}/site": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/wp-agents/{agent_id}/software": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/zones": {
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "POST": {
+    "body": {
+     "fields": {
+      "bandwidth_limit_mbps": {},
+      "dhcp_domain_name": {},
+      "dhcp_enabled": {},
+      "dhcp_lease_time": {},
+      "dhcp_max_leases": {},
+      "dhcp_range_end": {},
+      "dhcp_range_start": {},
+      "dns_servers": {},
+      "flat_mode_ip_end": {},
+      "flat_mode_ip_start": {},
+      "gateway_v6": {},
+      "inter_zone_access": {},
+      "internet_access": {},
+      "ipv6_enabled": {},
+      "qos_priority": {},
+      "subnet": {},
+      "subnet_v6": {},
+      "upload_bandwidth_limit_mbps": {},
+      "vlan_id": {},
+      "zone_id": {},
+      "zone_name": {},
+      "zone_type": {}
+     },
+     "open": false,
+     "required": [
+      "subnet",
+      "zone_id",
+      "zone_name"
+     ]
+    },
+    "query": [
+     "accept_ipv6_unprotected"
+    ]
+   }
+  },
+  "/zones/ipv6-status": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/zones/statistics": {
+   "GET": {
+    "body": null,
+    "query": []
+   }
+  },
+  "/zones/{zone_id}": {
+   "DELETE": {
+    "body": null,
+    "query": [
+     "dry_run",
+     "force",
+     "target_zone_id"
+    ]
+   },
+   "GET": {
+    "body": null,
+    "query": []
+   },
+   "PUT": {
+    "body": {
+     "fields": {
+      "bandwidth_limit_mbps": {},
+      "dhcp_domain_name": {},
+      "dhcp_enabled": {},
+      "dhcp_lease_time": {},
+      "dhcp_max_leases": {},
+      "dhcp_range_end": {},
+      "dhcp_range_start": {},
+      "dns_servers": {},
+      "flat_mode_ip_end": {},
+      "flat_mode_ip_start": {},
+      "gateway_v6": {},
+      "inter_zone_access": {},
+      "internet_access": {},
+      "ipv6_enabled": {},
+      "qos_priority": {},
+      "subnet": {},
+      "subnet_v6": {},
+      "upload_bandwidth_limit_mbps": {},
+      "zone_name": {},
+      "zone_type": {
+       "enum": [
+        "admin",
+        "trusted",
+        "guest",
+        "iot",
+        "isolation",
+        "management",
+        "custom"
+       ]
+      }
+     },
+     "open": false,
+     "required": []
+    },
+    "query": [
+     "accept_ipv6_unprotected"
+    ]
+   }
+  },
+  "/zones/{zone_id}/devices/{device_id}/move": {
+   "POST": {
+    "body": null,
+    "query": []
+   }
+  }
+ }
+}

@@ -1,0 +1,15 @@
+{
+  "_comment": "F16.H3 — operator-supplied SHA-256 pins for UT1 Toulouse archives. After PGP-verifying the upstream tar.gz, compute its hash via `sha256sum` and add an entry below. Copy this file to ut1_archive_hashes.json (gitignored) and to /etc/gadnet/dns/ut1_archive_hashes.json on deploy. Set GADNET_UT1_ENFORCE_SHA256=1 in production env so missing/mismatching hashes fail-closed.",
+  "_format": "{ '<exact source_url>': '<sha256_hex>' }",
+  "_workflow": [
+    "1. wget --no-check-certificate <url> -O /tmp/ut1.tar.gz",
+    "2. gpg --verify /tmp/ut1.tar.gz.asc /tmp/ut1.tar.gz",
+    "3. sha256sum /tmp/ut1.tar.gz",
+    "4. Add entry: { \"<url>\": \"<sha256-from-step-3>\" }",
+    "5. Restart unbound config refresh / DNS source refresh."
+  ],
+  "https://dsi.ut-capitole.fr/blacklists/download/blacklists.tar.gz": "REPLACE_WITH_OPERATOR_VERIFIED_SHA256",
+  "https://dsi.ut-capitole.fr/blacklists/download/adult.tar.gz": "REPLACE_WITH_OPERATOR_VERIFIED_SHA256",
+  "https://dsi.ut-capitole.fr/blacklists/download/malware.tar.gz": "REPLACE_WITH_OPERATOR_VERIFIED_SHA256",
+  "https://dsi.ut-capitole.fr/blacklists/download/phishing.tar.gz": "REPLACE_WITH_OPERATOR_VERIFIED_SHA256"
+}

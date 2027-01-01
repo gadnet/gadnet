@@ -1,0 +1,12 @@
+{
+  "kind": "security",
+  "summary": "Fix online updates rolling back when restoring DNS firewall rules.",
+  "summary_pl": "Naprawa wycofywania aktualizacji online podczas odtwarzania reguł firewalla DNS.",
+  "fix": [
+    "Migrate DNS rate-limit meters atomically when updating older routers",
+    "Preserve IPv4 and IPv6 firewall protection during DNS configuration changes",
+    "Keep the previous firewall intact if a replacement transaction fails"
+  ],
+  "min_from": "0.1.69",
+  "reboot_required": true
+}

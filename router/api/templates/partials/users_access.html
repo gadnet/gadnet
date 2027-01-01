@@ -1,0 +1,37 @@
+<section id="users-access-panel" class="tab-content" role="tabpanel" aria-labelledby="users-tab-access" hidden>
+    <div class="card card-glass">
+        <div class="people-section-header">
+            <div><h2 class="card-title">{{ _('Sites and content access') }}</h2><p class="description">{{ _('Choose a person to manage their blocked sites, allowed sites and browser content.') }}</p></div>
+            <label for="users-access-person">{{ _('User') }} <select id="users-access-person" class="filter-input"></select></label>
+        </div>
+        <div id="users-access-summary"></div>
+        <div class="form-group">
+            <label for="users-access-mode">{{ _('Site access mode') }}</label>
+            <select id="users-access-mode" disabled>
+                <option value="inherit">{{ _('Use role and network rules') }}</option>
+                <option value="allow_all">{{ _('Block only the listed sites') }}</option>
+                <option value="allowlist">{{ _('Block everything except the allowlist') }}</option>
+                <option value="block_all">{{ _('Block internet access') }}</option>
+            </select>
+            <p class="form-hint" id="users-access-mode-hint"></p>
+            <p class="form-hint">{{ _('Security filters and restrictions of the device and network still apply. Website sign-in, images or videos may need additional domains on the allowlist.') }}</p>
+            <a href="/admin/internet-access">{{ _('Profiles and schedules') }}</a>
+        </div>
+    </div>
+    <div class="card card-glass">
+        <h2 class="card-title">{{ _('Sites') }}</h2>
+        <form id="users-site-form" class="users-site-form">
+            <label for="users-site-value">{{ _('Site domain') }}<input type="text" id="users-site-value" placeholder="example.com" required maxlength="253" autocapitalize="none" spellcheck="false"></label>
+            <label for="users-site-action">{{ _('Action') }}<select id="users-site-action"><option value="block">{{ _('Block') }}</option><option value="allow">{{ _('Allow (allowlist)') }}</option></select></label>
+            <button type="submit" class="btn btn-primary">{{ _('Add site') }}</button>
+        </form>
+        <label class="users-site-search" for="users-site-search">{{ _('Search sites') }} <input type="search" id="users-site-search"></label>
+        <div class="table-responsive"><table class="admin-table"><thead><tr><th>{{ _('Site domain') }}</th><th>{{ _('Action') }}</th><th>{{ _('Source') }}</th><th>{{ _('Actions') }}</th></tr></thead><tbody id="users-site-rows"></tbody></table></div>
+        <button type="button" class="btn btn-secondary" id="users-sites-more" hidden>{{ _('Show more') }}</button>
+        <p class="form-hint">{{ _('Entries inherited from a role or a shared list are shown with their source. Shared lists are edited in Domain Filtering.') }} <a href="/admin/dns-filter">{{ _('Domain Filtering') }}</a></p>
+    </div>
+    <div class="card card-glass"><h2 class="card-title">{{ _('Channels and profiles') }}</h2><div id="users-access-creators"></div></div>
+    <div class="card card-glass"><h2 class="card-title">{{ _('Blocked words') }}</h2><div id="users-access-words"></div></div>
+    <div class="card card-glass"><h2 class="card-title">{{ _('Developer tools') }}</h2><label class="users-access-switch"><input type="checkbox" id="users-access-devtools" disabled> {{ _('Allow developer tools in the GADNET Browser') }}</label><p class="form-hint">{{ _('Developer tools can disable browser content blocking on the open page. DNS filtering is not affected.') }}</p></div>
+    <p id="users-access-status" class="form-hint" role="status" aria-live="polite"></p>
+</section>

@@ -1,0 +1,426 @@
+{
+    "blocked_today": 127,
+    "device_stats": {
+        "total_devices": 18,
+        "online_devices": 12,
+        "offline_devices": 6,
+        "active_sessions": 8,
+        "new_devices_today": 1,
+        "devices_by_zone": {
+            "trusted": 7,
+            "iot": 5,
+            "guest": 2,
+            "dmz": 2,
+            "infrastructure": 1,
+            "quarantine": 1
+        },
+        "all_devices_by_zone": {
+            "trusted": 7,
+            "iot": 5,
+            "guest": 2,
+            "dmz": 2,
+            "infrastructure": 1,
+            "quarantine": 1,
+            "admin": 0
+        },
+        "devices_by_type": {
+            "laptop": 5,
+            "smartphone": 4,
+            "iot_sensor": 3,
+            "desktop": 3,
+            "server": 2,
+            "unknown": 1
+        }
+    },
+    "session_stats": {
+        "active_sessions": 8,
+        "active_users": 5,
+        "idle_sessions": 2,
+        "inactive_sessions": 1,
+        "last_24h_sessions": 12,
+        "total_policies": 6,
+        "policies_by_mode": {
+            "enforce": 4,
+            "monitor": 1,
+            "audit": 1
+        }
+    },
+    "user": {
+        "username": "admin",
+        "display_name": "Administrator",
+        "roles": [
+            "admin",
+            "super_admin"
+        ],
+        "is_admin": true,
+        "last_login": "2025-01-15T08:00:00Z"
+    },
+    "user_devices": [
+        {
+            "mac": "AA:BB:CC:DD:EE:01",
+            "name": "Komputer Biurowy #1",
+            "status": "online"
+        }
+    ],
+    "network_status": {
+        "router_ip": "192.168.1.1",
+        "router_status": "online",
+        "uptime": "10 days, 5 hours, 23 minutes",
+        "uptime_seconds": 883380,
+        "cpu_usage": 23.5,
+        "memory_usage": 45.2,
+        "temperature": 42
+    },
+    "recent_activity": [
+        {
+            "time": "2025-01-15T10:00:00Z",
+            "event": "Nowe urządzenie",
+            "device": "Samsung Galaxy S24",
+            "details": "Połączono do sieci Guest",
+            "severity": "info",
+            "icon": "smartphone",
+            "event_type": "Nowe urządzenie",
+            "message": "Nowe urządzenie: Połączono do sieci Guest",
+            "timestamp": "2025-01-15T10:00:00Z"
+        },
+        {
+            "time": "2025-01-15T10:29:00Z",
+            "event": "Alert bezpieczeństwa",
+            "device": "Unknown Device",
+            "details": "Przeniesiono do kwarantanny",
+            "severity": "warning",
+            "icon": "shield-alert",
+            "event_type": "Alert bezpieczeństwa",
+            "message": "Alert bezpieczeństwa: Przeniesiono do kwarantanny",
+            "timestamp": "2025-01-15T10:29:00Z"
+        },
+        {
+            "time": "2025-01-15T09:30:00Z",
+            "event": "Sesja rozpoczęta",
+            "user": "contractor_ext",
+            "details": "Dostęp z strefy DMZ",
+            "severity": "info",
+            "icon": "user-check",
+            "event_type": "Sesja rozpoczęta",
+            "message": "Sesja rozpoczęta: Dostęp z strefy DMZ",
+            "timestamp": "2025-01-15T09:30:00Z"
+        },
+        {
+            "time": "2025-01-15T10:15:00Z",
+            "event": "Zagrożenie zablokowane",
+            "source": "192.168.2.10",
+            "details": "Próba dostępu do złośliwej domeny",
+            "severity": "warning",
+            "icon": "shield-x",
+            "event_type": "Zagrożenie zablokowane",
+            "message": "Zagrożenie zablokowane: Próba dostępu do złośliwej domeny",
+            "timestamp": "2025-01-15T10:15:00Z"
+        },
+        {
+            "time": "2025-01-15T10:00:00Z",
+            "event": "Polityka zastosowana",
+            "user": "kzielinska",
+            "details": "Harmonogram dostępu aktywny",
+            "severity": "info",
+            "icon": "clock",
+            "event_type": "Polityka zastosowana",
+            "message": "Polityka zastosowana: Harmonogram dostępu aktywny",
+            "timestamp": "2025-01-15T10:00:00Z"
+        },
+        {
+            "time": "2025-01-15T09:45:00Z",
+            "event": "Nieudane logowanie",
+            "user": "admin",
+            "details": "Błędne hasło z IP 192.168.1.105",
+            "severity": "warning",
+            "icon": "user-x",
+            "event_type": "Nieudane logowanie",
+            "message": "Nieudane logowanie: Błędne hasło z IP 192.168.1.105",
+            "timestamp": "2025-01-15T09:45:00Z"
+        },
+        {
+            "time": "2025-01-14T18:00:00Z",
+            "event": "Urządzenie offline",
+            "device": "MacBook Projektant",
+            "details": "Rozłączono po 9h aktywności",
+            "severity": "info",
+            "icon": "wifi-off",
+            "event_type": "Urządzenie offline",
+            "message": "Urządzenie offline: Rozłączono po 9h aktywności",
+            "timestamp": "2025-01-14T18:00:00Z"
+        },
+        {
+            "time": "2025-01-15T09:00:00Z",
+            "event": "Certyfikat wygasa",
+            "certificate": "client-cert-012",
+            "details": "Wygasa za 7 dni",
+            "severity": "warning",
+            "icon": "file-warning",
+            "event_type": "Certyfikat wygasa",
+            "message": "Certyfikat wygasa: Wygasa za 7 dni",
+            "timestamp": "2025-01-15T09:00:00Z"
+        },
+        {
+            "time": "2025-01-15T08:30:00Z",
+            "event": "Backup wykonany",
+            "details": "Automatyczny backup konfiguracji",
+            "severity": "info",
+            "icon": "save",
+            "event_type": "Backup wykonany",
+            "message": "Backup wykonany: Automatyczny backup konfiguracji",
+            "timestamp": "2025-01-15T08:30:00Z"
+        },
+        {
+            "time": "2025-01-15T08:00:00Z",
+            "event": "Administrator zalogowany",
+            "user": "admin",
+            "details": "Logowanie z 192.168.1.100",
+            "severity": "info",
+            "icon": "log-in",
+            "event_type": "Administrator zalogowany",
+            "message": "Administrator zalogowany: Logowanie z 192.168.1.100",
+            "timestamp": "2025-01-15T08:00:00Z"
+        }
+    ],
+    "wifi_config": {
+        "networks": [
+            {
+                "ssid": "GADNET-Corporate",
+                "security": "WPA3-Enterprise",
+                "band": "5GHz",
+                "clients": 2
+            },
+            {
+                "ssid": "GADNET-IoT",
+                "security": "WPA2",
+                "band": "2.4GHz",
+                "clients": 4
+            },
+            {
+                "ssid": "GADNET-Guest",
+                "security": "WPA2/WPA3",
+                "band": "2.4GHz + 5GHz",
+                "clients": 1
+            },
+            {
+                "ssid": "GADNET-DMZ",
+                "security": "WPA3",
+                "band": "5GHz",
+                "clients": 1
+            }
+        ],
+        "total_clients": 8,
+        "channel_2g": 6,
+        "channel_5g": 36
+    },
+    "network_stats": {
+        "total_bandwidth": "1 Gbps",
+        "current_usage_in": "245.7 Mbps",
+        "current_usage_out": "89.3 Mbps",
+        "packets_in": 15847234,
+        "packets_out": 9876543,
+        "errors": 12,
+        "dropped": 3
+    },
+    "security_status": {
+        "firewall": "active",
+        "ids": "active",
+        "vpn": "disabled",
+        "zero_trust": "enabled",
+        "last_scan": "2025-01-15T09:00:00Z",
+        "threats_blocked_today": 127,
+        "rules_active": 156
+    },
+    "admin_device": {
+        "status": "connected",
+        "last_heartbeat": "2025-01-15T10:30:00Z",
+        "pending_devices": [
+            {
+                "mac_address": "AA:BB:CC:DD:EE:19",
+                "name": "Quarantined - Unknown Device",
+                "first_seen": "2025-01-15T10:29:00Z",
+                "zone": "quarantine",
+                "manufacturer": "Unknown"
+            }
+        ]
+    },
+    "quick_actions": {
+        "pending_approvals": 1,
+        "expiring_certificates": 2,
+        "policy_violations": 0,
+        "firmware_updates": 1
+    },
+    "system_info": {
+        "hostname": "gadnet-router",
+        "versions": {
+            "alpine_version": "3.19.1",
+            "kernel_version": "6.6.8-0-lts",
+            "app_version": "0.1.0"
+        },
+        "cpu": {
+            "usage_percent": 23.5,
+            "cores": 4,
+            "model": "Cortex-A76"
+        },
+        "memory": {
+            "usage_percent": 45.2,
+            "used_gb": 1.8,
+            "total_gb": 4.0
+        },
+        "disk": {
+            "usage_percent": 32.1,
+            "used_gb": 10.3,
+            "total_gb": 32.0
+        },
+        "uptime": {
+            "uptime_formatted": "10 days, 5 hours, 23 minutes",
+            "boot_time": "2025-01-05T04:37:00Z"
+        },
+        "cpu_temperature": {
+            "celsius": 42,
+            "available": true
+        }
+    },
+    "health_checks": {
+        "overall_status": "degraded",
+        "checks": {
+            "firewall": {
+                "status": "healthy",
+                "enabled": true,
+                "forward_rule_count": 43,
+                "zone_chains": {}
+            },
+            "bridges": {
+                "status": "healthy",
+                "bridges": {
+                    "br-lan": "up",
+                    "br-iot": "up",
+                    "br-guest": "up"
+                },
+                "up_count": 3,
+                "total": 3
+            },
+            "redis": {
+                "status": "healthy",
+                "latency_ms": 2.1,
+                "circuit_breaker": "closed"
+            },
+            "security_monitor": {
+                "status": "degraded",
+                "reason": "monitor_not_running",
+                "message": "Real-time security monitor has sent no heartbeat in the last 180 s — it never started or its loop stopped",
+                "remediation": "Settings → System Power → Restart Application; then check /var/log/gadnet/api.log for 'Starting real-time security monitoring' and 'Error in security monitoring loop'.",
+                "details": {
+                    "ttl": 180
+                },
+                "active_threats": 0,
+                "blocked_ips": 0
+            },
+            "wifi": {
+                "status": "healthy",
+                "interface": "wlan0",
+                "operational": "up"
+            },
+            "unbound": {
+                "status": "degraded",
+                "reason": "control_unavailable",
+                "message": "Unbound running but control unavailable",
+                "remediation": "Check remote-control and the control certificates in /etc/unbound/unbound.conf ('unbound-control-setup'), then 'rc-service unbound restart'."
+            },
+            "dnsmasq": {
+                "status": "healthy",
+                "message": "dnsmasq DHCP running"
+            }
+        }
+    },
+    "environment": {
+        "model": "Raspberry Pi 5 Model B Rev 1.0",
+        "hostname": "gadnet-router",
+        "app_version": "0.1.0",
+        "alpine_version": "3.19.1",
+        "kernel_version": "6.6.8-0-lts",
+        "cpu_model": "Cortex-A76",
+        "cpu_cores": 4,
+        "cpu_temp_c": 42.3,
+        "uptime_formatted": "10 days, 5 hours, 23 minutes",
+        "boot_time": "2025-01-05T04:37:00Z"
+    },
+    "security_summary": {
+        "threat_level": "low",
+        "blocked_24h": 127,
+        "failed_auth_24h": 4,
+        "rate_limited_24h": 9,
+        "anomaly_active": 1,
+        "ml_model_trained": true,
+        "ml_model_stale": false
+    },
+    "crypto_summary": {
+        "pqc_verdict": "ACTIVE",
+        "hybrid_active": true,
+        "hybrid_groups": [
+            "X25519MLKEM768",
+            "SecP256r1MLKEM768"
+        ],
+        "pq_listener_enabled": false,
+        "cert_expiry_soon": [
+            {
+                "name": "client-cert-012",
+                "days": 7
+            },
+            {
+                "name": "admin.gadnet leaf",
+                "days": 21
+            }
+        ]
+    },
+    "dns_summary": {
+        "qps": 4.7,
+        "queries_24h": 18234,
+        "blocked_24h": 1290,
+        "allowed_24h": 16944,
+        "top_blocked": [
+            {
+                "domain": "ads.doubleclick.net",
+                "count": 412
+            },
+            {
+                "domain": "telemetry.example.com",
+                "count": 233
+            },
+            {
+                "domain": "tracker.adnet.io",
+                "count": 118
+            },
+            {
+                "domain": "metrics.vendor.net",
+                "count": 64
+            },
+            {
+                "domain": "beacon.track.co",
+                "count": 41
+            }
+        ]
+    },
+    "attention": {
+        "items": [],
+        "sources": {
+            "updates": "ok",
+            "dns_filter": "ok",
+            "service_guard": "ok",
+            "backups": "ok",
+            "hardware": "ok",
+            "guardian": "ok",
+            "ips": "ok",
+            "certificates": "ok",
+            "ports": "ok"
+        }
+    },
+    "internet_connectivity": {
+        "status": "online",
+        "dns_ok": true,
+        "https_ok": true,
+        "targets_checked": 2,
+        "https_targets_ok": 2,
+        "unavailable": false
+    }
+}

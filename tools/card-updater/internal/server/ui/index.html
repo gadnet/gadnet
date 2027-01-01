@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GADNET Card Updater</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <img src="logo.png" alt="" width="40" height="40">
+  <div class="top__title">
+    <h1>GADNET Card Updater</h1>
+    <span class="muted" id="version"></span>
+  </div>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en">EN</button>
+    <button type="button" data-lang="pl">PL</button>
+  </div>
+</header>
+
+<main>
+  <section id="screen-cards" class="screen">
+    <aside class="card-guide" aria-labelledby="card-guide-title">
+      <h2 id="card-guide-title" data-t="guide.title"></h2>
+      <h3 data-t="guide.update"></h3>
+      <ol>
+        <li data-t="guide.removeRouterCard"></li>
+        <li data-t="guide.selectRouterCard"></li>
+        <li data-t="guide.startUpdate"></li>
+      </ol>
+      <h3 data-t="guide.install"></h3>
+      <ol>
+        <li data-t="guide.insertEmptyCard"></li>
+        <li data-t="guide.loadInstaller"></li>
+        <li data-t="guide.startInstall"></li>
+      </ol>
+      <p class="card-guide__finish" data-t="guide.refresh"></p>
+      <p data-t="guide.wait"></p>
+      <details class="card-guide__more">
+        <summary data-t="guide.otherOptions"></summary>
+        <p data-t="guide.keepOriginal"></p>
+        <p data-t="guide.restore"></p>
+      </details>
+    </aside>
+    <div class="card-selection">
+      <h2 data-t="cards.title"></h2>
+      <div class="note" id="package-note"></div>
+      <div class="note hidden" id="package-picker">
+        <h3 data-t="package.title"></h3>
+        <code class="package-path hidden" id="package-loaded-path"></code>
+        <p class="muted" data-t="package.lead"></p>
+        <div id="package-candidates" class="cards"></div>
+        <label class="package-label" for="package-path-input" data-t="package.path"></label>
+        <div class="package-controls">
+          <input type="text" class="package-path" id="package-path-input" spellcheck="false" autocomplete="off">
+          <button type="button" class="btn btn--ghost hidden" id="package-pick-btn" data-t="package.pick"></button>
+          <button type="button" class="btn btn--ghost" id="package-load-btn" data-t="package.load"></button>
+          <button type="button" class="btn btn--ghost" id="online-download" aria-describedby="online-note" disabled data-t="online.download"></button>
+        </div>
+        <p class="muted package-status" id="package-status" role="status"></p>
+        <p class="muted package-status hidden" id="online-note" role="status"></p>
+      </div>
+      <div class="note note--warn" data-t="cards.format"></div>
+      <div class="row">
+        <h3 data-t="cards.source"></h3>
+        <button type="button" class="btn btn--ghost" id="refresh" data-t="cards.refresh"></button>
+      </div>
+      <div id="cards" class="cards" aria-live="polite"></div>
+      <label class="check hidden" id="other-wrap">
+        <input type="checkbox" id="other">
+        <span data-t="cards.other"></span>
+      </label>
+      <div id="targets-wrap" class="hidden">
+        <h3 data-t="cards.target"></h3>
+        <div id="targets" class="cards"></div>
+      </div>
+      <div id="full-backup-wrap" class="note hidden">
+        <label class="check">
+          <input type="checkbox" id="full-backup">
+          <span data-t="backup.option"></span>
+        </label>
+        <p id="full-backup-help"></p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn--danger hidden" id="wipe" disabled data-t="cards.install"></button>
+        <button type="button" class="btn btn--primary" id="start" disabled data-t="cards.start"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-progress" class="screen hidden">
+    <h2 data-t="progress.title"></h2>
+    <p class="lead" id="progress-router"></p>
+    <div class="note note--warn" data-t="progress.keep"></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar"><div class="bar__fill" id="bar-fill"></div></div>
+    <p class="muted" id="bar-text"></p>
+    <p class="note hidden" id="progress-full-backup"></p>
+	<p class="note note--warn hidden" id="connection-warning" role="status" data-t="progress.disconnected"></p>
+  </section>
+
+  <section id="screen-done" class="screen hidden">
+    <div class="result result--ok"><h2 data-t="done.title"></h2></div>
+    <p class="lead hidden" id="done-release"></p>
+    <ol class="next">
+      <li data-t="done.step1"></li>
+      <li id="done-step2" data-t="done.step2"></li>
+      <li id="done-step3" data-t="done.step3"></li>
+    </ol>
+    <section class="backup note hidden" id="done-backup" aria-labelledby="backup-title">
+      <h3 id="backup-title" data-t="done.backupTitle"></h3>
+      <p data-t="done.backupKeep"></p>
+      <label for="done-folder" data-t="done.backupLocation"></label>
+      <input id="done-folder" class="backup__path" type="text" readonly spellcheck="false" aria-describedby="backup-location-help">
+      <p class="muted" id="backup-location-help" data-t="done.backupOpen"></p>
+      <button type="button" class="btn btn--ghost" id="copy-backup-path" data-t="done.backupCopy"></button>
+      <p class="muted" id="backup-copy-status" role="status"></p>
+      <ul>
+        <li data-t="done.backupArchive"></li>
+        <li data-t="done.backupDelete"></li>
+      </ul>
+    </section>
+    <div class="note note--warn" data-t="done.format"></div>
+    <p class="note hidden" id="done-full-backup"></p>
+    <div class="actions">
+      <button type="button" class="btn btn--primary" id="close" data-t="done.close"></button>
+    </div>
+  </section>
+
+  <section id="screen-failed" class="screen hidden">
+    <div class="result result--bad"><h2 data-t="failed.title"></h2></div>
+    <p class="lead" id="failed-reason"></p>
+    <details><summary data-t="failed.details"></summary><pre id="failed-detail"></pre></details>
+    <div class="note" id="failed-folder"></div>
+    <p class="note hidden" id="failed-full-backup"></p>
+    <div class="actions">
+      <button type="button" class="btn btn--primary" id="again" data-t="failed.again"></button>
+      <button type="button" class="btn btn--ghost" id="close2" data-t="done.close"></button>
+    </div>
+  </section>
+
+  <section id="screen-closed" class="screen hidden">
+    <h2 data-t="closed.title"></h2>
+  </section>
+</main>
+
+<dialog id="confirm">
+  <h3 data-t="confirm.title"></h3>
+  <p id="confirm-text"></p>
+  <p class="muted" id="confirm-settings" data-t="confirm.settings"></p>
+  <div class="actions">
+    <button type="button" class="btn btn--ghost" id="confirm-no" autofocus data-t="confirm.cancel"></button>
+    <button type="button" class="btn btn--danger" id="confirm-yes" data-t="cards.start"></button>
+  </div>
+</dialog>
+
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

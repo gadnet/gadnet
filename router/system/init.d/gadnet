@@ -1,0 +1,1108 @@
+#!/sbin/openrc-run
+
+description="GADNET Zero Trust Router Service"
+
+if [ -r /opt/gadnet/scripts/lib/openrc-logging.sh ]; then
+    . /opt/gadnet/scripts/lib/openrc-logging.sh
+else
+    log_timing() {
+        _phase="${1:-UNKNOWN}"; shift 2>/dev/null || true
+        logger -t "${RC_SVCNAME:-gadnet}" -p daemon.info -- "[TIMING][$_phase] $*"
+        case "$_phase" in
+            DEPEND)    einfo "[DEPEND] $*" ;;
+            START_PRE) einfo "[CHECK] $*" ;;
+            START)     einfo "[START] $*" ;;
+            STOP)      einfo "[STOP] $*" ;;
+            *)         einfo "[TIMING] $*" ;;
+        esac
+    }
+fi
+
+if [ -r /opt/gadnet/scripts/lib/dnsmasq-log-access.sh ]; then
+    . /opt/gadnet/scripts/lib/dnsmasq-log-access.sh
+else
+    fix_dnsmasq_log_access() {
+        ewarn "dnsmasq-log-access.sh missing — cannot grant dnsmasq group; DNS triggers may EACCES"
+        return 1
+    }
+fi
+
+if [ -r /opt/gadnet/scripts/lib/encrypted-store-access.sh ]; then
+    . /opt/gadnet/scripts/lib/encrypted-store-access.sh
+else
+    ensure_encrypted_store() {
+        ewarn "encrypted-store-access.sh missing — encrypted store not pre-provisioned"
+        return 0
+    }
+fi
+
+depend() {
+    need overlay-loaded
+    need redis
+    need net
+    need bridge-interfaces
+    need iptables-base
+
+    use logger
+
+    keyword -timeout
+
+    keyword -shutdown
+}
+
+GADNET_HOME="${GADNET_HOME:-/opt/gadnet}"
+GADNET_API_DIR="${GADNET_API_DIR:-${GADNET_HOME}/api}"
+GADNET_LOG_DIR="${GADNET_LOG_DIR:-/var/log/gadnet}"
+GADNET_RUN_DIR="${GADNET_RUN_DIR:-/var/run/gadnet}"
+GADNET_PID_FILE="${GADNET_PID_FILE:-${GADNET_RUN_DIR}/gadnet.pid}"
+
+GADNET_USER="${GADNET_USER:-gadnet}"
+GADNET_GROUP="${GADNET_GROUP:-gadnet}"
+
+PYTHON_CMD="${PYTHON_CMD:-/opt/gadnet/venv/bin/python3}"
+UVICORN_CMD="${UVICORN_CMD:-/opt/gadnet/venv/bin/uvicorn}"
+
+GADNET_HOST="${GADNET_HOST:-0.0.0.0}"
+GADNET_PORT="${GADNET_PORT:-8443}"
+GADNET_WORKERS="1"
+
+REDIS_WAIT_TIME="${REDIS_WAIT_TIME:-10}"
+REDIS_MAX_WAIT="${REDIS_MAX_WAIT:-30}"
+
+REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379/0}"
+REDIS_HOST="${REDIS_HOST:-127.0.0.1}"
+REDIS_PORT="${REDIS_PORT:-6379}"
+
+export GADNET_HOME
+export PYTHONPATH="${GADNET_HOME}:${PYTHONPATH}"
+export REDIS_URL
+PYTHON_PYCACHE_PREFIX="${PYTHON_PYCACHE_PREFIX:-/var/cache/gadnet/pycache}"
+export PYTHONPYCACHEPREFIX="${PYTHON_PYCACHE_PREFIX}"
+
+[ -f /etc/conf.d/gadnet.local ] && . /etc/conf.d/gadnet.local 2>/dev/null || true
+
+_GADNET_CONFIG_OK=1
+if [ -f /opt/gadnet/scripts/lib/load-system-conf.sh ]; then
+    . /opt/gadnet/scripts/lib/load-system-conf.sh
+    if ! load_system_conf strict; then
+        ewarn "Failed to load system.conf - start will be blocked"
+        _GADNET_CONFIG_OK=0
+    elif [ "${SYSTEM_CONF_DEPSCAN:-0}" = 1 ]; then
+        :
+    elif ! validate_required_vars GADNET_HOME GADNET_PORT REDIS_HOST REDIS_PORT; then
+        ewarn "Missing required configuration variables - start will be blocked"
+        _GADNET_CONFIG_OK=0
+    fi
+else
+    ewarn "Standardized loader not found - start will be blocked"
+    _GADNET_CONFIG_OK=0
+fi
+
+GADNET_USER="${GADNET_USER:-gadnet}"
+GADNET_GROUP="${GADNET_GROUP:-gadnet}"
+GADNET_HOME="${GADNET_HOME:-/opt/gadnet}"
+GADNET_API_DIR="${GADNET_API_DIR:-${GADNET_HOME}/api}"
+GADNET_LOG_DIR="${GADNET_LOG_DIR:-/var/log/gadnet}"
+GADNET_RUN_DIR="${GADNET_RUN_DIR:-/var/run/gadnet}"
+GADNET_PID_FILE="${GADNET_PID_FILE:-${GADNET_RUN_DIR}/gadnet.pid}"
+
+PYTHON_CMD="${PYTHON_CMD:-/opt/gadnet/venv/bin/python3}"
+UVICORN_CMD="${UVICORN_CMD:-/opt/gadnet/venv/bin/uvicorn}"
+
+GADNET_HOST="${GADNET_HOST:-${API_HOST:-0.0.0.0}}"
+GADNET_PORT="${GADNET_PORT:-8443}"
+GADNET_WORKERS="1"
+
+if [ -n "${GADNET_WORKERS_OVERRIDE}" ] && [ "${GADNET_WORKERS_OVERRIDE}" != "1" ]; then
+    ewarn "WARNING: GADNET_WORKERS_OVERRIDE was set to ${GADNET_WORKERS_OVERRIDE}"
+    ewarn "WARNING: This is NOT SUPPORTED - forcing GADNET_WORKERS=1"
+    ewarn "WARNING: Multi-worker mode causes initialization race conditions"
+    GADNET_WORKERS="1"
+fi
+
+STARTUP_TIMEOUT="${STARTUP_TIMEOUT:-600}"
+REDIS_WAIT_TIME="${REDIS_WAIT_TIME:-10}"
+
+SSL_CERT="${SSL_CERT:-/etc/gadnet/certs/server.pem}"
+SSL_KEY="${SSL_KEY:-/etc/gadnet/certs/server.key}"
+
+command="${PYTHON_CMD}"
+
+command_args="-m api.main"
+command_user="${GADNET_USER}:${GADNET_GROUP}"
+command_background=true
+pidfile="${GADNET_PID_FILE}"
+
+required_files="${GADNET_HOME}/api/main.py"
+
+fix_secrets_permissions() {
+    local fixed_count=0
+    local error_count=0
+
+    einfo "Checking and fixing secrets permissions..."
+
+    if ! groups gadnet 2>/dev/null | grep -q '\bgadnet\b'; then
+        einfo "  Fixing: Adding gadnet user to gadnet group..."
+        if usermod -a -G gadnet gadnet 2>/dev/null; then
+            einfo "  [OK] Added gadnet to gadnet group"
+            fixed_count=$((fixed_count + 1))
+        else
+            ewarn "  [FAIL] Failed to add gadnet to gadnet group"
+            error_count=$((error_count + 1))
+        fi
+    fi
+
+    if [ -f /etc/gadnet/config.env ]; then
+        local current_perms current_owner
+        current_perms=$(stat -c '%a' /etc/gadnet/config.env 2>/dev/null)
+        current_owner=$(stat -c '%U:%G' /etc/gadnet/config.env 2>/dev/null)
+
+        if [ "$current_perms" != "640" ]; then
+            einfo "  Fixing: Setting permissions on config.env to 640..."
+            if chmod 640 /etc/gadnet/config.env 2>/dev/null; then
+                einfo "  [OK] Set permissions to 640"
+                fixed_count=$((fixed_count + 1))
+            else
+                ewarn "  [FAIL] Failed to set permissions"
+                error_count=$((error_count + 1))
+            fi
+        fi
+
+        if [ "$current_owner" != "root:gadnet" ]; then
+            einfo "  Fixing: Setting ownership on config.env to root:gadnet..."
+            if chown root:gadnet /etc/gadnet/config.env 2>/dev/null; then
+                einfo "  [OK] Set ownership to root:gadnet"
+                fixed_count=$((fixed_count + 1))
+            else
+                ewarn "  [FAIL] Failed to set ownership"
+                error_count=$((error_count + 1))
+            fi
+        fi
+    fi
+
+    if [ ! -L /opt/gadnet/.env ] || [ "$(readlink /opt/gadnet/.env)" != "/etc/gadnet/config.env" ]; then
+        einfo "  Fixing: Creating/fixing symlink..."
+        rm -f /opt/gadnet/.env 2>/dev/null
+        if ln -sf /etc/gadnet/config.env /opt/gadnet/.env 2>/dev/null; then
+            chown -h gadnet:gadnet /opt/gadnet/.env 2>/dev/null
+            einfo "  [OK] Symlink created/fixed"
+            fixed_count=$((fixed_count + 1))
+        else
+            ewarn "  [FAIL] Failed to create symlink"
+            error_count=$((error_count + 1))
+        fi
+    fi
+
+    if [ $fixed_count -gt 0 ]; then
+        einfo "[FIXED] Fixed $fixed_count permission issue(s)"
+    fi
+
+    if [ $error_count -gt 0 ]; then
+        ewarn "[WARN] $error_count issue(s) could not be fixed automatically"
+        return 1
+    fi
+
+    return 0
+}
+
+fix_cert_permissions() {
+    local fixed_count=0
+    local error_count=0
+
+    einfo "Checking and fixing SSL certificate permissions..."
+
+    local cert_dir="/etc/gadnet/certs"
+    local ca_dir="/etc/gadnet/ca"
+
+    local server_key="${SSL_KEY:-${cert_dir}/server.key}"
+    local server_cert="${SSL_CERT:-${cert_dir}/server.pem}"
+    local setup_ap_key="${cert_dir}/setup-ap.key"
+    local setup_ap_cert="${cert_dir}/setup-ap.pem"
+
+    local ca_key="${cert_dir}/ca.key"
+    local ca_cert="${cert_dir}/ca.pem"
+    local root_ca_key="${ca_dir}/root_ca.key"
+    local root_ca_cert="${ca_dir}/root_ca.crt"
+    local intermediate_ca_key="${ca_dir}/intermediate_ca.key"
+    local intermediate_ca_cert="${ca_dir}/intermediate_ca.crt"
+
+    fix_directory() {
+        local dir="$1"
+        if [ -d "$dir" ]; then
+            local dir_perms dir_owner
+            dir_perms=$(stat -c '%a' "$dir" 2>/dev/null)
+            dir_owner=$(stat -c '%U:%G' "$dir" 2>/dev/null)
+
+            if [ "$dir_perms" != "750" ] || [ "$dir_owner" != "root:gadnet" ]; then
+                einfo "  Fixing: Directory $dir permissions..."
+                if chown root:gadnet "$dir" 2>/dev/null && chmod 750 "$dir" 2>/dev/null; then
+                    einfo "  [OK] Fixed $dir to 750 root:gadnet"
+                    fixed_count=$((fixed_count + 1))
+                else
+                    ewarn "  [FAIL] Could not fix $dir"
+                    error_count=$((error_count + 1))
+                fi
+            fi
+        fi
+    }
+
+    fix_directory "$cert_dir"
+    fix_directory "$ca_dir"
+
+    local fleet_key="${UPDATE_FLEET_KEY_PATH:-/etc/gadnet/fleet-attestation.key}"
+
+    for key_file in "$server_key" "$setup_ap_key" "$ca_key" "$root_ca_key" "$intermediate_ca_key" "$fleet_key"; do
+        if [ -f "$key_file" ]; then
+            local key_perms key_owner
+            key_perms=$(stat -c '%a' "$key_file" 2>/dev/null)
+            key_owner=$(stat -c '%U:%G' "$key_file" 2>/dev/null)
+
+            if [ "$key_perms" != "640" ] || [ "$key_owner" != "root:gadnet" ]; then
+                einfo "  Fixing: Key $key_file permissions..."
+                if chown root:gadnet "$key_file" 2>/dev/null && chmod 640 "$key_file" 2>/dev/null; then
+                    einfo "  [OK] Fixed $key_file to 640 root:gadnet"
+                    fixed_count=$((fixed_count + 1))
+                else
+                    ewarn "  [FAIL] Could not fix $key_file"
+                    error_count=$((error_count + 1))
+                fi
+            fi
+        fi
+    done
+
+    for cert_file in "$server_cert" "$setup_ap_cert" "$ca_cert" "$root_ca_cert" "$intermediate_ca_cert"; do
+        if [ -f "$cert_file" ]; then
+            local cert_perms=$(stat -c '%a' "$cert_file" 2>/dev/null)
+            local cert_owner=$(stat -c '%U:%G' "$cert_file" 2>/dev/null)
+
+            if [ "$cert_perms" != "644" ] || [ "$cert_owner" != "root:gadnet" ]; then
+                einfo "  Fixing: Cert $cert_file permissions..."
+                if chown root:gadnet "$cert_file" 2>/dev/null && chmod 644 "$cert_file" 2>/dev/null; then
+                    einfo "  [OK] Fixed $cert_file to 644 root:gadnet"
+                    fixed_count=$((fixed_count + 1))
+                else
+                    ewarn "  [FAIL] Could not fix $cert_file"
+                    error_count=$((error_count + 1))
+                fi
+            fi
+        fi
+    done
+
+    local wg_dir="/etc/gadnet/wireguard"
+    if [ -d "$wg_dir" ]; then
+        local wg_dir_perms=$(stat -c '%a' "$wg_dir" 2>/dev/null)
+        local wg_dir_owner=$(stat -c '%U:%G' "$wg_dir" 2>/dev/null)
+
+        if [ "$wg_dir_perms" != "700" ] || [ "$wg_dir_owner" != "root:root" ]; then
+            einfo "  Fixing: WireGuard directory $wg_dir permissions..."
+            if chown root:root "$wg_dir" 2>/dev/null && chmod 700 "$wg_dir" 2>/dev/null; then
+                einfo "  [OK] Fixed $wg_dir to 700 root:root"
+                fixed_count=$((fixed_count + 1))
+            else
+                ewarn "  [FAIL] Could not fix $wg_dir"
+                error_count=$((error_count + 1))
+            fi
+        fi
+
+        if [ -f "$wg_dir/private.key" ]; then
+            local wg_key_perms=$(stat -c '%a' "$wg_dir/private.key" 2>/dev/null)
+            local wg_key_owner=$(stat -c '%U:%G' "$wg_dir/private.key" 2>/dev/null)
+
+            if [ "$wg_key_perms" != "600" ] || [ "$wg_key_owner" != "root:root" ]; then
+                einfo "  Fixing: WireGuard private key permissions..."
+                if chown root:root "$wg_dir/private.key" 2>/dev/null && chmod 600 "$wg_dir/private.key" 2>/dev/null; then
+                    einfo "  [OK] Fixed $wg_dir/private.key to 600 root:root"
+                    fixed_count=$((fixed_count + 1))
+                else
+                    ewarn "  [FAIL] Could not fix $wg_dir/private.key"
+                    error_count=$((error_count + 1))
+                fi
+            fi
+        fi
+
+        if [ -f "$wg_dir/public.key" ]; then
+            local wg_pub_perms=$(stat -c '%a' "$wg_dir/public.key" 2>/dev/null)
+            local wg_pub_owner=$(stat -c '%U:%G' "$wg_dir/public.key" 2>/dev/null)
+
+            if [ "$wg_pub_perms" != "644" ] || [ "$wg_pub_owner" != "root:root" ]; then
+                einfo "  Fixing: WireGuard public key permissions..."
+                if chown root:root "$wg_dir/public.key" 2>/dev/null && chmod 644 "$wg_dir/public.key" 2>/dev/null; then
+                    einfo "  [OK] Fixed $wg_dir/public.key to 644 root:root"
+                    fixed_count=$((fixed_count + 1))
+                else
+                    ewarn "  [FAIL] Could not fix $wg_dir/public.key"
+                    error_count=$((error_count + 1))
+                fi
+            fi
+        fi
+    fi
+
+    if [ $fixed_count -gt 0 ]; then
+        einfo "[FIXED] Fixed $fixed_count certificate permission issue(s)"
+    fi
+
+    if [ $error_count -gt 0 ]; then
+        ewarn "[WARN] $error_count certificate issue(s) could not be fixed"
+        return 1
+    fi
+
+    return 0
+}
+
+prepare_wifi_interface() {
+    einfo "Preparing WiFi interface (optional)..."
+
+    local wifi_modules="cfg80211 brcmfmac iwlwifi rtl8xxxu rtl8192cu rtl8188eu mt7601u rt2800usb"
+    for mod in $wifi_modules; do
+        if ! [ -d "/sys/module/$mod" ]; then
+            modprobe "$mod" 2>/dev/null || true
+        fi
+    done
+
+    if command -v rfkill >/dev/null 2>&1; then
+        rfkill unblock wifi 2>/dev/null || true
+        rfkill unblock all 2>/dev/null || true
+    fi
+
+    local _wifi_phy_present=0
+    local _phy_wait=0
+    local _phy_timeout=5
+    while : ; do
+        for _phy in /sys/class/ieee80211/phy*; do
+            [ -e "$_phy" ] && { _wifi_phy_present=1; break; }
+        done
+        [ "$_wifi_phy_present" -eq 1 ] && break
+        for _wl in /sys/class/net/wl*; do
+            [ -e "$_wl" ] && { _wifi_phy_present=1; break; }
+        done
+        [ "$_wifi_phy_present" -eq 1 ] && break
+        if [ ! -d /sys/module/brcmfmac ] && [ ! -d /sys/module/cfg80211 ]; then
+            break
+        fi
+        [ "$_phy_wait" -ge "$_phy_timeout" ] && break
+        _phy_wait=$((_phy_wait + 1))
+        sleep 1
+    done
+    if [ "$_wifi_phy_present" -eq 0 ] && [ "$_phy_wait" -gt 0 ]; then
+        ewarn "  Wireless driver loaded but no PHY after ${_phy_wait}s"
+    fi
+
+    if [ "$_wifi_phy_present" -eq 1 ] && command -v iw >/dev/null 2>&1; then
+        _wifi_country="${WIFI_COUNTRY:-PL}"
+        case "$_wifi_country" in
+            [A-Z][A-Z]) : ;;
+            *)
+                ewarn "  Invalid WIFI_COUNTRY '$_wifi_country' - using PL"
+                _wifi_country="PL"
+                ;;
+        esac
+        iw reg set "$_wifi_country" 2>/dev/null || true
+        sleep 1
+    fi
+
+    local wifi_iface=""
+    local detect_timeout=15
+    local detect_count=0
+
+    if [ -f "/etc/gadnet/wifi-control.conf" ]; then
+        if ! command -v load_role_conf >/dev/null 2>&1 &&
+            [ -r /opt/gadnet/scripts/lib/load-system-conf.sh ]; then
+            . /opt/gadnet/scripts/lib/load-system-conf.sh
+        fi
+        load_role_conf /etc/gadnet/wifi-control.conf || true
+        if [ -n "${SETUP_AP_INTERFACE:-}" ] && [ -d "/sys/class/net/$SETUP_AP_INTERFACE" ]; then
+            wifi_iface="$SETUP_AP_INTERFACE"
+        fi
+    fi
+
+    if [ -z "$wifi_iface" ]; then
+        for _wl in /sys/class/net/wl*; do
+            [ -e "$_wl" ] && { wifi_iface=${_wl##*/}; break; }
+        done
+    fi
+
+    while [ -z "$wifi_iface" ] && [ "$_wifi_phy_present" -eq 1 ] && [ $detect_count -lt $detect_timeout ]; do
+        detect_count=$((detect_count + 1))
+        if [ $((detect_count % 5)) -eq 0 ]; then
+            einfo "  Waiting for WiFi interface... (${detect_count}s/${detect_timeout}s)"
+        fi
+        sleep 1
+        for _wl in /sys/class/net/wl*; do
+            [ -e "$_wl" ] && { wifi_iface=${_wl##*/}; break; }
+        done
+    done
+
+    if [ -z "$wifi_iface" ]; then
+        ewarn "No wireless interface found - operating in Ethernet-only mode"
+        ewarn "WiFi Setup AP will not be available"
+        return 0
+    fi
+
+    einfo "  Wireless interface detected: $wifi_iface"
+
+    if ! ip link show "$wifi_iface" 2>/dev/null | grep -q "state UP\|UNKNOWN"; then
+        if ! ip link set "$wifi_iface" up 2>/dev/null; then
+            if command -v rfkill >/dev/null 2>&1; then
+                rfkill unblock all 2>/dev/null || true
+                sleep 1
+            fi
+            if ! ip link set "$wifi_iface" up 2>/dev/null; then
+                ewarn "Interface $wifi_iface exists but cannot be activated"
+                return 0
+            fi
+        fi
+        einfo "  Interface $wifi_iface brought UP"
+    else
+        einfo "  Interface $wifi_iface already UP"
+    fi
+
+    if [ ! -L /etc/gadnet ]; then
+        mkdir -p /etc/gadnet 2>/dev/null || true
+        _wc_tmp=$(mktemp /run/wifi-control.XXXXXX 2>/dev/null || true)
+        if [ -n "$_wc_tmp" ]; then
+            printf 'SETUP_AP_INTERFACE=%s\n' "$wifi_iface" > "$_wc_tmp" \
+                && chmod 0644 "$_wc_tmp" \
+                && mv -fT "$_wc_tmp" /etc/gadnet/wifi-control.conf 2>/dev/null \
+                || rm -f "$_wc_tmp"
+        fi
+    fi
+
+    einfo "  WiFi interface $wifi_iface ready"
+    return 0
+}
+
+start_pre() {
+    if [ -r /opt/gadnet/scripts/lib/lbu-store-lock.sh ]; then
+        . /opt/gadnet/scripts/lib/lbu-store-lock.sh
+        lbu_store_lock_prepare || { eerror "Cannot prepare LBU store lock"; return 1; }
+    fi
+    if [ ! -r /opt/gadnet/scripts/lib/null-device.sh ]; then
+        eerror "null-device.sh missing - cannot verify /dev/null"
+        return 1
+    fi
+    . /opt/gadnet/scripts/lib/null-device.sh
+    if ! ensure_runtime_devices; then
+        eerror "Cannot repair standard I/O and entropy devices - refusing to start gadnet"
+        return 1
+    fi
+    if [ -f /run/gadnet-overlay-degraded ]; then
+        eerror "overlay degraded ($(cat /run/gadnet-overlay-degraded 2>/dev/null)) - refusing to start"
+        eerror "evidence: SD .gadnet-logs/ and /var/lib/gadnet/boot-stages.log"
+        return 1
+    fi
+    log_timing "START_PRE" "Pre-start checks beginning"
+    ebegin "Preparing gadnet service"
+
+    if [ "${_GADNET_CONFIG_OK:-1}" != "1" ]; then
+        eerror "system.conf failed to load or is missing required variables - service cannot start"
+        eend 1
+        return 1
+    fi
+
+    if ! getent passwd "${GADNET_USER}" >/dev/null 2>&1; then
+        eerror "gadnet user '${GADNET_USER}' missing — Stage 1 incomplete or partially failed"
+        eerror "  Inspect /var/log/gadnet/first-boot.log and re-run Stage 1:"
+        eerror "    rm -f /etc/gadnet/.stage1-completed && rc-service first-boot start"
+        eend 1
+        return 1
+    fi
+
+    prepare_wifi_interface || ewarn "WiFi preparation had issues (non-fatal)"
+
+    if [ ! -d "/sys/class/net/br-lan" ]; then
+        eerror "br-lan bridge does NOT exist!"
+        eerror "bridge-interfaces service may be in deferral mode"
+        eerror "Zone Manager requires br-lan - cannot start GADNET"
+        eerror ""
+        eerror "Troubleshooting:"
+        eerror "  1. Check bridge-interfaces status: rc-service bridge-interfaces status"
+        eerror "  2. Check if first-boot Stage 2 completed: ls -la /etc/gadnet/.first-boot-completed"
+        eerror "  3. Try starting bridge-interfaces: rc-service bridge-interfaces start"
+        eerror "  4. Check logs: cat /var/log/bridge-interfaces.log"
+        log_timing "START_PRE" "FAILED - br-lan bridge does not exist"
+        eend 1
+        return 1
+    fi
+    einfo "  [OK] br-lan bridge exists"
+
+    if [ ! -d "/etc/zt-keys" ]; then
+        eerror "CRITICAL: /etc/zt-keys directory not found!"
+        eerror "Encryption keys were not loaded from LBU overlay"
+        eerror "GADNET cannot operate without encryption keys"
+        eerror "Check: ls -la /etc/zt-keys"
+        eerror "Check: grep zt-keys /etc/apk/protected_paths.d/lbu.list"
+        log_timing "START_PRE" "FAILED - /etc/zt-keys not found"
+        eend 1
+        return 1
+    fi
+    einfo "  [OK] /etc/zt-keys directory exists"
+
+    if [ -f "${GADNET_PID_FILE}" ]; then
+        local pid=$(cat "${GADNET_PID_FILE}" 2>/dev/null)
+        if [ -n "$pid" ]; then
+            if ! kill -0 "$pid" 2>/dev/null; then
+                ewarn "Removing stale PID file (process $pid not running)"
+                rm -f "${GADNET_PID_FILE}"
+            elif gadnet_health_ok; then
+                ewarn "GADNET already running with PID $pid and healthy - adopting it"
+                _GADNET_ADOPT_PID="$pid"
+                eend 0
+                return 0
+            else
+                eerror "GADNET service already running with PID $pid"
+                eerror "Stop the service first: rc-service gadnet stop"
+                return 1
+            fi
+        else
+            ewarn "Removing empty PID file"
+            rm -f "${GADNET_PID_FILE}"
+        fi
+    fi
+
+    if ! type validate_redis >/dev/null 2>&1; then
+        . /opt/gadnet/scripts/lib/redis-validation.sh || {
+            eerror "Failed to load Redis validation module"
+            return 1
+        }
+    fi
+
+    if ! type check_wireless_interface >/dev/null 2>&1; then
+        . /opt/gadnet/scripts/lib/network-validation.sh || {
+            eerror "Failed to load network validation module"
+            return 1
+        }
+    fi
+
+    if [ ! -r /opt/gadnet/scripts/lib/runtime-permissions.sh ]; then
+        eerror "runtime-permissions.sh missing"
+        return 1
+    fi
+    . /opt/gadnet/scripts/lib/runtime-permissions.sh
+    if ! gadnet_repair_runtime_permissions /; then
+        eerror "Cannot restore Stage 1/2 runtime permissions"
+        return 1
+    fi
+
+    checkpath -d -m 02775 -o "${GADNET_USER}:${GADNET_GROUP}" "${GADNET_LOG_DIR}"
+    checkpath -d -m 02775 -o "${GADNET_USER}:${GADNET_GROUP}" "${GADNET_RUN_DIR}"
+    checkpath -d -m 02775 -o "${GADNET_USER}:${GADNET_GROUP}" "${PYTHON_PYCACHE_PREFIX:-/var/cache/gadnet/pycache}"
+
+    checkpath -f -m 0644 -o "${GADNET_USER}:${GADNET_GROUP}" "${GADNET_LOG_DIR}/api.log"
+    checkpath -f -m 0644 -o "${GADNET_USER}:${GADNET_GROUP}" "${GADNET_LOG_DIR}/startup.log"
+    checkpath -f -m 0644 -o "${GADNET_USER}:${GADNET_GROUP}" "${GADNET_LOG_DIR}/stdout.log"
+    checkpath -f -m 0644 -o "${GADNET_USER}:${GADNET_GROUP}" "${GADNET_LOG_DIR}/stderr.log"
+    checkpath -f -m 0644 -o "${GADNET_USER}:${GADNET_GROUP}" "${GADNET_LOG_DIR}/restart.log"
+
+    einfo "Validating Redis connection (with authentication)..."
+    if ! validate_redis; then
+        eerror "[ERROR] CRITICAL: Redis validation failed"
+        eerror "Cannot start gadnet without Redis - data persistence would fail"
+        eerror "Check: rc-service redis status"
+        eerror "Check: tail -50 /var/log/redis/redis.log"
+        return 1
+    fi
+    einfo "[OK]Redis is ready and authenticated"
+
+    if ! rc-service redis status >/dev/null 2>&1; then
+        eerror "[ERROR] CRITICAL: Redis service is not running"
+        eerror "Dependency check failed - Redis should be started by OpenRC 'need redis'"
+        return 1
+    fi
+    einfo "[OK]Redis service is running"
+
+    einfo "Checking wireless interface..."
+    if check_wireless_interface true 2>&1 | grep -q "Wireless interface found"; then
+        einfo "[OK]Wireless interface is available"
+    else
+        ewarn "[WARN]No wireless interface detected"
+        ewarn "  Setup AP will not be available"
+        ewarn "  This is OK if WiFi is not required"
+    fi
+
+    if [ -x "${GADNET_HOME}/scripts/deployment/init-database.sh" ]; then
+        einfo "Initializing database schema..."
+        su -s /bin/sh "${GADNET_USER}" -c "cd ${GADNET_HOME} && ./scripts/deployment/init-database.sh"
+    fi
+
+    if ! type check_directory_permissions >/dev/null 2>&1; then
+        . /opt/gadnet/scripts/lib/security-validation.sh || true
+    fi
+    if type check_directory_permissions >/dev/null 2>&1; then
+        check_directory_permissions >/dev/null 2>&1 || true
+    fi
+
+    checkpath -d -m 0750 -o "${GADNET_USER}:${GADNET_GROUP}" /etc/gadnet
+    checkpath -d -m 02770 -o "${GADNET_USER}:${GADNET_GROUP}" /var/lib/gadnet
+
+    if [ -r "${GADNET_HOME:-/opt/gadnet}/scripts/lib/update-state.sh" ]; then
+        # shellcheck source=scripts/lib/update-state.sh
+        . "${GADNET_HOME:-/opt/gadnet}/scripts/lib/update-state.sh"
+        ust_prepare_service_staging "${UPDATE_STAGING_DIR:-/var/lib/gadnet/updates}" \
+            "${GADNET_USER}" "${GADNET_GROUP}" \
+            || ewarn "Update download directory could not be prepared; update checks may fail"
+    else
+        ewarn "update-state.sh missing - update download directory not prepared"
+    fi
+
+    if [ -d "/var/lib/gadnet" ]; then
+        ensure_encrypted_store "${GADNET_LIB_DIR:-/var/lib/gadnet}" \
+            "${GADNET_USER}" "${GADNET_GROUP}"
+
+        if [ -e /var/lib/gadnet/pii_salt ]; then
+            chown "${GADNET_USER}:${GADNET_GROUP}" /var/lib/gadnet/pii_salt 2>/dev/null || true
+            chmod 640 /var/lib/gadnet/pii_salt 2>/dev/null || true
+        fi
+
+        mkdir -p /var/lib/gadnet/hostapd-backups 2>/dev/null || true
+        chown "${GADNET_USER}:${GADNET_GROUP}" /var/lib/gadnet/hostapd-backups
+        chmod 750 /var/lib/gadnet/hostapd-backups
+    fi
+
+    einfo "Validating secrets configuration..."
+
+    if [ ! -f /etc/gadnet/config.env ]; then
+        eerror "[ERROR] CRITICAL: /etc/gadnet/config.env not found!"
+        eerror "Secrets were not generated during first-boot"
+        eerror "Run Stage 1: /opt/gadnet/scripts/deployment/first-boot/first-boot-stage1.sh"
+        eerror "(System will restart, then Stage 2 runs automatically)"
+        return 1
+    fi
+
+    local needs_fix=0
+
+    if [ ! -L /opt/gadnet/.env ] || [ "$(readlink /opt/gadnet/.env 2>/dev/null)" != "/etc/gadnet/config.env" ]; then
+        needs_fix=1
+    fi
+
+    if ! su -s /bin/sh gadnet -c "test -r /opt/gadnet/.env" 2>/dev/null; then
+        needs_fix=1
+    fi
+
+    local current_perms=$(stat -c '%a' /etc/gadnet/config.env 2>/dev/null)
+    local current_owner=$(stat -c '%U:%G' /etc/gadnet/config.env 2>/dev/null)
+    if [ "$current_perms" != "640" ] || [ "$current_owner" != "root:gadnet" ]; then
+        needs_fix=1
+    fi
+
+    if ! groups gadnet 2>/dev/null | grep -q '\bgadnet\b'; then
+        needs_fix=1
+    fi
+
+    if [ $needs_fix -eq 1 ]; then
+        ewarn "[WARN] Permission issues detected - attempting automatic fix..."
+
+        if fix_secrets_permissions; then
+            einfo "[FIXED] Permission issues fixed automatically"
+
+            if ! su -s /bin/sh gadnet -c "test -r /opt/gadnet/.env" 2>/dev/null; then
+                eerror "[ERROR] Auto-fix completed but gadnet user still cannot read secrets!"
+                eerror "Manual intervention required:"
+                eerror "  1. Check: ls -la /etc/gadnet/config.env"
+                eerror "  2. Check: id gadnet"
+                eerror "  3. Check: ls -la /opt/gadnet/.env"
+                eerror "  4. Fix: sudo chmod 640 /etc/gadnet/config.env"
+                eerror "  5. Fix: sudo chown root:gadnet /etc/gadnet/config.env"
+                eerror "  6. Fix: sudo usermod -a -G gadnet gadnet"
+                return 1
+            fi
+        else
+            ewarn "[WARN] Some permission issues could not be fixed automatically"
+            if ! su -s /bin/sh gadnet -c "test -r /opt/gadnet/.env" 2>/dev/null; then
+                eerror "[ERROR] gadnet user cannot read secrets!"
+                eerror "Manual fix required - see messages above"
+                return 1
+            fi
+        fi
+    fi
+
+    einfo "[OK]Secrets file validated and accessible"
+
+    einfo "Validating SSL certificate permissions..."
+    if [ -d "/etc/gadnet/certs" ]; then
+        fix_cert_permissions || ewarn "Some certificate permissions could not be fixed"
+    fi
+
+    if [ -f "${SSL_KEY}" ]; then
+        if ! su -s /bin/sh gadnet -c "test -r ${SSL_KEY}" 2>/dev/null; then
+            ewarn "SSL key not readable by gadnet user after permission fix"
+            ewarn "Attempting emergency permission fix..."
+            chown root:gadnet "${SSL_KEY}" 2>/dev/null
+            chmod 640 "${SSL_KEY}" 2>/dev/null
+            if ! su -s /bin/sh gadnet -c "test -r ${SSL_KEY}" 2>/dev/null; then
+                eerror "CRITICAL: Cannot fix SSL key permissions!"
+                eerror "Manual fix required:"
+                eerror "  chown root:gadnet ${SSL_KEY}"
+                eerror "  chmod 640 ${SSL_KEY}"
+                eerror "  usermod -a -G gadnet gadnet"
+                return 1
+            fi
+            einfo "  [OK] Emergency fix successful"
+        fi
+    fi
+    einfo "[OK]SSL certificate permissions validated"
+
+    einfo "Validating /var/log/dnsmasq.log access for gadnet user..."
+    fix_dnsmasq_log_access || ewarn "Conditional DNS blocking may not see real client IPs"
+
+    export GADNET_HOME
+    export PYTHONPATH="${GADNET_HOME}:${PYTHONPATH}"
+    export REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379/0}"
+
+    log_timing "START_PRE" "All pre-start checks passed"
+    eend 0
+}
+
+start() {
+    local boot_log="/var/log/gadnet/boot-sequence.log"
+    mkdir -p "$(dirname "$boot_log")" 2>/dev/null || true
+    {
+        echo "========================================"
+        echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] GADNET SERVICE STARTING"
+        echo "Dependencies satisfied, starting main application"
+    } >> "$boot_log"
+
+    [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+        /opt/gadnet/scripts/lib/boot-breadcrumb.sh gadnet-start 2>/dev/null || true
+
+    if [ -n "${_GADNET_ADOPT_PID:-}" ]; then
+        log_timing "START" "Adopted running instance (supervisor PID ${_GADNET_ADOPT_PID})"
+        {
+            echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] GADNET SERVICE STARTED: adopted running instance"
+            echo "========================================"
+        } >> "$boot_log"
+        return 0
+    fi
+
+    log_timing "START" "Service starting (pid=$$)"
+    ebegin "Starting gadnet service"
+
+    cd "${GADNET_HOME}" || {
+        eerror "Cannot change to GADNET home directory"
+        echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] ERROR: Cannot change to GADNET_HOME" >> "$boot_log"
+        return 1
+    }
+
+    if ! supervise-daemon "${RC_SVCNAME}" --start \
+        --pidfile "${GADNET_PID_FILE}" \
+        --user "${GADNET_USER}:${GADNET_GROUP}" \
+        --chdir "${GADNET_HOME}" \
+        --env PYTHONPATH="${GADNET_HOME}:${PYTHONPATH}" \
+        --env PYTHONPYCACHEPREFIX="${PYTHON_PYCACHE_PREFIX:-/var/cache/gadnet/pycache}" \
+        --env GADNET_HOME="${GADNET_HOME}" \
+        --env REDIS_URL="${REDIS_URL:-redis://localhost:6379/0}" \
+        --stdout "${GADNET_LOG_DIR}/stdout.log" \
+        --stderr "${GADNET_LOG_DIR}/stderr.log" \
+        --respawn-max 3 \
+        --respawn-delay 5 \
+        --respawn-period 60 \
+        -- ${command} ${command_args}; then
+        eend 1 "Could not launch application supervisor"
+        return 1
+    fi
+
+    local counter=0
+    local startup_began
+    startup_began=$(cut -d. -f1 /proc/uptime)
+    while [ $counter -lt $STARTUP_TIMEOUT ]; do
+        if gadnet_health_ok; then
+            log_timing "START" "Service started successfully and health check passed"
+            {
+                echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] GADNET SERVICE STARTED: Health check passed"
+                echo "========================================"
+            } >> "$boot_log"
+            [ -x /opt/gadnet/scripts/lib/boot-breadcrumb.sh ] && \
+                /opt/gadnet/scripts/lib/boot-breadcrumb.sh gadnet-started 2>/dev/null || true
+            eend 0
+            einfo "GADNET service is ready"
+            return 0
+        fi
+
+        if [ -f "${GADNET_PID_FILE}" ]; then
+            local pid=$(cat "${GADNET_PID_FILE}" 2>/dev/null)
+            if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+                local app_child
+                app_child=$(cat "/proc/$pid/task/$pid/children" 2>/dev/null)
+                local own_listener=0
+                for app_child in $app_child; do
+                    if timeout 5 ss -tlnp 2>/dev/null | grep ":${GADNET_PORT}\b" | grep -q "pid=$app_child,"; then
+                        own_listener=1
+                        break
+                    fi
+                done
+                if [ "$own_listener" = 1 ]; then
+                    if [ $counter -ge 30 ]; then
+                        log_timing "START" "Service started (process+port fallback after ${counter}s)"
+                        ewarn "GADNET started but health endpoint not responding (mTLS or startup delay)"
+                        ewarn "Supervisor PID $pid running, listener active on port ${GADNET_PORT}"
+                        {
+                            echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] GADNET SERVICE STARTED: Process+port fallback"
+                            echo "========================================"
+                        } >> "$boot_log"
+                        eend 0
+                        return 0
+                    fi
+                fi
+            fi
+        fi
+
+        sleep 1
+        counter=$(($(cut -d. -f1 /proc/uptime) - startup_began))
+    done
+
+    eerror "GADNET service failed to start within ${STARTUP_TIMEOUT} seconds"
+    log_timing "START" "FAILED - Service did not respond to health check within ${STARTUP_TIMEOUT}s"
+    stop || true
+    eend 1
+}
+
+gadnet_health_ok() {
+    curl --connect-timeout 2 --max-time 5 -k -sf "https://localhost:${GADNET_PORT}/livez" >/dev/null 2>&1 || \
+        curl --connect-timeout 2 --max-time 5 -sf "http://localhost:${GADNET_PORT}/livez" >/dev/null 2>&1
+}
+
+check_bridge_ready() {
+    local bridge="$1"
+
+    if ! ip link show "$bridge" >/dev/null 2>&1; then
+        return 1
+    fi
+
+    local br_flags=$(ip link show "$bridge" 2>/dev/null | head -1)
+    if ! echo "$br_flags" | grep -qE "<[^>]*UP[^>]*>"; then
+        return 1
+    fi
+
+    if ! ip addr show "$bridge" 2>/dev/null | grep -q "inet "; then
+        return 1
+    fi
+
+    return 0
+}
+
+start_post() {
+    log_timing "START_POST" "Post-start checks beginning - waiting for zone bridges"
+
+    local pending
+    for pending in /var/lib/gadnet-update/offline-restore/pending-*.tgz; do
+        [ -f "$pending" ] || continue
+        ( nice -n 19 bash "${GADNET_HOME}/scripts/lib/offline-restore.sh" recover ) </dev/null >/dev/null 2>&1 &
+        break
+    done
+
+    if [ -x "${GADNET_HOME}/scripts/network/dhcp-hook.sh" ]; then
+        ( "${GADNET_HOME}/scripts/network/dhcp-hook.sh" --drain ) </dev/null >/dev/null 2>&1 &
+    fi
+
+    ebegin "Waiting for zone bridges to be created"
+
+    local network_mode
+    network_mode=$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}NETWORK_MODE=//p' \
+        /etc/gadnet/system.conf 2>/dev/null | tail -n 1 | tr -d "\"' ")
+    if [ -z "$network_mode" ] || [ "$network_mode" = "auto" ]; then
+        if [ -f /run/gadnet/network_mode ]; then
+            network_mode=$(cat /run/gadnet/network_mode 2>/dev/null | tr -d '[:space:]')
+            log_timing "START_POST" "Network mode from TopologyDetector: $network_mode"
+        fi
+        if [ -z "$network_mode" ] || [ "$network_mode" = "auto" ]; then
+            if ip link show br-admin >/dev/null 2>&1; then
+                network_mode="vlan"
+            else
+                network_mode="flat"
+            fi
+            log_timing "START_POST" "Network mode auto-detected (bridge fallback): $network_mode"
+        fi
+    else
+        log_timing "START_POST" "Network mode from config: $network_mode"
+    fi
+
+    local lan_iface=""
+    for _g_lan in ${LAN_INTERFACES:-}; do
+        lan_iface="$_g_lan"
+        break
+    done
+    if [ -z "$lan_iface" ]; then
+        log_timing "START_POST" "No wired LAN port in this topology (clients arrive over the AP)"
+    elif [ -f "/sys/class/net/${lan_iface}/carrier" ]; then
+        local carrier=$(cat "/sys/class/net/${lan_iface}/carrier" 2>/dev/null)
+        if [ "$carrier" = "1" ]; then
+            log_timing "START_POST" "LAN interface ${lan_iface}: carrier=1 (cable connected)"
+        else
+            log_timing "START_POST" "LAN interface ${lan_iface}: carrier=0 (no cable or link down)"
+        fi
+    else
+        log_timing "START_POST" "LAN interface ${lan_iface}: carrier file not found (interface missing?)"
+    fi
+
+    if [ "$network_mode" = "flat" ]; then
+        log_timing "START_POST" "Flat mode: all zones use br-lan (no per-zone bridges needed)"
+        einfo "Flat mode: all zones use br-lan (already verified in start_pre)"
+        eend 0
+        return 0
+    fi
+
+    local zone_bridges="br-admin br-trusted br-guest br-isolation br-iot"
+    local max_wait=60
+    local wait_elapsed=0
+    local all_ready=false
+
+    while [ $wait_elapsed -lt $max_wait ]; do
+        all_ready=true
+
+        for bridge in $zone_bridges; do
+            if ! check_bridge_ready "$bridge"; then
+                all_ready=false
+
+                if [ $((wait_elapsed % 10)) -eq 0 ] && [ $wait_elapsed -gt 0 ]; then
+                    einfo "  Still waiting for zone bridge: $bridge (${wait_elapsed}s/${max_wait}s)"
+                fi
+                break
+            fi
+        done
+
+        if [ "$all_ready" = "true" ]; then
+            log_timing "START_POST" "All zone bridges ready: $zone_bridges"
+            einfo "All zone bridges are ready (administratively UP with IP)"
+            eend 0
+            return 0
+        fi
+
+        sleep 1
+        wait_elapsed=$((wait_elapsed + 1))
+    done
+
+    ewarn "Some zone bridges not ready after ${max_wait}s - service started with partial zones"
+    for bridge in $zone_bridges; do
+        if ! check_bridge_ready "$bridge"; then
+            ewarn "  Missing: $bridge"
+        fi
+    done
+
+    log_timing "START_POST" "WARN - Some zone bridges not ready after ${max_wait}s - continuing with partial zones"
+    eend 0
+    return 0
+}
+
+_gadnet_main_alive() {
+    [ -r "/proc/$1/stat" ] || return 1
+    [ "$(awk '{print $22}' "/proc/$1/stat" 2>/dev/null)" = "$2" ] || return 1
+    [ "$(awk '{print $3}' "/proc/$1/stat" 2>/dev/null)" != Z ] || return 1
+    tr '\000' '\n' <"/proc/$1/cmdline" 2>/dev/null | awk -v script="${GADNET_HOME}/api/main.py" '
+        $0 == script || (previous == "-m" && $0 == "api.main") { found = 1 }
+        { previous = $0 }
+        END { exit !found }
+    '
+}
+
+stop() {
+    log_timing "STOP" "Service stopping"
+    ebegin "Stopping gadnet service"
+
+    local app_pid="" app_identity="" supervisor_pid="" candidate=""
+    if [ -r "$GADNET_PID_FILE" ]; then
+        supervisor_pid=$(cat "$GADNET_PID_FILE" 2>/dev/null)
+        case "$supervisor_pid" in
+            ''|*[!0-9]*) ;;
+            *)
+                for candidate in $(cat "/proc/$supervisor_pid/task/$supervisor_pid/children" 2>/dev/null); do
+                    app_identity=$(awk '{print $22}' "/proc/$candidate/stat" 2>/dev/null)
+                    if _gadnet_main_alive "$candidate" "$app_identity"; then
+                        app_pid=$candidate
+                        break
+                    fi
+                done
+                ;;
+        esac
+    fi
+
+    supervise-daemon "${RC_SVCNAME}" --stop \
+        --pidfile "${GADNET_PID_FILE}" \
+        --retry "TERM/${SERVICE_STOP_TIMEOUT:-10}/KILL/5"
+
+    local main_exit_code=$?
+
+    if [ -n "$app_pid" ] && _gadnet_main_alive "$app_pid" "$app_identity"; then
+        kill -TERM "$app_pid" 2>/dev/null || true
+        local waited=0
+        while _gadnet_main_alive "$app_pid" "$app_identity" && [ "$waited" -lt "${SERVICE_STOP_TIMEOUT:-10}" ]; do
+            sleep 1
+            waited=$((waited + 1))
+        done
+        if _gadnet_main_alive "$app_pid" "$app_identity"; then
+            ewarn "Previous application did not stop gracefully; terminating PID $app_pid"
+            kill -KILL "$app_pid" 2>/dev/null || true
+            waited=0
+            while _gadnet_main_alive "$app_pid" "$app_identity" && [ "$waited" -lt 5 ]; do
+                sleep 1
+                waited=$((waited + 1))
+            done
+            if _gadnet_main_alive "$app_pid" "$app_identity"; then
+                main_exit_code=1
+            fi
+        fi
+    fi
+
+    local children_pid_file="${GADNET_RUN_DIR}/${RC_SVCNAME}-children.pids"
+    if [ -f "${children_pid_file}" ]; then
+        einfo "Cleaning up child processes..."
+
+        while read -r line; do
+            [ "${line#\#}" != "${line}" ] && continue
+
+            local child_pid=$(echo "$line" | awk '{print $1}')
+
+            if [ -n "${child_pid}" ] && kill -0 "${child_pid}" 2>/dev/null; then
+                einfo "Stopping child process: PID=${child_pid}"
+                kill -TERM "${child_pid}" 2>/dev/null || true
+            fi
+        done < "${children_pid_file}"
+
+        sleep 2
+
+        while read -r line; do
+            [ "${line#\#}" != "${line}" ] && continue
+            local child_pid=$(echo "$line" | awk '{print $1}')
+
+            if [ -n "${child_pid}" ] && kill -0 "${child_pid}" 2>/dev/null; then
+                ewarn "Force killing child process: PID=${child_pid}"
+                kill -KILL "${child_pid}" 2>/dev/null || true
+            fi
+        done < "${children_pid_file}"
+
+        rm -f "${children_pid_file}"
+    fi
+
+    log_timing "STOP" "Service stopped"
+    eend $main_exit_code
+}
+
+status() {
+    if [ -f "${GADNET_PID_FILE}" ]; then
+        if kill -0 $(cat "${GADNET_PID_FILE}") 2>/dev/null; then
+            einfo "GADNET service is running (PID: $(cat ${GADNET_PID_FILE}))"
+
+            if curl --connect-timeout 2 --max-time 5 -k -sf "https://localhost:${GADNET_PORT}/livez" >/dev/null 2>&1 || \
+               curl --connect-timeout 2 --max-time 5 -sf "http://localhost:${GADNET_PORT}/livez" >/dev/null 2>&1; then
+                einfo "API is responding on port ${GADNET_PORT}"
+            else
+                ewarn "API is not responding (service may be starting)"
+            fi
+
+            return 0
+        fi
+    fi
+
+    eerror "GADNET service is not running"
+    return 1
+}
+
+reload() {
+    ebegin "Reloading gadnet configuration"
+
+    if [ -f "${GADNET_PID_FILE}" ]; then
+        kill -HUP $(cat "${GADNET_PID_FILE}")
+        eend $?
+    else
+        eerror "GADNET service is not running"
+        eend 1
+    fi
+}

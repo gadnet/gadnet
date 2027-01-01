@@ -1,0 +1,76 @@
+#!/sbin/openrc-run
+description="F-11 timer-fallback teardown of boot-window FORWARD permits"
+
+BOOT_WINDOW_CLEANUP_DELAY="${BOOT_WINDOW_CLEANUP_DELAY:-180}"
+
+depend() {
+    after iptables-base
+    before iptables-zones
+    keyword -shutdown
+}
+
+_bwc_load_nft() {
+    if [ -f /opt/gadnet/scripts/lib/load-system-conf.sh ]; then
+        . /opt/gadnet/scripts/lib/load-system-conf.sh
+        load_system_conf 2>/dev/null || :
+    fi
+    [ -f /opt/gadnet/scripts/lib/nft-common.sh ] || return 1
+    . /opt/gadnet/scripts/lib/nft-common.sh
+    command -v nft >/dev/null 2>&1
+}
+
+BWC_PERMIT_TAGS='gadnet:(post_admin:boot_window_permit|iptables_zones:deferred_permissive)'
+
+_bwc_nft_teardown() {
+    local chain removed total=0
+    for chain in GADNET_BASE_FORWARD GADNET_BASE_FORWARD_PRE GADNET_ZONES_FORWARD GADNET_ZONES_FORWARD_LATE; do
+        removed=$(nft_delete_rules_by_comment inet gadnet "$chain" "^${BWC_PERMIT_TAGS}$")
+        total=$((total + ${removed:-0}))
+    done
+    printf '%s\n' "$total"
+}
+
+_bwc_permits_absent() {
+    local rules pattern grep_rc=0
+    rules=$(nft list table inet gadnet 2>/dev/null) || return 1
+    pattern="[[:space:]]comment \"${BWC_PERMIT_TAGS}\""
+    printf '%s\n' "$rules" | grep -qE "$pattern" || grep_rc=$?
+    [ "$grep_rc" -eq 1 ]
+}
+
+_bwc_expire_permits() {
+    local attempt=0
+    while ! _bwc_permits_absent; do
+        if [ "$attempt" -eq 3 ]; then
+            logger -p daemon.err -t boot-window-cleanup \
+                "F-11: could not confirm removal of boot-window FORWARD permits (nftables)"
+            return 1
+        fi
+        if [ "$attempt" -gt 0 ]; then
+            sleep 1
+        fi
+        _bwc_nft_teardown >/dev/null
+        attempt=$((attempt + 1))
+    done
+    logger -t boot-window-cleanup "F-11: boot-window FORWARD permits absent (nftables)"
+}
+
+start() {
+    if ! _bwc_load_nft; then
+        ewarn "F-11: nft or nft-common.sh unavailable — cannot schedule boot-window teardown"
+        eend 1
+        return 1
+    fi
+    ebegin "Scheduling boot-window FORWARD permit teardown (nftables, T+${BOOT_WINDOW_CLEANUP_DELAY}s)"
+    (
+        sleep "$BOOT_WINDOW_CLEANUP_DELAY" || logger -p daemon.err -t boot-window-cleanup \
+            "F-11: boot-window delay failed, expiring FORWARD permits immediately"
+        _bwc_expire_permits
+    ) >/dev/null 2>&1 &
+    eend 0
+}
+
+stop() {
+    ebegin "Stopping boot-window-cleanup (oneshot — pending timer untouched)"
+    eend 0
+}

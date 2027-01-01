@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('Setup') }} - GADNET - {{ _('Zero Trust Admin') }}{% endblock %}
+
+{% block description %}{{ _('GADNET - Zero Trust Router Admin Setup - Secure initial configuration') }}{% endblock %}
+
+{% block styles %}
+<style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>@import url("/static/css/setup-portal.css?v={{ asset_version }}") layer(portal);</style>
+{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+<div class="portal-body setup-viewport-center">
+    {% set current_step = 1 %}
+
+    <div class="portal-container setup-container">
+        {% set portal_title = _('Router configuration') %}
+        {% set portal_subtitle = _('First initialization') %}
+        {% include 'partials/portal_header.html' with context %}
+
+        {% include 'partials/setup_stepper.html' with context %}
+
+        <div id="setup-content">
+            <div class="setup-step">
+                <div class="step-title">{{ _('Device Setup') }}</div>
+                <div class="step-content">
+                    {{ _('Setup ID:') }} {{ setup_id }}<br>
+                    {{ _('Status:') }} {% if setup_status_active %}{{ _('Active') }}{% else %}{{ _('Expired') }}{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div id="device-info-mobile" class="setup-hidden setup-step setup-device-mobile" role="status">
+            <div class="step-title">
+                <span class="lucide-icon icon-md" aria-hidden="true">
+                    <img src="/static/images/icons/24/smartphone.png" alt="" class="icon-png">
+                </span>
+                {{ _('Mobile Device Detected') }}
+            </div>
+            <div class="step-content" id="device-details"></div>
+        </div>
+
+        <div id="device-warning-desktop" class="setup-hidden status warning setup-warning-alert" role="alert">
+            <div class="step-title">
+                <span class="lucide-icon icon-md" aria-hidden="true">
+                    <img src="/static/images/icons/24/laptop.png" alt="" class="icon-png">
+                </span>
+                {{ _('Passkey Not Available on This Device') }}
+            </div>
+            <div class="setup-warning-content">
+                <p>{{ _('This device does not support passkey sign-in.') }}</p>
+                <p><strong>{{ _('For admin setup, use a mobile phone with biometrics or a hardware security key.') }}</strong></p>
+                <p class="setup-text-muted">{{ _('A phone enables QR code scanning and secure identity verification.') }}</p>
+                <button class="btn btn-secondary setup-warning-btn" id="btn-continue-anyway" type="button">
+                    {{ _("Continue without passkey") }}
+                </button>
+            </div>
+        </div>
+
+        <div id="device-info-desktop-ok" class="setup-hidden setup-step setup-device-mobile" role="status">
+            <div class="step-title">
+                <span class="lucide-icon icon-md" aria-hidden="true">
+                    <img src="/static/images/icons/24/laptop.png" alt="" class="icon-png">
+                </span>
+                {{ _('Desktop with Passkey Support') }}
+            </div>
+            <div class="step-content">
+                {{ _('Desktop with passkey support. You can use Windows Hello or Touch ID for setup.') }}
+            </div>
+        </div>
+
+        <div id="qr-section" class="setup-hidden">
+            <div class="setup-step">
+                <div class="step-title">
+                    <span class="lucide-icon icon-md" aria-hidden="true"><img src="/static/images/icons/24/grid.png" alt="" class="icon-png"></span>
+                    {{ _('Scan QR Code') }}
+                </div>
+                <div class="step-content">
+                    {{ _('Use your mobile device to scan this QR code for secure setup:') }}
+                </div>
+                <div class="qr-container">
+                    <div id="qr-code"></div>
+                </div>
+            </div>
+
+            <div class="setup-step">
+                <div class="step-title">
+                    <span class="lucide-icon icon-md" aria-hidden="true"><img src="/static/images/icons/24/key.png" alt="" class="icon-png"></span>
+                    {{ _('Setup ID') }}
+                </div>
+                <div class="step-content">
+                    {{ _('Or use this setup ID manually:') }}
+                    <code class="setup-id" id="setup-id">{{ setup_id | default("Loading...") }}</code>
+                </div>
+            </div>
+        </div>
+
+        <div id="status-section" role="alert" aria-live="polite"></div>
+
+        <div id="manual-setup-code" class="setup-hidden"></div>
+
+        <div id="auth-warning-no-webauthn" class="setup-hidden status warning setup-warning-alert" role="alert">
+            <h2 class="setup-warning-title-large">
+                {{ _('Use a phone for setup') }}
+            </h2>
+            <div class="setup-warning-content">
+                <strong>{{ _('This browser cannot create the kind of secure key the router needs for device setup. Pick up your phone - its built-in fingerprint or face unlock will do the job.') }}</strong>
+                <br>
+                <ul class="setup-warning-list">
+                    <li>
+                        <div class="warning-item-header">
+                            <span class="lucide-icon icon-sm status-error" aria-hidden="true"><img src="/static/images/icons/16/x.png" alt="" class="icon-png"></span>
+                            <span class="warning-item-title">{{ _("Won't work here") }}</span>
+                        </div>
+                        <div class="warning-item-desc">{{ _('finishing setup in this browser (no passkey support)') }}</div>
+                    </li>
+                    <li>
+                        <div class="warning-item-header">
+                            <span class="lucide-icon icon-sm status-success" aria-hidden="true"><img src="/static/images/icons/16/check.png" alt="" class="icon-png"></span>
+                            <span class="warning-item-title">{{ _('Works') }}</span>
+                        </div>
+                        <div class="warning-item-desc">{{ _('a phone with fingerprint/face unlock, or a hardware security key (USB / NFC)') }}</div>
+                    </li>
+                </ul>
+                <strong>{{ _("Have your phone ready - we'll show a QR code in a moment.") }}</strong>
+            </div>
+        </div>
+
+        <div id="auth-info-webauthn-ok" class="setup-hidden setup-step" role="status">
+            <h2 class="setup-warning-title-large">
+                {{ _('Authentication Options') }}
+            </h2>
+            <div class="setup-warning-content">
+                <ul class="setup-warning-list">
+                    <li>
+                        <div class="warning-item-header">
+                            <span class="lucide-icon icon-sm status-success" aria-hidden="true"><img src="/static/images/icons/16/check.png" alt="" class="icon-png"></span>
+                            <span class="warning-item-title">{{ _('You can') }}</span>
+                        </div>
+                        <div class="warning-item-desc">{{ _('use Windows Hello, Touch ID, or platform biometrics on this device') }}</div>
+                    </li>
+                    <li>
+                        <div class="warning-item-header">
+                            <span class="lucide-icon icon-sm status-success" aria-hidden="true"><img src="/static/images/icons/16/check.png" alt="" class="icon-png"></span>
+                            <span class="warning-item-title">{{ _('You can') }}</span>
+                        </div>
+                        <div class="warning-item-desc">{{ _('use a phone with biometrics via QR code') }}</div>
+                    </li>
+                    <li>
+                        <div class="warning-item-header">
+                            <span class="lucide-icon icon-sm status-success" aria-hidden="true"><img src="/static/images/icons/16/check.png" alt="" class="icon-png"></span>
+                            <span class="warning-item-title">{{ _('You can') }}</span>
+                        </div>
+                        <div class="warning-item-desc">{{ _('use a hardware security key') }}</div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="setup-step">
+            <div class="step-title">
+                <span class="lucide-icon icon-md" aria-hidden="true"><img src="/static/images/icons/24/settings.png" alt="" class="icon-png"></span>
+                {{ _('Owner Setup') }}
+            </div>
+            <div class="step-content text-center">
+                <button class="btn" id="btn-qr-setup">
+                    <span class="lucide-icon icon-sm" aria-hidden="true"><img src="/static/images/icons/18/grid.png" alt="" class="icon-png"></span>
+                    {{ _('Start Setup') }}
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+    {% include 'partials/portal_footer.html' with context %}
+{% endblock %}
+
+{% block scripts %}
+    <script defer src="/static/js/setup-page.js?v={{ asset_version }}"></script>
+{% endblock %}

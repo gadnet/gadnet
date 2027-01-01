@@ -1,0 +1,352 @@
+{
+  "channel": "stable",
+  "client_apps": [
+    {
+      "min_router_version": "0.1.27",
+      "notes_i18n": {
+        "en": "GADNET Browser 0.2.44",
+        "pl": "Przegl\u0105darka GADNET 0.2.44"
+      },
+      "path": "apps/windows/gadnet-browser-0.2.44-setup.exe",
+      "platform": "windows",
+      "released": "2026-10-16",
+      "sha256": "ec2cfd3b78741771e5a3c2ab31c748d59951f4ddcfcbe1ef7dacb4e4458c52dd",
+      "signer_fingerprint": "67dd300e5145e0946f951682e67771bebbf9458a09198705e1385530506ecd3c",
+      "size": 239208352,
+      "version": "0.2.44"
+    },
+    {
+      "min_router_version": "0.1.31",
+      "notes_i18n": {
+        "en": "GADNET Browser 0.2.44",
+        "pl": "Przegl\u0105darka GADNET 0.2.44"
+      },
+      "path": "apps/android/gadnet-browser-0.2.44.apk",
+      "platform": "android",
+      "released": "2026-10-16",
+      "sha256": "51e35c1bce3d5744cdb3b0a77c17c9a3675ac18d286b6a0f16036cb7df2e730e",
+      "signer_fingerprint": "2471f16cfe2693852a981411b8b77d39c6b09deaa2116cfad9749175d9260efd",
+      "size": 9278164,
+      "version": "0.2.44"
+    },
+    {
+      "min_router_version": "0.1.31",
+      "notes_i18n": {
+        "en": "GADNET Browser 0.2.43",
+        "pl": "Przegl\u0105darka GADNET 0.2.43"
+      },
+      "path": "apps/android/gadnet-browser-0.2.43.apk",
+      "platform": "android",
+      "released": "2026-10-13",
+      "sha256": "565f800271075d967abf650a19c6176abee2682f9439dd6fd2133a4bc9ec4268",
+      "signer_fingerprint": "2471f16cfe2693852a981411b8b77d39c6b09deaa2116cfad9749175d9260efd",
+      "size": 9243410,
+      "version": "0.2.43"
+    },
+    {
+      "min_router_version": "0.1.27",
+      "notes_i18n": {
+        "en": "GADNET Browser 0.2.43",
+        "pl": "Przegl\u0105darka GADNET 0.2.43"
+      },
+      "path": "apps/windows/gadnet-browser-0.2.43-setup.exe",
+      "platform": "windows",
+      "released": "2026-10-13",
+      "sha256": "cc70863c83292600b4ffec5192642ba65fa9c7a304d180efebe4baaff8b96967",
+      "signer_fingerprint": "67dd300e5145e0946f951682e67771bebbf9458a09198705e1385530506ecd3c",
+      "size": 238790344,
+      "version": "0.2.43"
+    },
+    {
+      "min_router_version": "0.1.27",
+      "notes_i18n": {
+        "en": "GADNET Browser 0.2.42",
+        "pl": "Przegl\u0105darka GADNET 0.2.42"
+      },
+      "path": "apps/windows/gadnet-browser-0.2.42-setup.exe",
+      "platform": "windows",
+      "released": "2026-10-13",
+      "sha256": "935c48a46cb5bd60e9d330a56e0fd4d65a98efc645bff4700b9b7db6c7d73690",
+      "signer_fingerprint": "67dd300e5145e0946f951682e67771bebbf9458a09198705e1385530506ecd3c",
+      "size": 238788400,
+      "version": "0.2.42"
+    },
+    {
+      "min_router_version": "0.1.31",
+      "notes_i18n": {
+        "en": "GADNET Browser 0.2.42",
+        "pl": "Przegl\u0105darka GADNET 0.2.42"
+      },
+      "path": "apps/android/gadnet-browser-0.2.42.apk",
+      "platform": "android",
+      "released": "2026-10-13",
+      "sha256": "f33dd4a1535963ee33ff68002db7f56fb2e21dfe8d251646d4e0a89be55f0efe",
+      "signer_fingerprint": "2471f16cfe2693852a981411b8b77d39c6b09deaa2116cfad9749175d9260efd",
+      "size": 9218234,
+      "version": "0.2.42"
+    },
+    {
+      "min_router_version": "0.1.31",
+      "notes_i18n": {
+        "en": "GADNET Browser 0.2.41",
+        "pl": "Przegl\u0105darka GADNET 0.2.41"
+      },
+      "path": "apps/android/gadnet-browser-0.2.41.apk",
+      "platform": "android",
+      "released": "2026-10-12",
+      "sha256": "ac43e0567ad1299ebf82299c92258ccae17678bc665c26222010a93123cd6023",
+      "signer_fingerprint": "2471f16cfe2693852a981411b8b77d39c6b09deaa2116cfad9749175d9260efd",
+      "size": 9216634,
+      "version": "0.2.41"
+    },
+    {
+      "min_router_version": "0.1.27",
+      "notes_i18n": {
+        "en": "GADNET Browser 0.2.41",
+        "pl": "Przegl\u0105darka GADNET 0.2.41"
+      },
+      "path": "apps/windows/gadnet-browser-0.2.41-setup.exe",
+      "platform": "windows",
+      "released": "2026-10-12",
+      "sha256": "54f54bc8593dfb0e14b6e51a3853238705d38687b4e113d239269c6fc855950f",
+      "signer_fingerprint": "67dd300e5145e0946f951682e67771bebbf9458a09198705e1385530506ecd3c",
+      "size": 238785360,
+      "version": "0.2.41"
+    }
+  ],
+  "generated": "2026-10-18T21:06:00.435263Z",
+  "releases": [
+    {
+      "artifact": {
+        "path": "bundles/gadnet-0.1.51.tar.gz",
+        "sha256": "db730ca0d38c71be17e358994fb26396467846d4290cafd4e6e0af3a34b59091",
+        "size": 8660801
+      },
+      "fixes": [
+        "The JWT library is updated to a release that fixes two published vulnerabilities",
+        "The root-only boot partition mount reaches routers updated over the air",
+        "A slow start after an update no longer ends in a silent reboot by the service guard",
+        "A plain reboot or power-off commits the configuration overlay first, so runtime state is kept",
+        "A restart helper that ended abnormally no longer leaves the panel showing a restart in progress",
+        "Domain filtering, anomaly, traffic, DNSSEC and AI usage statistics survive a restart; time without counting is shown as no data",
+        "Domain filtering statistics are kept in memory only and no longer add a file to the configuration overlay every ten minutes",
+        "AI usage history past its retention is removed even when nothing new is recorded",
+        "Connection rules show what the firewall does; a log-only rule is labelled as such and logs new connections in both directions",
+        "Internet access shows which rule decides for a device now, has a Zones tab and keeps different hours per day",
+        "A schedule ending at 23:59 covers the last minute of the day",
+        "The WiFi editor opens from every page and Wi-Fi clients show their address",
+        "Consistent colours and Polish translations on the Protection pages"
+      ],
+      "kind": "security",
+      "min_from": "0.1.24",
+      "reboot_required": true,
+      "released": "2026-10-18",
+      "requirements_sha256": "ef8f8c37836c2280c2837c232179f1a31358977773ee6681750d5b5865158caa",
+      "summary_i18n": {
+        "en": "Statistics and history survive a restart without filling the configuration overlay, the root-only boot partition reaches every router, and the Protection pages say exactly what the firewall does.",
+        "pl": "Statystyki i historia przetrwaj\u0105 restart bez zape\u0142niania nak\u0142adki konfiguracji, partycja rozruchowa tylko dla roota trafia na ka\u017cdy router, a strony ochrony m\u00f3wi\u0105 dok\u0142adnie, co robi zapora."
+      },
+      "version": "0.1.51"
+    },
+    {
+      "artifact": {
+        "path": "bundles/gadnet-0.1.50.tar.gz",
+        "sha256": "04c247e771ab07426a98d90df909828f3b6b32aa0d201f1997e16f9e6bf42762",
+        "size": 8633068
+      },
+      "fixes": [
+        "The FAT boot partition is mounted readable by root only; updated routers switch over on restart",
+        "Application backups stay on the system disk instead of growing the configuration overlay",
+        "An overlay commit is refused when it would leave too little space on the boot card",
+        "Nightly backup tolerates files replaced while it copies them",
+        "The boot health check waits for network bridges to settle",
+        "Every admin page meets WCAG 2.2 AA contrast in the light and dark theme; the light theme dashboard no longer shows white text on white cards",
+        "One colour palette across the panel: buttons, status badges and zone colours match on every page",
+        "WiFi settings show the current network and edit it in place",
+        "Smart Home, printing and camera pages report their state clearly",
+        "Zone settings are complete and the collapsed sidebar shows labels"
+      ],
+      "kind": "security",
+      "min_from": "0.1.24",
+      "reboot_required": true,
+      "released": "2026-10-18",
+      "requirements_sha256": "82ee81f0a0d7a22992565ee9d1e0d10cac06166ee5e817d6ab215f9669a8b385",
+      "summary_i18n": {
+        "en": "Locks the boot partition down to root, keeps app backups out of the configuration overlay and makes every admin page readable in both themes.",
+        "pl": "Partycja rozruchowa dost\u0119pna tylko dla roota, kopie aplikacji poza nak\u0142adk\u0105 konfiguracji i czytelne strony panelu w obu motywach."
+      },
+      "version": "0.1.50"
+    },
+    {
+      "artifact": {
+        "path": "bundles/gadnet-0.1.49.tar.gz",
+        "sha256": "e54a8cd7400352a74eaa3245d48ede6720c8fd587eac138cfec86590cc202a7f",
+        "size": 8604019
+      },
+      "fixes": [
+        "Expanded technical cards fill the shortest available column alongside overview cards",
+        "The tag manager reads current assignments when opening instead of reusing a stale table snapshot",
+        "Successful tag changes immediately update the assigned list and device table from the server response",
+        "Pending tag saves disable duplicate clicks and invalidate device list caches"
+      ],
+      "kind": "feature",
+      "min_from": "0.1.24",
+      "reboot_required": false,
+      "released": "2026-10-18",
+      "requirements_sha256": "82ee81f0a0d7a22992565ee9d1e0d10cac06166ee5e817d6ab215f9669a8b385",
+      "summary_i18n": {
+        "en": "Fixes integrated dashboard masonry and immediately displays saved device tags.",
+        "pl": "Naprawiono wsp\u00f3lny uk\u0142ad kart dashboardu i natychmiastowe wy\u015bwietlanie zapisanych tag\u00f3w urz\u0105dze\u0144."
+      },
+      "version": "0.1.49"
+    },
+    {
+      "artifact": {
+        "path": "bundles/gadnet-0.1.48.tar.gz",
+        "sha256": "35ca33483bd7cdffd08bd0d641194f330618eb631bdf8185ececa07584a5268d",
+        "size": 8603393
+      },
+      "fixes": [
+        "Technical dashboard cards expand below the overview and use the available columns without overlapping",
+        "Threat protection keeps security block counts separate from daily DNS counts and reflects active anomaly severity",
+        "Device tags receive their predefined options and support keyboard operation and long labels",
+        "The device picker uses shared device icons, accessible controls and responsive admin styling",
+        "Anomaly explanations favour measured behaviour and drift checks ignore ordinary clock progression",
+        "DNS configuration validation allows large rule sets more time and its helper processes can be stopped cleanly",
+        "Package updates save configuration before reboot and overlay commits respect the shutdown write barrier"
+      ],
+      "kind": "feature",
+      "min_from": "0.1.24",
+      "reboot_required": false,
+      "released": "2026-10-18",
+      "requirements_sha256": "82ee81f0a0d7a22992565ee9d1e0d10cac06166ee5e817d6ab215f9669a8b385",
+      "summary_i18n": {
+        "en": "Improves the dashboard, threat status, device tags and device picker, and strengthens DNS validation and configuration persistence.",
+        "pl": "Poprawiono dashboard, status ochrony, tagi i wyb\u00f3r urz\u0105dze\u0144 oraz walidacj\u0119 DNS i trwa\u0142o\u015b\u0107 konfiguracji."
+      },
+      "version": "0.1.48"
+    },
+    {
+      "artifact": {
+        "path": "bundles/gadnet-0.1.47.tar.gz",
+        "sha256": "15f477809adc871610377bd624361493409416f99d6274dcaf224e9117678f53",
+        "size": 8601307
+      },
+      "fixes": [
+        "Stopping or restarting the DNS policy front no longer signals the upstream DNS resolver and gives large blocklist reloads time to finish cleanly",
+        "The DNS watchdog waits through a live blocklist reload before treating the policy front as hung, avoiding unnecessary restarts",
+        "Periodic DNS queries for the router's own name (gadnet.lan) no longer raise false C2 beaconing alerts",
+        "Passkey rotation timestamps are read without JSON decode warnings in the API log",
+        "Stopping the enforcer closes its HTTP sessions cleanly",
+        "Overview keeps three columns on scaled laptop screens, and the Your device card follows the device currently in use"
+      ],
+      "kind": "security",
+      "min_from": "0.1.24",
+      "reboot_required": false,
+      "released": "2026-10-17",
+      "requirements_sha256": "82ee81f0a0d7a22992565ee9d1e0d10cac06166ee5e817d6ab215f9669a8b385",
+      "summary_i18n": {
+        "en": "Prevents DNS restarts while large blocklists reload, stops false beaconing alerts on the router's own name, and fixes Overview layout on scaled laptops.",
+        "pl": "Zapobiega restartom DNS podczas prze\u0142adowywania du\u017cych list blokad, wyeliminowano fa\u0142szywe alarmy beaconingowe dla w\u0142asnej nazwy routera oraz poprawiono uk\u0142ad Przegl\u0105du na skalowanych ekranach laptop\u00f3w."
+      },
+      "version": "0.1.47"
+    },
+    {
+      "artifact": {
+        "path": "bundles/gadnet-0.1.46.tar.gz",
+        "sha256": "88d605a38b937e882e4d179d6acbf243bf3afe443148d01744cdd99d6d37c7ee",
+        "size": 8598891
+      },
+      "fixes": [
+        "Routers installed from an image had application files any local process could change, and a job running with full privileges used them every minute; file permissions are corrected and that job now runs with the service's own limited rights",
+        "The log rotation settings can no longer be changed by the service account",
+        "Far fewer writes to the SD card: saves triggered by DNS list refreshes happen at most once an hour, each save keeps one copy fewer, and logs copied to the boot partition only get their new lines",
+        "The health check answers in milliseconds instead of most of a second, and shows details only to the router itself",
+        "Port-scan logging no longer reports normal use of the router's own services or broadcast traffic",
+        "Network scans use only a fixed set of safe options",
+        "Withdrawing SSH access ends sessions that are already open",
+        "Restarting the application from Settings works again when its log file belongs to the system",
+        "Remaining English messages translated into Polish; settings spacing and the Overview layout on laptops fixed"
+      ],
+      "kind": "security",
+      "min_from": "0.1.24",
+      "reboot_required": false,
+      "released": "2026-10-16",
+      "requirements_sha256": "82ee81f0a0d7a22992565ee9d1e0d10cac06166ee5e817d6ab215f9669a8b385",
+      "summary_i18n": {
+        "en": "Closes a local path to full control of the router, writes far less to the SD card and makes the health check fast.",
+        "pl": "Zamyka lokaln\u0105 drog\u0119 do pe\u0142nej kontroli nad routerem, znacznie mniej zapisuje na kart\u0119 SD i przyspiesza sprawdzanie stanu."
+      },
+      "version": "0.1.46"
+    },
+    {
+      "artifact": {
+        "path": "bundles/gadnet-0.1.45.tar.gz",
+        "sha256": "dd1116d7bf86b45dfa8b53d3b7b6335f71fa4639315420d6f1030f17f58fc970",
+        "size": 8604582
+      },
+      "fixes": [
+        "An update is saved to the SD card even while other saves are queued: a save that started after it was requested now counts for it, and the update keeps trying for as long as the installer waits instead of giving up after 90 seconds",
+        "Turning SSH access on or off at start-up no longer saves to the SD card on its own; the change is saved together with the next save, so it can no longer delay an update",
+        "Includes everything from 0.1.44, which most routers rolled back: SSH access for the admin from Settings, with keys or temporary session files"
+      ],
+      "kind": "security",
+      "min_from": "0.1.24",
+      "reboot_required": false,
+      "released": "2026-10-16",
+      "requirements_sha256": "82ee81f0a0d7a22992565ee9d1e0d10cac06166ee5e817d6ab215f9669a8b385",
+      "summary_i18n": {
+        "en": "Updates finish again: 0.1.44 installed and started correctly but was rolled back because saving it to the SD card had to wait behind other saves.",
+        "pl": "Aktualizacje zn\u00f3w si\u0119 ko\u0144cz\u0105: 0.1.44 instalowa\u0142a si\u0119 i dzia\u0142a\u0142a, ale by\u0142a wycofywana, bo zapis na kart\u0119 SD musia\u0142 czeka\u0107 za innymi zapisami."
+      },
+      "version": "0.1.45"
+    },
+    {
+      "artifact": {
+        "path": "bundles/gadnet-0.1.44.tar.gz",
+        "sha256": "257bcfd64c00e662f0afd9667f48cab99347cb757c85c1630b3c6d9ac7bfb1b7",
+        "size": 8602878
+      },
+      "fixes": [
+        "Settings > Security > SSH access: allow SSH from the admin zone only, keys only - no passwords - with post-quantum key exchange and modern ciphers; off until you switch it on",
+        "Permanent keys: generate an Ed25519 key in the browser (the private key is downloaded and never sent to the router) or paste a public key, including a FIDO2 security key with its PIN required",
+        "Temporary session file (.cmd for Windows, .sh for macOS and Linux): one click prepares a one-off key and a router-signed certificate valid 15 minutes to 8 hours, only from your device's address; running the file opens the session and removes the key afterwards. Sessions can be revoked at any time",
+        "Sign in as admin and become root with doas and a password the panel shows once; root login stays off unless you allow it for a root key",
+        "Every SSH sign-in and every change of SSH access is logged and sent as an admin alert; emergency recovery and taking the admin role away end SSH access too",
+        "Failed SSH sign-ins are counted by the brute-force detector again (OpenSSH 10 logs them under a new name)"
+      ],
+      "kind": "feature",
+      "min_from": "0.1.24",
+      "reboot_required": false,
+      "released": "2026-10-15",
+      "requirements_sha256": "82ee81f0a0d7a22992565ee9d1e0d10cac06166ee5e817d6ab215f9669a8b385",
+      "summary_i18n": {
+        "en": "SSH access to the router for the admin, switched on from Settings: keys made in the browser or your own, or a temporary session file that works only for the time you choose.",
+        "pl": "Dost\u0119p SSH do routera dla admina, w\u0142\u0105czany w Ustawieniach: klucze tworzone w przegl\u0105darce albo w\u0142asne, lub plik sesji tymczasowej wa\u017cny tylko przez wybrany czas."
+      },
+      "version": "0.1.44"
+    },
+    {
+      "artifact": {
+        "path": "bundles/gadnet-0.1.43.tar.gz",
+        "sha256": "ec7c4203bc25d02d83170cc329ad9268fbf091dad7b6345a7486dba9792aaf6f",
+        "size": 8565556
+      },
+      "fixes": [
+        "Since 0.1.42 the GADNET Browser showed \"gateway unreachable\": the router's browser gateway stopped at start-up. It starts again, and with it the TURN relay for calls in the GADNET Browser",
+        "After an update the router's plain web page (the setup and onboarding page on port 80) could stay down until a reboot; the router now retries until the previous version has let go of the port"
+      ],
+      "kind": "security",
+      "min_from": "0.1.24",
+      "reboot_required": false,
+      "released": "2026-10-15",
+      "requirements_sha256": "82ee81f0a0d7a22992565ee9d1e0d10cac06166ee5e817d6ab215f9669a8b385",
+      "summary_i18n": {
+        "en": "The GADNET Browser can reach the internet through the router again, and the router's plain web page comes back by itself after an update.",
+        "pl": "Przegl\u0105darka GADNET zn\u00f3w \u0142\u0105czy si\u0119 z internetem przez router, a zwyk\u0142a strona routera wraca sama po aktualizacji."
+      },
+      "version": "0.1.43"
+    }
+  ],
+  "schema": 1
+}

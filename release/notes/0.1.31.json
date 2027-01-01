@@ -1,0 +1,15 @@
+{
+  "kind": "feature",
+  "summary": "Readable mobile Network Map windows, clear passkey choices, optional additional PIN on Android, and reliable system update commits and locks.",
+  "summary_pl": "Czytelna mapa sieci i jej okna na telefonie, wyraźny wybór passkeya, opcjonalny dodatkowy PIN na Androidzie oraz poprawki zapisu i blokady aktualizacji systemu.",
+  "fix": [
+    "Network Map dialogs remain hidden until opened, fit mobile and landscape screens, and use consistent fonts, tags and navigation buttons",
+    "Device tables become labelled cards on narrow screens; device names and VM prompts no longer overflow",
+    "Passkey pairing on Android offers an additional PIN or passkey alone, while computer profiles retain the mandatory PIN",
+    "Member and onboarding passkey choices clearly identify security keys, this device and another phone",
+    "Overlay size checks honor LBU exclusions and do not count cached update packages or old application trees",
+    "Restarted services do not inherit the updater lock; a held lock is rejected before package verification begins"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": true
+}

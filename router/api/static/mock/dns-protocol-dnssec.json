@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "dnssec": {
+    "num_queries_validated": 18432,
+    "num_queries_bogus": 7,
+    "trust_anchor_exists": true,
+    "trust_anchor_age_hours": 36
+  }
+}

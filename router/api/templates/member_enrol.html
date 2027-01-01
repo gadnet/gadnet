@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ _('Set up your passkey') }} - {{ config.domain | default('GADNET') | e }}</title>
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+</head>
+<body class="portal-body portal-body--compact">
+    {% set portal_title = _('Administrator account') if admin_link else _('Household account') %}
+    {% set portal_subtitle = _('Set up your passkey') %}
+
+    <main class="portal-container" aria-label="{{ _('Set up your passkey') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+    {% if valid %}
+        <div class="portal-info-box">
+            <h2>{{ _('Welcome, %(name)s') % {'name': display_name} }}</h2>
+            {% if admin_link %}
+            <p>{{ _("Create an administrator passkey on this device. It signs you in to the router panel from here. The device will ask for your fingerprint, face or screen lock.") }}</p>
+            {% else %}
+            <p>{{ _("Create the passkey you will use to sign in to this network. Your phone or computer will ask for your fingerprint, face or screen lock.") }}</p>
+            {% endif %}
+        </div>
+
+        <div id="enrol-unsupported" class="portal-message portal-message--error" role="alert" hidden>
+            {{ _("This browser cannot create passkeys. Open the link in Safari (iPhone) or Chrome (Android), or ask the person who set up the router for help.") }}
+        </div>
+
+        <form id="enrol-form" class="portal-form-mt-xl" autocomplete="off" novalidate
+              data-msg-start-failed="{{ _('Could not start passkey setup. Try again.') }}"
+              data-msg-not-created="{{ _('No passkey was created. Try again.') }}"
+              data-msg-save-failed="{{ _('The passkey could not be saved. Try again.') }}"
+              data-msg-done="{{ _('Your passkey is ready. You can close this page and sign in to the network with it.') }}"
+              data-msg-already-registered="{{ _('This device already has a passkey for this account. Sign in with it instead.') }}"
+              data-msg-link-invalid="{{ _('This link is no longer valid. Ask the person who manages the router for a new one.') }}"
+              data-msg-wrong-device="{{ _('This code is for another device. Scan it on the device it was made for.') }}"
+              data-msg-done-admin="{{ _('Your administrator passkey is ready on this device. Sign in to the router panel with it.') }}"
+              data-admin-link="{{ 'true' if admin_link else 'false' }}"
+              data-msg-in-progress="{{ _('This link is being used right now. Wait a moment and try again.') }}"
+              data-msg-cancelled="{{ _('The passkey prompt was cancelled or timed out. Try again.') }}"
+              data-msg-network="{{ _('No connection to the router. Check your Wi-Fi and try again.') }}"
+              data-msg-rate-limited="{{ _('Too many attempts. Wait a few minutes and try again.') }}"
+              data-msg-profile-code-format="{{ _('The private code must contain 8 to 12 digits.') }}"
+              data-msg-profile-code-mismatch="{{ _('The two new codes do not match.') }}"
+              data-msg-done-code="{{ _('Your passkey and private code are ready. Use them to sign in to the network and to every GADNET Browser.') }}"
+              data-default-name="{{ _('Passkey') }}">
+            {% include 'passkey_method.html' %}
+            <div class="portal-form-group">
+                <label class="portal-label" for="enrol-name">{{ _('Name for this passkey') }}</label>
+                <input type="text" id="enrol-name" class="portal-input" maxlength="64"
+                       placeholder="{{ _('e.g. My phone') }}">
+            </div>
+            {% if profile_code_setup %}
+            <div id="enrol-profile-code" class="portal-form-group" role="group" aria-labelledby="enrol-profile-code-title">
+                <h3 id="enrol-profile-code-title">{{ _('Private GADNET profile code') }}</h3>
+                <p>{{ _('Choose 8 to 12 digits. Every GADNET Browser you sign in to asks for this code with your passkey. Do not reuse your phone or Windows PIN.') }}</p>
+                <div class="portal-form-group portal-form-mt-xl">
+                    <label class="portal-label" for="enrol-code-new">{{ _('New private code (8 to 12 digits)') }}</label>
+                    <input class="portal-input" id="enrol-code-new" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="new-password">
+                </div>
+                <div class="portal-form-group">
+                    <label class="portal-label" for="enrol-code-repeat">{{ _('Repeat the private code') }}</label>
+                    <input class="portal-input" id="enrol-code-repeat" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="new-password">
+                </div>
+            </div>
+            {% endif %}
+            <div class="portal-message portal-message--error" id="enrol-code-error" role="alert"></div>
+            <button type="submit" class="portal-btn portal-form-mt-xl" id="enrol-submit">{{ _('Create passkey') }}</button>
+        </form>
+
+        <div class="portal-message portal-message--error" id="error-message" role="alert"></div>
+        <div class="portal-message portal-message--success" id="success-message" role="status"></div>
+        <p id="enrol-signin" class="portal-form-mt-xl" hidden>
+            {% if admin_login_url %}
+            <a class="portal-btn portal-btn--link" href="{{ admin_login_url }}">{{ _('Sign in to the router panel') }}</a>
+            {% else %}
+            <a class="portal-btn portal-btn--link" href="/auth/member-login">{{ _('Sign in to my account') }}</a>
+            {% endif %}
+        </p>
+
+        <p class="portal-security-note portal-form-mt-xl">
+            {{ _("This link works once. It stops working after you create the passkey or when it expires.") }}
+        </p>
+    {% elif wrong_device %}
+        <div class="portal-message portal-message--error" role="alert">
+            <strong>{{ _('This code is for another device.') }}</strong>
+            {% if child_pairing %}
+            <p>{{ _("This code is for another device. Scan it on the device it was made for.") }}</p>
+            {% else %}
+            <p>{{ _("Scan it on the device it was made for. The administrator chose that device on the Credentials page; the code works only there, and only while that device is in the admin zone.") }}</p>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="portal-message portal-message--error" role="alert">
+            <strong>{{ _('This link no longer works.') }}</strong>
+            <p>{{ _("It may have expired, been used already, or been replaced by a newer one. Ask the person who manages the router to show you a new code.") }}</p>
+        </div>
+    {% endif %}
+    </main>
+
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    {% if valid %}
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/webauthn-utils.js?v={{ asset_version }}"></script>
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/member-enrol.js?v={{ asset_version }}"></script>
+    {% endif %}
+</body>
+</html>

@@ -1,0 +1,685 @@
+{% extends "base.html" %}
+{% set current_page = 'federation' %}
+
+{% block title %}{{ _('Router identity and fleets') }} - GADNET{% endblock %}
+
+{% block description %}{{ _('Prove this router is who it says it is, and verify other GADNET routers with post-quantum signatures.') }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/security-pages.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content bg-dark-gradient federation-page">
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div class="page-header page-header--with-refresh">
+        <div>
+            <h1>{{ _('Router identity and fleets') }}</h1>
+            <p class="description">
+                {{ _('A fleet vouches for its routers. This router can be a member of its own fleet and a guest in other fleets at the same time. Fleet membership is information only: you decide which routers to trust.') }}
+            </p>
+        </div>
+        <div class="federation-header-actions">
+            <button type="button" class="btn btn-secondary page-refresh" id="fed-help-btn" aria-controls="fed-help" aria-expanded="false">
+                <img src="/static/images/icons/18/help-circle.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('How it works') }}
+            </button>
+            <button type="button" class="btn btn-secondary page-refresh" id="fed-refresh-btn">
+                <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+                {{ _('Refresh') }}
+            </button>
+        </div>
+    </div>
+
+    <div class="card card-glass" id="fed-unavailable" hidden>
+        <p class="description" id="fed-unavailable-text"></p>
+    </div>
+
+    <div class="card card-glass" id="fed-integrity" role="alert" hidden>
+        <p class="description">{{ _('The list of trusted routers failed its signature check. Until you trust your partners again, no router is admitted and no partner service works.') }}</p>
+    </div>
+
+    <nav class="federation-stepper" aria-label="{{ _('Federation steps') }}">
+        <div class="federation-stepper__list" role="tablist" id="fed-steps">
+            <button type="button" role="tab" class="federation-stepper__tab" id="fed-tab-overview" data-step="overview" aria-controls="fed-step-overview" aria-selected="true" tabindex="0">
+                <span class="federation-stepper__num federation-stepper__num--dot" aria-hidden="true"></span>
+                <span class="federation-stepper__text">
+                    <span class="federation-stepper__title">{{ _('Overview') }}</span>
+                    <span class="federation-stepper__state" id="fed-state-overview">&nbsp;</span>
+                </span>
+            </button>
+            <button type="button" role="tab" class="federation-stepper__tab" id="fed-tab-identity" data-step="identity" aria-controls="fed-step-identity" aria-selected="false" tabindex="-1">
+                <span class="federation-stepper__num" aria-hidden="true">1</span>
+                <span class="federation-stepper__text">
+                    <span class="federation-stepper__title">{{ _('This router') }}</span>
+                    <span class="federation-stepper__state" id="fed-state-identity">&nbsp;</span>
+                </span>
+            </button>
+            <button type="button" role="tab" class="federation-stepper__tab" id="fed-tab-connect" data-step="connect" aria-controls="fed-step-connect" aria-selected="false" tabindex="-1">
+                <span class="federation-stepper__num" aria-hidden="true">2</span>
+                <span class="federation-stepper__text">
+                    <span class="federation-stepper__title">{{ _('Connect') }}</span>
+                    <span class="federation-stepper__state" id="fed-state-connect">&nbsp;</span>
+                </span>
+            </button>
+            <button type="button" role="tab" class="federation-stepper__tab" id="fed-tab-terms" data-step="terms" aria-controls="fed-step-terms" aria-selected="false" tabindex="-1">
+                <span class="federation-stepper__num" aria-hidden="true">3</span>
+                <span class="federation-stepper__text">
+                    <span class="federation-stepper__title">{{ _('Terms and offers') }}</span>
+                    <span class="federation-stepper__state" id="fed-state-terms">&nbsp;</span>
+                </span>
+            </button>
+            <button type="button" role="tab" class="federation-stepper__tab" id="fed-tab-services" data-step="services" aria-controls="fed-step-services" aria-selected="false" tabindex="-1">
+                <span class="federation-stepper__num" aria-hidden="true">4</span>
+                <span class="federation-stepper__text">
+                    <span class="federation-stepper__title">{{ _('Partner services') }}</span>
+                    <span class="federation-stepper__state" id="fed-state-services">&nbsp;</span>
+                </span>
+            </button>
+            <button type="button" role="tab" class="federation-stepper__tab" id="fed-tab-fleets" data-step="fleets" aria-controls="fed-step-fleets" aria-selected="false" tabindex="-1">
+                <span class="federation-stepper__num federation-stepper__num--dot" aria-hidden="true"></span>
+                <span class="federation-stepper__text">
+                    <span class="federation-stepper__title">{{ _('Fleets') }}<span class="federation-stepper__opt">{{ _('optional') }}</span></span>
+                    <span class="federation-stepper__state" id="fed-state-fleets">&nbsp;</span>
+                </span>
+            </button>
+        </div>
+    </nav>
+
+    <section class="federation-step" id="fed-step-overview" role="tabpanel" aria-labelledby="fed-tab-overview" tabindex="-1">
+        <p class="description federation-step__intro">{{ _("What this router shares with each partner and what it uses from them.") }}</p>
+        <section class="card card-glass federation-map-card" aria-labelledby="fed-map-title">
+            <div class="card-header"><h2 id="fed-map-title">{{ _('Connection map') }}</h2></div>
+            <p class="description">{{ _('Who this router works with: what you share from your network and what you use from theirs.') }}</p>
+            <div class="federation-map-fleets" id="fed-map-fleets" aria-label="{{ _('Fleets this router belongs to') }}"></div>
+            <div class="federation-map" id="fed-map" aria-busy="true">
+                <div class="federation-map__self" id="fed-map-self">
+                    <span class="federation-map__kicker">{{ _('Your server') }}</span>
+                    <strong id="fed-map-self-name">-</strong>
+                    <span class="est-mono form-hint" id="fed-map-self-fp">-</span>
+                </div>
+                <ol class="federation-map__partners" id="fed-map-partners"></ol>
+            </div>
+            <ul class="federation-map-legend" aria-label="{{ _('Legend') }}">
+                <li><span class="federation-map__dir federation-map__dir--share">{{ _('You share') }}</span> {{ _('devices of your network that the partner may reach.') }}</li>
+                <li><span class="federation-map__dir federation-map__dir--use">{{ _('You use') }}</span> {{ _('services of the partner that your chosen zones may reach. Here you are its guest.') }}</li>
+            </ul>
+        </section>
+        <div class="federation-step__nav">
+            <span></span>
+            <button type="button" class="btn btn-primary btn-sm" data-goto="identity">{{ _('Next: This router') }}</button>
+        </div>
+    </section>
+
+    <section class="federation-step" id="fed-step-identity" role="tabpanel" aria-labelledby="fed-tab-identity" tabindex="-1" hidden>
+        <p class="description federation-step__intro">{{ _("Your router's key and clock. You read its fingerprint to a partner's admin when you connect.") }}</p>
+        <section class="card card-glass" aria-labelledby="fed-router-title">
+            <div class="card-header"><h2 id="fed-router-title">{{ _('This router') }}</h2></div>
+            <dl class="federation-facts">
+                <dt>{{ _('Name') }}</dt><dd id="fed-router-name">-</dd>
+                <dt>{{ _('Key fingerprint') }}</dt><dd class="est-mono" id="fed-router-fp">-</dd>
+                <dt>{{ _('Signatures') }}</dt><dd id="fed-algorithms">-</dd>
+                <dt>{{ _('Clock') }}</dt><dd id="fed-clock">-</dd>
+                <dt>{{ _('Key kept by') }}</dt><dd id="fed-key-custody">-</dd>
+                <dt>{{ _('Key since') }}</dt><dd id="fed-key-since">-</dd>
+                <dt>{{ _('Key rotation') }}</dt><dd id="fed-key-mode">-</dd>
+                <dt>{{ _('Next rotation') }}</dt><dd id="fed-key-next">-</dd>
+            </dl>
+            <p class="form-hint">{{ _('Read this fingerprint to the other admin by phone or in person. Never trust a fingerprint that arrives together with the document it vouches for.') }}</p>
+            <div class="alert alert-warning" id="fed-key-legacy" role="status" hidden>{{ _('Before GADNET 0.1.84 the web panel could read this key, and it may be in older backups. Rotate it once your partners run 0.1.84 or later.') }}</div>
+
+            <h3 id="fed-rotation-title">{{ _('Key rotation') }}</h3>
+            <div class="alert alert-info" role="note">
+                <p><strong>{{ _('Agree key rotation with the admins of your partner routers first.') }}</strong></p>
+                <p>{{ _('A fixed key never changes by itself: it is replaced only when you press “Rotate key now” or “Key stolen: replace it”.') }}</p>
+                <p>{{ _('With automatic rotation the key changes on its own every chosen number of days. Partners on GADNET 0.1.84 or later follow it at their next connection; partners on older versions lose the connection until they verify this router again. After any rotation ask your fleet owners for new passports.') }}</p>
+            </div>
+            <fieldset class="federation-rotation" aria-labelledby="fed-rotation-title">
+                <legend class="sr-only">{{ _('Key rotation') }}</legend>
+                <label><input type="radio" name="fed-rotation-mode" value="fixed" checked> {{ _('Fixed key: never rotated automatically') }}</label>
+                <label><input type="radio" name="fed-rotation-mode" value="automatic"> {{ _('Automatic rotation') }}</label>
+            </fieldset>
+            <div class="est-form-grid" id="fed-rotation-auto" hidden>
+                <div class="form-group">
+                    <label for="fed-rotation-days">{{ _('Rotate every (days, 7-730)') }}</label>
+                    <input type="number" id="fed-rotation-days" min="7" max="730" value="90">
+                </div>
+                <label class="federation-agree"><input type="checkbox" id="fed-rotation-agreed"> {{ _('I agreed automatic rotation with the admins of my partner routers.') }}</label>
+            </div>
+            <div class="federation-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="fed-rotation-save">{{ _('Save rotation choice') }}</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="fed-key-rotate">{{ _('Rotate key now') }}</button>
+                <button type="button" class="btn btn-danger btn-sm" id="fed-key-stolen">{{ _('Key stolen: replace it') }}</button>
+            </div>
+            <p class="form-hint">{{ _('After “Key stolen” every partner drops the old key and its admin verifies this router again.') }}</p>
+        </section>
+        <div class="federation-step__nav">
+            <button type="button" class="btn btn-secondary btn-sm" data-goto="overview">{{ _('Back') }}</button>
+            <button type="button" class="btn btn-primary btn-sm" data-goto="connect">{{ _('Next: Connect') }}</button>
+        </div>
+    </section>
+
+    <section class="federation-step" id="fed-step-connect" role="tabpanel" aria-labelledby="fed-tab-connect" tabindex="-1" hidden>
+        <p class="description federation-step__intro">{{ _("Do this together with the other admin, for example on a phone call: you send a challenge, they answer, you verify and trust their router. Then swap roles.") }}</p>
+        <section class="card card-glass" aria-labelledby="fed-verify-title">
+            <div class="card-header"><h2 id="fed-verify-title">{{ _('Verify another router') }}</h2></div>
+            <ol class="federation-steps">
+                <li class="form-group">
+                    <button type="button" class="btn btn-secondary btn-sm" id="fed-challenge-btn">{{ _('Create a challenge') }}</button>
+                    <p class="form-hint">{{ _('Send it to the other admin. It works once and expires in minutes.') }}</p>
+                    <textarea id="fed-challenge-out" class="est-code-block" rows="3" readonly hidden aria-label="{{ _('Challenge') }}"></textarea>
+                </li>
+                <li class="form-group">
+                    <label for="fed-answer-in">{{ _('Paste their answer') }}</label>
+                    <textarea id="fed-answer-in" rows="3" maxlength="65536"></textarea>
+                    <button type="button" class="btn btn-secondary btn-sm" id="fed-verify-btn">{{ _('Verify') }}</button>
+                </li>
+            </ol>
+            <div id="fed-verdict" class="federation-verdict" hidden aria-live="polite"></div>
+        </section>
+
+        <section class="card card-glass" aria-labelledby="fed-answer-title">
+            <div class="card-header"><h2 id="fed-answer-title">{{ _("Answer another router's challenge") }}</h2></div>
+            <div class="form-group">
+                <label for="fed-their-challenge">{{ _('Challenge you received') }}</label>
+                <textarea id="fed-their-challenge" rows="3" maxlength="65536"></textarea>
+                <button type="button" class="btn btn-secondary btn-sm" id="fed-sign-btn">{{ _('Check who asks') }}</button>
+                <div id="fed-sign-confirm" class="federation-trust" hidden>
+                    <p class="form-hint">{{ _('This challenge was made by the router with the fingerprint:') }}</p>
+                    <p id="fed-sign-verifier" class="est-mono"></p>
+                    <label for="fed-sign-tail">{{ _('Last 32 characters of its fingerprint') }}</label>
+                    <input type="text" id="fed-sign-tail" class="est-mono" maxlength="128" autocomplete="off" spellcheck="false">
+                    <p class="form-hint">{{ _('Ask the admin who sent the challenge to read them from their own router page, by phone or in person. Do not copy them from the challenge or the message it came in.') }}</p>
+                    <button type="button" class="btn btn-primary btn-sm" id="fed-sign-final">{{ _('Sign answer') }}</button>
+                </div>
+                <p class="form-hint">{{ _('The answer shows only passports from fleets the other router trusts.') }}</p>
+                <textarea id="fed-sign-out" class="est-code-block" rows="4" readonly hidden aria-label="{{ _('Answer') }}"></textarea>
+            </div>
+        </section>
+        <div class="federation-step__nav">
+            <button type="button" class="btn btn-secondary btn-sm" data-goto="identity">{{ _('Back') }}</button>
+            <button type="button" class="btn btn-primary btn-sm" data-goto="terms">{{ _('Next: Terms and offers') }}</button>
+        </div>
+    </section>
+
+    <section class="federation-step" id="fed-step-terms" role="tabpanel" aria-labelledby="fed-tab-terms" tabindex="-1" hidden>
+        <p class="description federation-step__intro">{{ _("For each trusted router choose what you open to it and which of your zones may use its services. Then send each other service offers.") }}</p>
+        <section class="card card-glass" aria-labelledby="fed-routers-title">
+            <div class="card-header"><h2 id="fed-routers-title">{{ _('Trusted routers') }}</h2></div>
+            <div class="table-responsive">
+                <table class="table" aria-describedby="fed-routers-title">
+                    <thead><tr>
+                        <th scope="col">{{ _('Router') }}</th>
+                        <th scope="col">{{ _('Fleets') }}</th>
+                        <th scope="col">{{ _('Trusted since') }}</th>
+                        <th scope="col"><span class="sr-only">{{ _('Actions') }}</span></th>
+                    </tr></thead>
+                    <tbody id="fed-routers-body"></tbody>
+                </table>
+            </div>
+            <p class="form-hint">{{ _('Trusting a router opens nothing. Use Terms to choose what it may reach here, which of your zones may use its services, and the relay.') }}</p>
+        </section>
+
+        <section class="card card-glass" id="fed-suspended" aria-labelledby="fed-suspended-title" hidden>
+            <div class="card-header"><h2 id="fed-suspended-title">{{ _('Suspended routers') }}</h2></div>
+            <p class="description">{{ _('Their key may have been stolen, so they were stopped. Verify each one again with its admin, by phone or in person; trusting it again brings back its terms.') }}</p>
+            <ul class="federation-suspended" id="fed-suspended-list"></ul>
+        </section>
+
+        <section class="card card-glass federation-terms" id="fed-terms" aria-labelledby="fed-terms-title" hidden>
+            <div class="card-header"><h2 id="fed-terms-title">{{ _('Connection terms') }}</h2></div>
+            <p class="description" id="fed-terms-router"></p>
+
+            <h3>{{ _('What this router opens to it') }}</h3>
+            <div class="table-responsive">
+                <table class="table" aria-label="{{ _('Offered services') }}">
+                    <thead><tr>
+                        <th scope="col">{{ _('Service') }}</th>
+                        <th scope="col">{{ _('Device and port') }}</th>
+                        <th scope="col">{{ _('Name for its devices') }}</th>
+                        <th scope="col"><span class="sr-only">{{ _('Actions') }}</span></th>
+                    </tr></thead>
+                    <tbody id="fed-terms-services"></tbody>
+                </table>
+            </div>
+            <div class="federation-service-form">
+                <div class="form-group">
+                    <label for="fed-svc-name">{{ _('Service name') }}</label>
+                    <input type="text" id="fed-svc-name" maxlength="64" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="fed-svc-protocol">{{ _('Protocol') }}</label>
+                    <select id="fed-svc-protocol">
+                        <option value="https">HTTPS</option>
+                        <option value="http">HTTP</option>
+                        <option value="wss">{{ _('WebSocket (WSS)') }}</option>
+                        <option value="ws">{{ _('WebSocket (WS)') }}</option>
+                        <option value="tcp">TCP</option>
+                        <option value="udp">UDP</option>
+                        <option value="turn">{{ _('Calls (TURN relay)') }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="fed-svc-host">{{ _('Device IP address') }}</label>
+                    <input type="text" id="fed-svc-host" maxlength="45" autocomplete="off" spellcheck="false" class="est-mono">
+                </div>
+                <div class="form-group">
+                    <label for="fed-svc-port">{{ _('Port') }}</label>
+                    <input type="number" id="fed-svc-port" min="1" max="65535">
+                </div>
+                <div class="form-group">
+                    <label for="fed-svc-public">{{ _('Name for its devices (optional)') }}</label>
+                    <input type="text" id="fed-svc-public" maxlength="253" autocomplete="off" spellcheck="false" placeholder="service.example">
+                </div>
+                <div class="form-group" id="fed-svc-path-group" hidden>
+                    <label for="fed-svc-path">{{ _('Login path (optional)') }}</label>
+                    <input type="text" id="fed-svc-path" maxlength="256" autocomplete="off" spellcheck="false" placeholder="/login" class="est-mono">
+                </div>
+                <div class="form-group" id="fed-svc-upstream-group" hidden>
+                    <label for="fed-svc-upstream-host">{{ _('Backend host header / SNI (optional)') }}</label>
+                    <input type="text" id="fed-svc-upstream-host" maxlength="253" autocomplete="off" spellcheck="false" placeholder="panel.company.example" class="est-mono">
+                </div>
+                <div class="form-group" id="fed-svc-upstream-fp-group" hidden>
+                    <label for="fed-svc-upstream-fp">{{ _('Backend certificate SHA-256 (optional)') }}</label>
+                    <input type="text" id="fed-svc-upstream-fp" maxlength="128" autocomplete="off" spellcheck="false" class="est-mono">
+                </div>
+                <div class="form-group" id="fed-svc-peers-group" hidden>
+                    <label for="fed-svc-peers">{{ _('Media servers (optional)') }}</label>
+                    <input type="text" id="fed-svc-peers" maxlength="400" autocomplete="off" spellcheck="false" class="est-mono" aria-describedby="fed-svc-turn-hint">
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="fed-svc-add">{{ _('Add service') }}</button>
+            </div>
+            <p class="form-hint">{{ _('Only devices in your zones can be opened, never the admin or isolation zone. The other router never learns the device address, only the service name, protocol and port.') }}</p>
+            <p class="form-hint" id="fed-svc-udp-hint" hidden>{{ _('UDP: each device conversation gets its own connection to the other router, so use it for long exchanges such as games, voice or a VPN. Broadcast, multicast and ports a protocol picks on the fly do not pass. A silent conversation is closed after a minute (FEDERATION_UDP_FLOW_IDLE_SECONDS).') }}</p>
+            <p class="form-hint" id="fed-svc-turn-hint" hidden>{{ _('Calls: the device address is your call service (for example Jitsi). Its media goes through this router to that address and to the media servers you list, separated by commas, and nowhere else. A public name is required: put it in the call service as its TURN address.') }}</p>
+
+            <h3>{{ _('Who here may use its services') }}</h3>
+            <fieldset class="federation-zones" id="fed-terms-zones">
+                <legend class="sr-only">{{ _('Zones allowed to use its services') }}</legend>
+            </fieldset>
+            <p class="form-hint">{{ _('No zone chosen means no device here can use what it offers.') }}</p>
+
+            <h3>{{ _('Relay for this connection') }}</h3>
+            <fieldset class="federation-relay">
+                <legend class="sr-only">{{ _('Relay') }}</legend>
+                <label><input type="radio" name="fed-relay-mode" value="router" checked> {{ _("This router's relay (Settings > Remote LAN access, GADNET by default)") }}</label>
+                <label><input type="radio" name="fed-relay-mode" value="custom"> {{ _("Another relay: your own or the partner's") }}</label>
+            </fieldset>
+            <div class="est-form-grid" id="fed-relay-custom" hidden>
+                <div class="form-group">
+                    <label for="fed-relay-url">{{ _('Relay address') }}</label>
+                    <input type="text" id="fed-relay-url" maxlength="256" autocomplete="off" spellcheck="false" placeholder="wss://relay.example/remote/v1" class="est-mono">
+                </div>
+                <div class="form-group">
+                    <label for="fed-relay-fp">{{ _('Relay certificate SHA-256 (optional)') }}</label>
+                    <input type="text" id="fed-relay-fp" maxlength="128" autocomplete="off" spellcheck="false" class="est-mono">
+                </div>
+            </div>
+
+            <div class="federation-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="fed-terms-save">{{ _('Save terms') }}</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="fed-offer-btn">{{ _('Create service offer') }}</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="fed-terms-close">{{ _('Close') }}</button>
+            </div>
+            <label class="federation-agree"><input type="checkbox" id="fed-offer-rotate"> {{ _('Issue a new relay secret for this partner (disconnects its old offer)') }}</label>
+            <p class="form-hint">{{ _('Save first, then create the offer and send it to the other admin. A new offer replaces the old one on their side.') }}</p>
+            <textarea id="fed-offer-out" class="est-code-block" rows="4" readonly hidden aria-label="{{ _('Service offer') }}"></textarea>
+            <div id="fed-offer-links" class="federation-trust" hidden></div>
+
+            <h3>{{ _('What it opens to this router') }}</h3>
+            <div id="fed-terms-received"></div>
+        </section>
+
+        <section class="card card-glass" aria-labelledby="fed-offer-in-title">
+            <div class="card-header"><h2 id="fed-offer-in-title">{{ _('Load a service offer') }}</h2></div>
+            <div class="form-group">
+                <label for="fed-offer-in">{{ _('Offer from a trusted router') }}</label>
+                <textarea id="fed-offer-in" rows="3" maxlength="65536"></textarea>
+                <button type="button" class="btn btn-secondary btn-sm" id="fed-offer-load">{{ _('Load offer') }}</button>
+                <p class="form-hint">{{ _('The offer is checked against the key of a router you trust. An older offer than the one loaded is refused.') }}</p>
+            </div>
+        </section>
+        <div class="federation-step__nav">
+            <button type="button" class="btn btn-secondary btn-sm" data-goto="connect">{{ _('Back') }}</button>
+            <button type="button" class="btn btn-primary btn-sm" data-goto="services">{{ _('Next: Partner services') }}</button>
+        </div>
+    </section>
+
+    <section class="federation-step" id="fed-step-services" role="tabpanel" aria-labelledby="fed-tab-services" tabindex="-1" hidden>
+        <p class="description federation-step__intro">{{ _("What partners opened to you and the address your devices use to reach it.") }}</p>
+        <section class="card card-glass" aria-labelledby="fed-links-title">
+            <div class="card-header"><h2 id="fed-links-title">{{ _('Partner services on this network') }}</h2></div>
+            <p class="description" id="fed-links-state" aria-live="polite"></p>
+            <div class="table-responsive">
+                <table class="table" aria-describedby="fed-links-title">
+                    <thead><tr>
+                        <th scope="col">{{ _('Service') }}</th>
+                        <th scope="col">{{ _('Address here') }}</th>
+                        <th scope="col">{{ _('Router') }}</th>
+                        <th scope="col">{{ _('Status') }}</th>
+                    </tr></thead>
+                    <tbody id="fed-links-body"></tbody>
+                </table>
+            </div>
+            <p class="form-hint" id="fed-links-relays"></p>
+            <p class="form-hint">{{ _('Devices in the zones you allowed open the name or address as usual. The connection goes through the relay, encrypted end to end between the two routers, and both routers prove their keys before any data passes.') }}</p>
+        </section>
+
+        <section class="card card-glass" id="fed-calls" aria-labelledby="fed-calls-title" hidden>
+            <div class="card-header"><h2 id="fed-calls-title">{{ _('Calls from partner routers') }}</h2></div>
+            <p class="description">{{ _('Add this TURN server to your call service. Devices of partner routers then send their call media through this router. The user name and password are the same for every partner; a partner is admitted by its router key, not by the password.') }}</p>
+            <dl class="federation-facts">
+                <dt>{{ _('TURN address') }}</dt><dd class="est-mono" id="fed-calls-urls">-</dd>
+                <dt>{{ _('User name') }}</dt><dd class="est-mono" id="fed-calls-user">-</dd>
+                <dt>{{ _('Password') }}</dt><dd class="est-mono" id="fed-calls-secret">-</dd>
+            </dl>
+            <p class="form-hint" id="fed-calls-state" aria-live="polite"></p>
+        </section>
+        <div class="federation-step__nav">
+            <button type="button" class="btn btn-secondary btn-sm" data-goto="terms">{{ _('Back') }}</button>
+            <button type="button" class="btn btn-primary btn-sm" data-goto="fleets">{{ _('Next: Fleets') }}</button>
+        </div>
+    </section>
+
+    <section class="federation-step" id="fed-step-fleets" role="tabpanel" aria-labelledby="fed-tab-fleets" tabindex="-1" hidden>
+        <p class="description federation-step__intro">{{ _("Optional. A fleet owner vouches for its routers with passports. A passport shows who a router is and never opens anything.") }}</p>
+        <section class="card card-glass" aria-labelledby="fed-join-title">
+            <div class="card-header"><h2 id="fed-join-title">{{ _('Join a fleet') }}</h2></div>
+            <div class="form-group">
+                <button type="button" class="btn btn-secondary btn-sm" id="fed-request-btn">{{ _('Create membership request') }}</button>
+                <p class="form-hint">{{ _('Send the request to a fleet owner. They return a passport as a member or a guest.') }}</p>
+                <textarea id="fed-request-out" class="est-code-block" rows="4" readonly hidden aria-label="{{ _('Membership request') }}"></textarea>
+            </div>
+        </section>
+
+        <section class="card card-glass" aria-labelledby="fed-passports-title">
+            <div class="card-header"><h2 id="fed-passports-title">{{ _('Passports of this router') }}</h2></div>
+            <div class="table-responsive">
+                <table class="table" aria-describedby="fed-passports-title">
+                    <thead><tr>
+                        <th scope="col">{{ _('Fleet') }}</th>
+                        <th scope="col">{{ _('Role') }}</th>
+                        <th scope="col">{{ _('Valid until') }}</th>
+                        <th scope="col"><span class="sr-only">{{ _('Actions') }}</span></th>
+                    </tr></thead>
+                    <tbody id="fed-passports-body"></tbody>
+                </table>
+            </div>
+            <div class="form-group">
+                <label for="fed-passport-in">{{ _('Load a passport') }}</label>
+                <textarea id="fed-passport-in" rows="3" maxlength="65536"></textarea>
+                <button type="button" class="btn btn-secondary btn-sm" id="fed-passport-btn">{{ _('Load passport') }}</button>
+                <p class="form-hint">{{ _('Trust the issuing fleet first. A new passport from the same fleet replaces the old one.') }}</p>
+            </div>
+        </section>
+
+        <section class="card card-glass" aria-labelledby="fed-fleets-title">
+            <div class="card-header"><h2 id="fed-fleets-title">{{ _('Trusted fleets') }}</h2></div>
+            <ul class="federation-fleet-list" id="fed-fleets-body" aria-labelledby="fed-fleets-title"></ul>
+            <div class="federation-fleet-forms">
+                <div class="federation-fleet-form" role="group" aria-labelledby="fed-anchor-title">
+                    <h3 id="fed-anchor-title">{{ _('Trust a new fleet') }}</h3>
+                    <p class="form-hint">{{ _('Paste the anchor.json the fleet owner sent you and type the fingerprint they read out to you by phone or in person.') }}</p>
+                    <div class="form-group">
+                        <label for="fed-anchor-in">{{ _('Fleet key (anchor.json)') }}</label>
+                        <textarea id="fed-anchor-in" rows="3" maxlength="65536"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="fed-anchor-fp">{{ _('Fingerprint read out by the fleet owner') }}</label>
+                        <input type="text" id="fed-anchor-fp" class="est-mono" maxlength="128" autocomplete="off" spellcheck="false">
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" id="fed-anchor-btn">{{ _('Trust this fleet') }}</button>
+                </div>
+                <div class="federation-fleet-form" role="group" aria-labelledby="fed-crl-title">
+                    <h3 id="fed-crl-title">{{ _('Load a revocation list') }}</h3>
+                    <p class="form-hint">{{ _('Load every new list the fleet owner sends. When a list is out of date, the passports of that fleet are not valid.') }}</p>
+                    <div class="form-group">
+                        <label for="fed-crl-in">{{ _('Revocation list (revocations.json)') }}</label>
+                        <textarea id="fed-crl-in" rows="3" maxlength="65536"></textarea>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" id="fed-crl-btn">{{ _('Load revocation list') }}</button>
+                </div>
+            </div>
+        </section>
+        <div class="federation-step__nav">
+            <button type="button" class="btn btn-secondary btn-sm" data-goto="services">{{ _('Back') }}</button>
+        </div>
+    </section>
+
+    <div class="federation-help-backdrop" id="fed-help-backdrop" hidden></div>
+    <aside class="federation-help card-glass" id="fed-help" role="dialog" aria-modal="true" aria-labelledby="fed-help-title" hidden>
+        <div class="federation-help__head">
+            <h2 id="fed-help-title">{{ _('How router federation works') }}</h2>
+            <button type="button" class="btn btn-secondary btn-sm federation-help__close" id="fed-help-close" aria-label="{{ _('Close the guide') }}">
+                <img src="/static/images/icons/18/x.png" alt="" class="icon-png icon-sm" aria-hidden="true">
+            </button>
+        </div>
+        <div class="federation-help__body">
+            <p>{{ _("Federation connects GADNET routers in different homes, so that the devices you choose can use each other's services (a NAS, a recorder, a game server, calls) without opening any port to the internet. Every connection is between two routers and both admins set it up.") }}</p>
+            <section class="federation-help__section" aria-labelledby="fed-help-layers">
+                <h3 id="fed-help-layers">{{ _('How it works') }}</h3>
+                <ul>
+                    <li>{{ _('Identity: every router has its own key. Its fingerprint, in “This router”, is how another admin recognises it.') }}</li>
+                    <li>{{ _('Fleets, optional: a fleet is a group whose owner vouches for its routers with passports. A router can be a member of one fleet and a guest in many. A passport is information only and never opens anything.') }}</li>
+                    <li>{{ _("Trust and terms: you trust each router separately, after its admin reads you its fingerprint. Then each side decides what it opens to the other and which of its zones may use the partner's services.") }}</li>
+                    <li>{{ _("Traffic goes through a relay as an encrypted router-to-router connection. A partner's service appears here at an address from FEDERATION_SERVICE_SUBNET or under the public name its admin gave.") }}</li>
+                </ul>
+            </section>
+            <section class="federation-help__section" aria-labelledby="fed-help-connect">
+                <h3 id="fed-help-connect">{{ _('Connect with another router') }}</h3>
+                <p>{{ _('Do it together with the other admin, for example on a phone call. Documents can travel by any messenger; fingerprints only by voice or in person.') }}</p>
+                <ol>
+                    <li>{{ _('You: in “Verify another router” create a challenge and send it to the other admin.') }}</li>
+                    <li>{{ _("They: paste it in “Answer another router's challenge”, sign the answer and send it back.") }}</li>
+                    <li>{{ _('You: paste the answer and press Verify. Ask them to read the last 32 characters of the fingerprint from their own page, type them in and trust the router.') }}</li>
+                    <li>{{ _('They do steps 1 to 3 the other way round, so that both routers trust each other.') }}</li>
+                    <li>{{ _("Each of you opens Terms for the partner in “Trusted routers”: add the services to share (or none), choose the zones that may use the partner's services and the relay, save, create a service offer and send it.") }}</li>
+                    <li>{{ _("The other admin loads it in “Load a service offer”. The partner's services then appear in “Partner services on this network”.") }}</li>
+                </ol>
+            </section>
+            <section class="federation-help__section" aria-labelledby="fed-help-many">
+                <h3 id="fed-help-many">{{ _('Be a client in several federations') }}</h3>
+                <ul>
+                    <li>{{ _('Repeat “Connect with another router” for every partner. You can trust up to 256 routers, each with its own terms.') }}</li>
+                    <li>{{ _("To only use partners' services, add no service of your own in their terms; just choose which of your zones may use theirs. You only need each partner's offer.") }}</li>
+                    <li>{{ _('To show that you belong to fleets, get a guest passport from each of them (see “Join a fleet”). You can hold up to 16 passports, one per fleet.') }}</li>
+                    <li>{{ _('A router that verifies yours sees only the passports of fleets it trusts itself, and a partner never reaches a zone you did not allow.') }}</li>
+                </ul>
+            </section>
+            <section class="federation-help__section" aria-labelledby="fed-help-join">
+                <h3 id="fed-help-join">{{ _('Join a fleet') }}</h3>
+                <ol>
+                    <li>{{ _('In the Fleets step, under “Join a fleet”, create a membership request and send it to the fleet owner.') }}</li>
+                    <li>{{ _('Get back from them: the fleet anchor, its fingerprint read out separately (by phone or in person), your passport and the revocation list.') }}</li>
+                    <li>{{ _('In “Trusted fleets” paste the anchor, type the fingerprint and trust the fleet, then load the revocation list.') }}</li>
+                    <li>{{ _('In “Passports of this router” load the passport. Load every new revocation list the owner sends: an out-of-date list makes the passports of that fleet invalid.') }}</li>
+                </ol>
+            </section>
+            <section class="federation-help__section" aria-labelledby="fed-help-own">
+                <h3 id="fed-help-own">{{ _('Create your own fleet') }}</h3>
+                <p>{{ _('A fleet is run from a computer you keep offline, not from the router. On a computer with Python and the GADNET source run:') }}</p>
+                <pre class="est-code-block federation-help__code">python scripts/tools/fleet_authority.py init    --dir F --fleet-id family --name "Family"
+python scripts/tools/fleet_authority.py issue   --dir F --request request.json --role guest --days 180
+python scripts/tools/fleet_authority.py revoke  --dir F --serial &lt;serial&gt;
+python scripts/tools/fleet_authority.py refresh --dir F</pre>
+                <ul>
+                    <li>{{ _('init creates the fleet key, protected by a passphrase, and anchor.json with its fingerprint.') }}</li>
+                    <li>{{ _("issue turns a router's membership request into a passport, with the role member for your own routers and guest for the others. A passport lasts at most 730 days.") }}</li>
+                    <li>{{ _('revoke withdraws a passport and refresh issues a new revocation list; renew it before its date (at most every 90 days) and send it to every router.') }}</li>
+                    <li>{{ _('Then trust your own fleet on your router like any other fleet and load the passports.') }}</li>
+                </ul>
+            </section>
+            <section class="federation-help__section" aria-labelledby="fed-help-notes">
+                <h3 id="fed-help-notes">{{ _('Good to know') }}</h3>
+                <ul>
+                    <li>{{ _('Partner services need the nftables firewall engine.') }}</li>
+                    <li>{{ _('UDP services and calls (TURN) need GADNET 0.1.83 or later on both routers.') }}</li>
+                    <li>{{ _('Removing a router from “Trusted routers” drops its terms; its open connections end within 30 seconds.') }}</li>
+                    <li>{{ _('Every change asks for a fresh confirmation with your passkey.') }}</li>
+                </ul>
+            </section>
+        </div>
+    </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="fed-i18n" type="application/json" nonce="{{ csp_nonce }}">{{ {
+    "member": _("Member"),
+    "guest": _("Guest"),
+    "official": _("Official GADNET"),
+    "own_fleet": _("Fleet you trust"),
+    "outside_fleet": _("Outside GADNET fleet"),
+    "unknown_fleet": _("Fleet you do not trust"),
+    "no_key": _("Not created yet. It is created with the first request or challenge."),
+    "clock_ok": _("Synchronised"),
+    "clock_bad": _("Not synchronised. Verification is blocked until it is."),
+    "pq_missing": _("Post-quantum signatures (ML-DSA) are not available on this system, so router trust is disabled."),
+    "none": _("None yet."),
+    "remove": _("Remove"),
+    "suspend": _("Suspend"),
+    "resume": _("Resume"),
+    "suspended_badge": _("Suspended"),
+    "confirm_suspend": _("Suspend this router? Its active streams stop immediately, while its terms and offers are kept."),
+    "router_suspended": _("Router suspended."),
+    "router_resumed": _("Router resumed."),
+    "passport_problem_passport_revoked": _("Passport revoked"),
+    "passport_problem_revocation_stale": _("Revocation list out of date"),
+    "passport_problem_passport_expired": _("Passport expired"),
+    "passport_problem_clock_untrusted": _("Clock not synchronised"),
+    "expired": _("expired"),
+    "no_list": _("Not loaded"),
+    "list_fmt": _("No. {number}, next by {next}, {revoked} revoked"),
+    "verified": _("Router identity verified"),
+    "not_verified": _("Verification failed"),
+    "no_passport": _("The router showed no passport from a fleet you trust."),
+    "status_valid": _("valid"),
+    "status_invalid": _("invalid"),
+    "status_unknown_fleet": _("untrusted fleet"),
+    "trust_label": _("Name for this router"),
+    "trust_btn": _("Trust this router"),
+    "confirm_label": _("Last 32 characters of its fingerprint"),
+    "confirm_hint": _("Ask the other admin to read them from their own router page, by phone or in person. Do not copy them from the answer or the message it came in."),
+    "trusted": _("Router trusted."),
+    "saved": _("Saved."),
+    "removed": _("Removed."),
+    "copied": _("Copied to the clipboard."),
+    "confirm_remove": _("Remove? This router stops trusting it immediately."),
+    "custody_root_signer": _("Root signer (the web panel cannot read it)"),
+    "custody_process": _("Web process (development host)"),
+    "rotation_off": _("Only when you rotate it"),
+    "mode_fixed": _("Fixed key (not rotated automatically)"),
+    "mode_automatic": _("Automatic, every {days} days"),
+    "agree_needed": _("Confirm that you agreed automatic rotation with your partners' admins."),
+    "policy_saved": _("Rotation choice saved."),
+    "rotate_confirm": _("Replace the key now? Partners on 0.1.84 or later follow by themselves; partners on older versions must verify this router again."),
+    "rotate_btn": _("Rotate"),
+    "stolen_confirm": _("Replace the key as stolen? Every partner stops trusting this router until its admin verifies it again."),
+    "stolen_btn": _("Replace as stolen"),
+    "rotated": _("Key replaced."),
+    "suspended_compromised": _("It reported its key as stolen."),
+    "suspended_retired_key_used": _("A key it had retired was used again."),
+    "suspended_fork": _("Two different keys claimed to replace its key."),
+    "suspended_at": _("Suspended {when}"),
+    "step_up": _("Changing router trust needs a fresh confirmation. Confirm with your passkey to continue."),
+    "problem_challenge_mismatch": _("The answer was made for a different challenge."),
+    "problem_clock_untrusted": _("The router clock is not synchronised."),
+    "problem_challenge_expired": _("The challenge expired."),
+    "problem_clock_skew": _("The other router's clock differs by more than 5 minutes."),
+    "problem_presentation_signature_invalid": _("The signature over the challenge is invalid; the answer may have been altered."),
+    "problem_document_invalid": _("The answer is not a valid document."),
+    "problem_passport_signature_invalid": _("The passport is not signed by that fleet."),
+    "problem_passport_key_mismatch": _("The passport belongs to a different router."),
+    "problem_passport_expired": _("The passport is not valid now."),
+    "problem_revocation_stale": _("The fleet's revocation list is out of date; load a current one."),
+    "problem_passport_revoked": _("The fleet revoked this passport."),
+    "problem_passport_duplicate_fleet": _("Two passports from one fleet were shown."),
+    "warning_revocation_missing": _("No revocation list from this fleet is loaded."),
+    "warning_unknown_fleet": _("Issued by a fleet you do not trust."),
+    "warning_no_passport": _("No passport shown."),
+    "warning_router_name_differs": _("The name the router gives itself differs from the name its fleet signed."),
+    "warning_official_revocation_unknown": _("Issued by the official GADNET fleet, but no current revocation list is loaded, so it is not shown as official."),
+    "problem_passport_validity_invalid": _("The passport's validity period is invalid or longer than two years."),
+    "attested_name": _("Name signed by its fleet: {name}"),
+    "declared_name": _("Name it gives itself (not verified): {name}"),
+    "names_title": _("Names your DNS answers for this router"),
+    "names_hint": _("A name is answered only after you approve it, and always with the other router's prefix (the start of its fingerprint), so it never collides with your own names or another router's. Approve only names you agreed on with the other admin."),
+    "name_pending": _("waiting for approval"),
+    "name_refused_name_reserved": _("refused: this router's own name"),
+    "name_refused_name_protected": _("refused: used by secure DNS, updates, time or the relay"),
+    "names_save": _("Save approved names"),
+    "seen_as": _("Partners type: {name}"),
+    "copy_link": _("Copy link"),
+    "link_copied": _("Link copied to the clipboard."),
+    "offer_links_title": _("Links for this partner's users"),
+    "offer_links_hint": _("Send this link to the partner after they load the offer, approve the name and allow a zone."),
+    "no_public_name_link": _("Add a name for its devices to generate a direct link."),
+    "open_link": _("Open"),
+    "name_refused_name_too_long": _("refused: too long with the router's prefix"),
+    "names_saved": _("Approved names saved."),
+    "offer_loaded_pending": _("Offer loaded. Approve its names below before your DNS answers them."),
+    "verifier_missing": _("Enter the last 32 characters of the fingerprint."),
+    "terms_btn": _("Terms"),
+    "terms_for": _("Terms with {name}"),
+    "offers_count": _("Opened to it: {out} · From it: {in}"),
+    "link_ready": _("Ready"),
+    "link_waiting": _("Waiting for the listener"),
+    "link_failed": _("Last attempt failed: {code}"),
+    "links_off_nft": _("Partner services need the nftables firewall engine. This router runs iptables, so nothing is opened here."),
+    "links_off_subnet": _("The service address range (FEDERATION_SERVICE_SUBNET) overlaps one of your zones. Change it in system.conf."),
+    "links_off_other": _("The gateway is not running: {code}"),
+    "links_on": _("Services are reachable only from the zones you allowed for each router."),
+    "links_skipped": _("Skipped: {name} ({reason})"),
+    "relay_state": _("Your relay: {router}. Partner relays: {custom}. Open streams to your services: {open} of {max}."),
+    "relay_connected": _("connected"),
+    "relay_idle": _("not connected"),
+    "relay_none": _("none"),
+    "no_services": _("Nothing opened."),
+    "no_offer": _("No offer loaded yet. Ask its admin to create one for this router."),
+    "offer_meta": _("Offer no. {number} from {issued}, relay {relay}"),
+    "terms_saved": _("Terms saved. Create a new offer and send it to the other admin."),
+    "offer_loaded": _("Offer loaded."),
+    "svc_missing": _("Enter a name, a device address and a port."),
+    "no_zones": _("No zones available."),
+    "proto_turn": _("Calls (TURN)"),
+    "calls_off": _("The TURN relay is off (BROWSER_TURN_ENABLED=false), so calls from partners do not work."),
+    "calls_secret_missing": _("The password is not available right now. Refresh in a moment."),
+    "svc_turn_name": _("Calls need a public name, for example turn.example."),
+    "map_share": _("You share"),
+    "map_use": _("You use"),
+    "map_fleets": _("Fleets:"),
+    "map_no_fleets": _("This router holds no passport, so it belongs to no fleet."),
+    "map_empty": _("No partner routers yet."),
+    "map_connect": _("Connect a new router"),
+    "map_nothing_shared": _("Nothing shared"),
+    "map_no_offer": _("Nothing used: no offer from it loaded yet"),
+    "map_no_services": _("It opens nothing to you"),
+    "map_zones": _("For your zones: {zones}"),
+    "map_no_zones": _("No zone of yours may use it"),
+    "state_partners": _("Partners: {n}"),
+    "state_no_partners": _("No partners yet"),
+    "state_no_key": _("No key yet"),
+    "state_clock_bad": _("Clock not synchronised"),
+    "state_key_ready": _("Key ready"),
+    "state_trusted": _("Trusted: {n}"),
+    "state_offers": _("Offers received: {in}/{n}"),
+    "state_after_connect": _("After step 2"),
+    "state_services": _("Ready: {ready}/{total}"),
+    "state_nothing_yet": _("Nothing yet"),
+    "state_passports": _("Passports: {n}"),
+    "state_no_passports": _("No passport"),
+    "fleet_fp": _("Fingerprint"),
+    "fleet_crl": _("Revocation list"),
+    "crl_current": _("Current"),
+    "crl_stale": _("Out of date"),
+    "crl_missing": _("Not loaded"),
+    "crl_missing_hint": _("Ask the fleet owner for revocations.json and load it below. Without it a passport this fleet revoked is not recognised as revoked.")
+} | tojson | safe }}</script>
+<script defer src="/static/js/core/step-up.js?v={{ asset_version }}"></script>
+<script defer src="/static/js/admin-federation.js?v={{ asset_version }}"></script>
+{% endblock %}

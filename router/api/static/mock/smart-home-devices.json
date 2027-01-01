@@ -1,0 +1,52 @@
+{
+    "devices": [
+        {
+            "device_mac": "AA:BB:CC:DD:EE:08",
+            "device_name": "Smart TV Sala Konferencyjna",
+            "zone_id": "iot",
+            "is_active": true,
+            "cast_receiver": true,
+            "cast_discoverer": false
+        },
+        {
+            "device_mac": "AA:BB:CC:DD:EE:20",
+            "device_name": "Raspberry Pi - HomeAssistant",
+            "zone_id": "iot",
+            "is_active": true,
+            "cast_receiver": false,
+            "cast_discoverer": true
+        },
+        {
+            "device_mac": "AA:BB:CC:DD:EE:05",
+            "device_name": "Termostat Biuro",
+            "zone_id": "iot",
+            "is_active": true,
+            "cast_receiver": false,
+            "cast_discoverer": false
+        },
+        {
+            "device_mac": "AA:BB:CC:DD:EE:17",
+            "device_name": "Zamek Inteligentny Wejscie",
+            "zone_id": "iot",
+            "is_active": true,
+            "cast_receiver": false,
+            "cast_discoverer": false
+        },
+        {
+            "device_mac": "AA:BB:CC:DD:EE:02",
+            "device_name": "Laptop Kierownika",
+            "zone_id": "trusted",
+            "is_active": true,
+            "cast_receiver": false,
+            "cast_discoverer": true
+        },
+        {
+            "device_mac": "AA:BB:CC:DD:EE:11",
+            "device_name": "MacBook Projektant",
+            "zone_id": "trusted",
+            "is_active": false,
+            "cast_receiver": false,
+            "cast_discoverer": true
+        }
+    ]
+}

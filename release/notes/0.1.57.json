@@ -1,0 +1,15 @@
+{
+  "kind": "security",
+  "summary": "Reduce router CPU load and improve session policies, DNS filtering and backup reliability.",
+  "summary_pl": "Mniejsze obciążenie procesora routera oraz poprawki polityk sesji, filtrowania DNS i niezawodności kopii zapasowych.",
+  "fix": [
+    "Require patched BIND diagnostic tools and libraries before completing the update",
+    "Run fresh scheduled session checks through the initialized worker with a locked CLI fallback",
+    "Avoid repeated WireGuard health checks when the VPN is inactive",
+    "Reduce repeated firewall, DNS validation and encrypted database work",
+    "Keep session zones, calendar restrictions and timeout policies consistent",
+    "Improve backup copy verification, finalization and service process checks"
+  ],
+  "min_from": "0.1.56",
+  "reboot_required": true
+}

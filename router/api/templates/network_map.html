@@ -1,0 +1,726 @@
+{% extends "base.html" %}
+{% set current_page = 'network-map' %}
+{% set breadcrumb = _('Network Map') %}
+
+{% block title %}{{ _("Network Map") }} - GADNET - {{ _("Zero Trust Admin") }}{% endblock %}
+
+{% block description %}{{ _("Interactive network topology visualization and management for GADNET - Router Zero Trust") }}{% endblock %}
+
+{% block meta %}
+    <meta name="keywords" content="network, topology, devices, security, zero trust, router, firewall">
+    <meta name="author" content="GADNET - Router Zero Trust">
+
+    <script type="application/ld+json" {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "GADNET - Router Zero Trust Network Map",
+        "description": "Interactive network topology visualization and management",
+        "url": {{ request.url | string | tojson }},
+        "applicationCategory": "NetworkManagement",
+        "operatingSystem": "Any",
+        "permissions": "admin"
+    }
+    </script>
+{% endblock %}
+
+{% block preload %}
+    <link rel="preload" href="/static/css/network-map.css?v={{ asset_version }}-map-sheet-1" as="style">
+    <link rel="preload" href="/static/js/network-map.js?v={{ asset_version }}" as="script">
+{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="/static/css/network-map.css?v={{ asset_version }}-map-sheet-1">
+    <link rel="stylesheet" href="/static/css/vm-windows.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block header %}
+{% include 'partials/admin_header.html' with context %}
+{% endblock %}
+
+{% block content %}
+    <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token | default('CSRF_MISSING') }}">
+
+    <div id="loading-screen" class="loading-overlay" aria-hidden="true">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+        </div>
+    </div>
+
+    <div class="network-map-container" id="app-container">
+
+        <div class="network-map-toolbar" role="toolbar" aria-label="{{ _('Network map controls') }}">
+            <div class="toolbar-title">
+                <span class="title-icon lucide-icon icon-lg" aria-hidden="true">
+                    <img src="/static/images/icons/32/map.png" alt="" class="icon-png">
+                </span>
+                <h1>{{ _("Network Map") | e }}</h1>
+                {% include 'partials/page_freshness.html' %}
+            </div>
+
+            <div class="toolbar-controls">
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    id="refresh-btn"
+                    title="{{ _('Refresh network data') }}"
+                    aria-label="{{ _('Refresh network data') }}"
+                >
+                    <span class="lucide-icon icon-sm" aria-hidden="true">
+                        <img src="/static/images/icons/18/refresh.png" alt="" class="icon-png">
+                    </span>
+                    <span class="btn-text">{{ _("Refresh") | e }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="add-connection-btn"
+                    aria-pressed="false"
+                    title="{{ _('Create new connection rule') }}"
+                    aria-label="{{ _('Create new connection rule') }}"
+                >
+                    <span class="lucide-icon icon-sm" aria-hidden="true">
+                        <img src="/static/images/icons/18/link.png" alt="" class="icon-png">
+                    </span>
+                    <span class="btn-text">{{ _("Add Rule") | e }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    id="view-toggle-btn"
+                    title="{{ _('Toggle between map and table view') }}"
+                    aria-label="{{ _('Toggle between map and table view') }}"
+                >
+                    <span class="lucide-icon icon-sm" aria-hidden="true">
+                        <img src="/static/images/icons/18/grid.png" alt="" class="icon-png">
+                    </span>
+                    <span class="btn-text sr-only">{{ _("Table View") | e }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    id="firewall-terminal-btn"
+                    title="{{ _('Firewall Terminal') }}"
+                    aria-label="{{ _('Open firewall terminal') }}"
+                >
+                    <span class="lucide-icon icon-sm" aria-hidden="true">
+                        <img src="/static/images/icons/18/terminal.png" alt="" class="icon-png">
+                    </span>
+                    <span class="btn-text sr-only">{{ _("Terminal") | e }}</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="connection-mode-toolbar hidden" id="connection-mode-toolbar" role="toolbar" aria-label="{{ _('Connection mode controls') }}" hidden>
+            <div class="toolbar-row toolbar-controls">
+                <div class="mode-label">
+                    <span class="lucide-icon icon-sm" aria-hidden="true">
+                        <img src="/static/images/icons/18/link.png" alt="" class="icon-png">
+                    </span>
+                    <span>{{ _("Connect Mode:") | e }}</span>
+                </div>
+
+                <div class="mode-buttons" role="radiogroup" aria-label="{{ _('Connection type selection') }}">
+                    <button
+                        type="button"
+                        class="mode-btn active"
+                        data-mode="one-to-one"
+                        title="{{ _('One-to-One: Click source device, then destination device') }}"
+                        aria-pressed="true"
+                        role="radio"
+                    >
+                        <span class="mode-icon" aria-hidden="true">1:1</span>
+                        <span class="mode-text">{{ _("One-to-One") | e }}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="mode-btn"
+                        data-mode="one-to-many"
+                        title="{{ _('One-to-Many: Click source device, then multiple destinations, then Done') }}"
+                        aria-pressed="false"
+                        role="radio"
+                    >
+                        <span class="mode-icon" aria-hidden="true">1:N</span>
+                        <span class="mode-text">{{ _("One-to-Many") | e }}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="mode-btn"
+                        data-mode="many-to-one"
+                        title="{{ _('Many-to-One: Click multiple sources, then Done, then destination') }}"
+                        aria-pressed="false"
+                        role="radio"
+                    >
+                        <span class="mode-icon" aria-hidden="true">{{ _('N:1') }}</span>
+                        <span class="mode-text">{{ _("Many-to-One") | e }}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="mode-btn"
+                        data-mode="ip-range"
+                        title="{{ _('IP Range/CIDR: Define IP range, then click device') }}"
+                        aria-pressed="false"
+                        role="radio"
+                    >
+                        <span class="mode-icon" aria-hidden="true">{{ _('CIDR') }}</span>
+                        <span class="mode-text">{{ _("IP Range") | e }}</span>
+                    </button>
+                </div>
+
+                <div class="mode-status">
+                    <span class="selection-count hidden" id="selection-count" aria-live="polite">
+                        {{ _("Selected:") | e }} <span id="selection-count-number">0</span>
+                    </span>
+                </div>
+
+                <div class="mode-actions">
+                    <button
+                        type="button"
+                        class="btn btn-success mode-done hidden"
+                        id="mode-done-btn"
+                        title="{{ _('Done - Create connections with selected devices') }}"
+                        aria-label="{{ _('Done - Create connections') }}"
+                    >
+                        <span class="lucide-icon icon-sm" aria-hidden="true">
+                            <img src="/static/images/icons/16/check.png" alt="" class="icon-png">
+                        </span>
+                        <span class="btn-text">{{ _("Done") | e }}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn btn-secondary mode-cancel"
+                        id="mode-cancel-btn"
+                        title="{{ _('Cancel connection mode') }}"
+                        aria-label="{{ _('Cancel connection mode') }}"
+                    >
+                        <span class="lucide-icon icon-sm" aria-hidden="true">
+                            <img src="/static/images/icons/16/x.png" alt="" class="icon-png">
+                        </span>
+                        <span class="btn-text">{{ _("Cancel") | e }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="toolbar-row toolbar-instruction">
+                <span class="mode-instruction" id="mode-instruction" aria-live="polite">
+                    {{ _("Click first device to start") | e }}
+                </span>
+            </div>
+        </div>
+
+        <div class="network-map-content">
+        <div class="network-map-canvas-container" role="region" aria-label="{{ _('Interactive network map') }}">
+            <div class="empty-state-banner hidden" id="empty-state-banner" role="status" aria-live="polite">
+                <span class="lucide-icon icon-sm" aria-hidden="true">
+                    <img src="/static/images/icons/16/info.png" alt="" class="icon-png">
+                </span>
+                <span>{{ _("Your network is empty. Add devices via Device Manager → Discover.") | e }}</span>
+            </div>
+
+            <div class="map-menu-dropdown hidden" id="map-menu-dropdown" role="menu" aria-hidden="true">
+                <div class="map-menu-section">
+                    <div class="map-menu-section-header">
+                        <span class="lucide-icon icon-sm" aria-hidden="true">
+                            <img src="/static/images/icons/16/filter.png" alt="" class="icon-png">
+                        </span>
+                        <span>{{ _("Device Filters") | e }}</span>
+                    </div>
+                    <div class="map-menu-section-content">
+                        <div class="map-menu-filter-group">
+                            <label for="map-menu-search" class="sr-only">{{ _("Search devices") | e }}</label>
+                            <input type="search" id="map-menu-search" class="map-menu-search"
+                                   placeholder="{{ _('Search devices...') }}" autocomplete="off">
+                        </div>
+                        <div class="map-menu-filter-group">
+                            <label for="map-menu-zone" class="map-menu-label">{{ _("Zone") | e }}</label>
+                            <select id="map-menu-zone" class="map-menu-select">
+                                <option value="">{{ _("All Zones") | e }}</option>
+                            </select>
+                        </div>
+                        <div class="map-menu-filter-group">
+                            <label for="map-menu-type" class="map-menu-label">{{ _("Type") | e }}</label>
+                            <select id="map-menu-type" class="map-menu-select">
+                                <option value="">{{ _("All Types") | e }}</option>
+                                <option value="router">{{ _("Router") | e }}</option>
+                                <option value="switch">{{ _("Switch") | e }}</option>
+                                <option value="server">{{ _("Server") | e }}</option>
+                                <option value="desktop">{{ _("Desktop") | e }}</option>
+                                <option value="laptop">{{ _("Laptop") | e }}</option>
+                                <option value="mobile">{{ _("Mobile") | e }}</option>
+                                <option value="tablet">{{ _("Tablet") | e }}</option>
+                                <option value="iot">{{ _("IoT") | e }}</option>
+                                <option value="camera">{{ _("Camera") | e }}</option>
+                                <option value="printer">{{ _("Printer") | e }}</option>
+                                <option value="unknown">{{ _("Other") | e }}</option>
+                            </select>
+                        </div>
+                        <div class="map-menu-filter-group map-menu-checkboxes">
+                            <label class="map-menu-checkbox">
+                                <input type="checkbox" id="map-menu-online" checked>
+                                <span>{{ _("Online") | e }}</span>
+                            </label>
+                            <label class="map-menu-checkbox">
+                                <input type="checkbox" id="map-menu-offline" checked>
+                                <span>{{ _("Offline") | e }}</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="map-menu-section">
+                    <div class="map-menu-section-header">
+                        <span class="lucide-icon icon-sm" aria-hidden="true">
+                            <img src="/static/images/icons/16/grid.png" alt="" class="icon-png">
+                        </span>
+                        <span>{{ _("Map Layers") | e }}</span>
+                    </div>
+                    <div class="map-menu-section-content">
+                        <label class="map-menu-checkbox">
+                            <input type="checkbox" id="map-menu-show-connections" checked>
+                            <span>{{ _("Connection Lines") | e }}</span>
+                        </label>
+                        <label class="map-menu-checkbox">
+                            <input type="checkbox" id="map-menu-show-labels" checked>
+                            <span>{{ _("Device Labels") | e }}</span>
+                        </label>
+                        <label class="map-menu-checkbox">
+                            <input type="checkbox" id="map-menu-show-ips" checked>
+                            <span>{{ _("IP Addresses") | e }}</span>
+                        </label>
+                        <label class="map-menu-checkbox">
+                            <input type="checkbox" id="map-menu-show-zones" checked>
+                            <span>{{ _("Zone Indicators") | e }}</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="map-menu-section map-menu-devices-section">
+                    <div class="map-menu-section-header">
+                        <span class="lucide-icon icon-sm" aria-hidden="true">
+                            <img src="/static/images/icons/16/network.png" alt="" class="icon-png">
+                        </span>
+                        <span>{{ _("Devices") | e }}</span>
+                        <span class="map-menu-device-count" id="map-menu-device-count">0</span>
+                    </div>
+                    <div class="map-menu-device-list" id="map-menu-device-list" role="listbox" aria-label="{{ _('Network devices') }}">
+                        <div class="skeleton-card-content" style="padding: 1rem;">
+                            <div class="skeleton skeleton-text"></div>
+                            <div class="skeleton skeleton-text"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="map-menu-section">
+                    <div class="map-menu-section-header">
+                        <span class="lucide-icon icon-sm" aria-hidden="true">
+                            <img src="/static/images/icons/16/activity.png" alt="" class="icon-png">
+                        </span>
+                        <span>{{ _("Actions") | e }}</span>
+                    </div>
+                    <div class="map-menu-section-content map-menu-actions">
+                        <button type="button" class="map-menu-action-btn" id="map-menu-refresh">
+                            <span class="lucide-icon icon-sm" aria-hidden="true">
+                                <img src="/static/images/icons/16/refresh.png" alt="" class="icon-png">
+                            </span>
+                            <span>{{ _("Refresh Data") | e }}</span>
+                        </button>
+                        <button type="button" class="map-menu-action-btn" id="map-menu-export">
+                            <span class="lucide-icon icon-sm" aria-hidden="true">
+                                <img src="/static/images/icons/16/download.png" alt="" class="icon-png">
+                            </span>
+                            <span>{{ _("Export Map") | e }}</span>
+                        </button>
+                        <a href="/admin/connection-rules" class="map-menu-action-btn" id="map-menu-rules">
+                            <span class="lucide-icon icon-sm" aria-hidden="true">
+                                <img src="/static/images/icons/16/shield.png" alt="" class="icon-png">
+                            </span>
+                            <span>{{ _("Manage Connection Rules") | e }}</span>
+                        </a>
+                        <button type="button" class="map-menu-action-btn" id="map-menu-settings">
+                            <span class="lucide-icon icon-sm" aria-hidden="true">
+                                <img src="/static/images/icons/16/settings.png" alt="" class="icon-png">
+                            </span>
+                            <span>{{ _("Settings") | e }}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <aside id="reach-panel" class="reach-panel hidden" aria-hidden="true"></aside>
+
+            <div id="network-table-view" class="network-table-view hidden">
+                <div class="table-container">
+                    <table class="network-devices-table" aria-label="{{ _('Network devices table view') }}">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _("Device") | e }}</th>
+                                <th scope="col">{{ _("IP Address") | e }}</th>
+                                <th scope="col">{{ _("Zone") | e }}</th>
+                                <th scope="col">{{ _("Status") | e }}</th>
+                                <th scope="col">{{ _("Connections") | e }}</th>
+                                <th scope="col">{{ _("Actions") | e }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="network-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="map-status" aria-live="polite" aria-label="{{ _('Map status indicators') }}">
+                <div class="status-indicator" id="connection-status">
+                    <span id="connection-text">{{ _("Connected") | e }}</span>
+                </div>
+            </div>
+
+            <div class="map-controls" role="toolbar" aria-label="{{ _('Map navigation controls') }}">
+                <button
+                    type="button"
+                    class="map-control-btn"
+                    id="map-menu-btn"
+                    title="{{ _('Map settings') }}"
+                    aria-label="{{ _('Toggle map menu') }}"
+                    aria-expanded="false"
+                >
+                    <span class="lucide-icon icon-sm" aria-hidden="true">
+                        <img src="/static/images/icons/16/settings.png" alt="" class="icon-png">
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    class="map-control-btn primary"
+                    id="fit-to-content-btn"
+                    title="{{ _('Fit all devices to view') }}"
+                    aria-label="{{ _('Fit all devices to view') }}"
+                >
+                    <span class="lucide-icon icon-sm" aria-hidden="true">
+                        <img src="/static/images/icons/18/home.png" alt="" class="icon-png">
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    class="map-control-btn"
+                    id="zoom-in-btn"
+                    title="{{ _('Zoom in') }}"
+                    aria-label="{{ _('Zoom in') }}"
+                >
+                    <span class="lucide-icon icon-sm" aria-hidden="true">
+                        <img src="/static/images/icons/18/zoom-in.png" alt="" class="icon-png">
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    class="map-control-btn"
+                    id="zoom-out-btn"
+                    title="{{ _('Zoom out') }}"
+                    aria-label="{{ _('Zoom out') }}"
+                >
+                    <span class="lucide-icon icon-sm" aria-hidden="true">
+                        <img src="/static/images/icons/18/zoom-out.png" alt="" class="icon-png">
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    class="map-control-btn"
+                    id="auto-layout-btn"
+                    title="{{ _('Auto-arrange devices') }}"
+                    aria-label="{{ _('Auto-arrange devices') }}"
+                >
+                    <span class="lucide-icon icon-sm" aria-hidden="true">
+                        <img src="/static/images/icons/16/target.png" alt="" class="icon-png">
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    class="map-control-btn"
+                    id="fullscreen-btn"
+                    title="{{ _('Toggle fullscreen') }}"
+                    aria-label="{{ _('Toggle fullscreen') }}"
+                >
+                    <span class="lucide-icon icon-sm" aria-hidden="true">
+                        <img src="/static/images/icons/16/maximize.png" alt="" class="icon-png" id="fullscreen-icon">
+                    </span>
+                </button>
+            </div>
+
+            <div class="loading-overlay hidden" id="map-loading" aria-hidden="true">
+                <div class="loading-spinner"></div>
+            </div>
+        </div>
+        </div>
+    </div>
+    <div id="network-map-error" class="info-box info-box-danger hidden" role="alert" style="position: absolute; top: 80px; left: 50%; transform: translateX(-50%); z-index: 1000; width: 90%; max-width: 600px;">
+        <strong>{{ _('Error loading data') }}</strong>
+        <p class="description" id="network-map-error-detail"></p>
+    </div>
+
+    <div class="context-menu hidden" id="context-menu" hidden role="menu" aria-hidden="true">
+        <button type="button" class="context-menu-item" data-action="edit" role="menuitem">
+            <span class="menu-icon lucide-icon icon-sm" aria-hidden="true">
+                <img src="/static/images/icons/16/edit.png" alt="" class="icon-png">
+            </span>
+            <span class="menu-text">{{ _("Edit Device") | e }}</span>
+        </button>
+        <button type="button" class="context-menu-item" data-action="connect" role="menuitem">
+            <span class="menu-icon lucide-icon icon-sm" aria-hidden="true">
+                <img src="/static/images/icons/16/link.png" alt="" class="icon-png">
+            </span>
+            <span class="menu-text">{{ _("Create Connection") | e }}</span>
+        </button>
+        <div class="context-menu-separator" role="separator"></div>
+        <button type="button" class="context-menu-item" data-action="ping" role="menuitem">
+            <span class="menu-icon lucide-icon icon-sm" aria-hidden="true">
+                <img src="/static/images/icons/16/activity.png" alt="" class="icon-png">
+            </span>
+            <span class="menu-text">{{ _("Ping Device") | e }}</span>
+        </button>
+        <button type="button" class="context-menu-item" data-action="logs" role="menuitem">
+            <span class="menu-icon lucide-icon icon-sm" aria-hidden="true">
+                <img src="/static/images/icons/16/clipboard.png" alt="" class="icon-png">
+            </span>
+            <span class="menu-text">{{ _("View Logs") | e }}</span>
+        </button>
+        <div class="context-menu-separator" role="separator"></div>
+        <button type="button" class="context-menu-item danger" data-action="remove" role="menuitem">
+            <span class="menu-icon lucide-icon icon-sm" aria-hidden="true">
+                <img src="/static/images/icons/16/trash.png" alt="" class="icon-png">
+            </span>
+            <span class="menu-text">{{ _("Remove Device") | e }}</span>
+        </button>
+    </div>
+
+    <div class="settings-modal hidden" id="settings-modal" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title" aria-hidden="true">
+        <div class="settings-overlay">
+            <div class="settings-container">
+                <div class="settings-header">
+                    <h2 id="settings-title">
+                        <span class="lucide-icon icon-sm" aria-hidden="true">
+                            <img src="/static/images/icons/18/settings.png" alt="" class="icon-png">
+                        </span>
+                        {{ _("Map Settings") | e }}
+                    </h2>
+                    <button type="button" class="settings-close" aria-label="{{ _('Close settings') }}">
+                        <span class="lucide-icon icon-sm" aria-hidden="true">
+                            <img src="/static/images/icons/24/x.png" alt="" class="icon-png">
+                        </span>
+                    </button>
+                </div>
+                <div class="settings-content">
+                    <div class="settings-section">
+                        <h3>{{ _("Auto-refresh") | e }}</h3>
+                        <div class="settings-item">
+                            <label for="settings-refresh-interval" class="settings-label">{{ _("Refresh Interval") | e }}</label>
+                            <select id="settings-refresh-interval" class="settings-select">
+                                <option value="0">{{ _("Off") | e }}</option>
+                                <option value="30">{{ _("30 seconds") | e }}</option>
+                                <option value="60" selected>{{ _("1 minute") | e }}</option>
+                                <option value="300">{{ _("5 minutes") | e }}</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>{{ _("Display Options") | e }}</h3>
+                        <div class="settings-item">
+                            <label class="settings-checkbox">
+                                <input type="checkbox" id="settings-show-labels" checked>
+                                <span>{{ _("Show device labels") | e }}</span>
+                            </label>
+                        </div>
+                        <div class="settings-item">
+                            <label class="settings-checkbox">
+                                <input type="checkbox" id="settings-show-ips" checked>
+                                <span>{{ _("Show IP addresses") | e }}</span>
+                            </label>
+                        </div>
+                        <div class="settings-item">
+                            <label class="settings-checkbox">
+                                <input type="checkbox" id="settings-show-connections" checked>
+                                <span>{{ _("Show connection lines") | e }}</span>
+                            </label>
+                        </div>
+                        <div class="settings-item">
+                            <label class="settings-checkbox">
+                                <input type="checkbox" id="settings-show-offline" checked>
+                                <span>{{ _("Show offline devices") | e }}</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>{{ _("Appearance") | e }}</h3>
+                        <div class="settings-item">
+                            <label for="settings-icon-size" class="settings-label">{{ _("Icon Size") | e }}</label>
+                            <select id="settings-icon-size" class="settings-select">
+                                <option value="small">{{ _("Small") | e }}</option>
+                                <option value="medium" selected>{{ _("Medium") | e }}</option>
+                                <option value="large">{{ _("Large") | e }}</option>
+                            </select>
+                        </div>
+                        <div class="settings-item">
+                            <label for="settings-line-thickness" class="settings-label">{{ _("Connection Line Thickness") | e }}</label>
+                            <select id="settings-line-thickness" class="settings-select">
+                                <option value="1">{{ _("Thin") | e }}</option>
+                                <option value="2" selected>{{ _("Normal") | e }}</option>
+                                <option value="3">{{ _("Thick") | e }}</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-footer">
+                    <button type="button" class="btn btn-secondary" id="settings-reset-btn">{{ _("Reset to Defaults") | e }}</button>
+                    <button type="button" class="btn btn-primary" id="settings-save-btn">{{ _("Save Settings") | e }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="firewall-terminal hidden" id="firewall-terminal" hidden role="dialog" aria-modal="true" aria-labelledby="terminal-title" aria-hidden="true">
+        <div class="terminal-overlay">
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-title-wrapper">
+                        <span class="terminal-icon lucide-icon icon-sm" aria-hidden="true">
+                            <img src="/static/images/icons/18/terminal.png" alt="" class="icon-png">
+                        </span>
+                        <h2 id="terminal-title">{{ _("Firewall Terminal") | e }}</h2>
+                    </div>
+                    <div class="terminal-controls">
+                        <button type="button" class="terminal-btn terminal-clear" title="{{ _('Clear terminal') }}" aria-label="{{ _('Clear terminal') }}">
+                            <span class="lucide-icon icon-sm" aria-hidden="true">
+                                <img src="/static/images/icons/18/trash.png" alt="" class="icon-png">
+                            </span>
+                        </button>
+                        <button type="button" class="terminal-btn terminal-close" aria-label="{{ _('Close terminal') }}">
+                            <span class="lucide-icon icon-sm" aria-hidden="true">
+                                <img src="/static/images/icons/24/x.png" alt="" class="icon-png">
+                            </span>
+                        </button>
+                    </div>
+                </div>
+                <div class="terminal-body">
+                    <div class="terminal-output" id="terminal-output" role="log" aria-live="polite" aria-atomic="false">
+                        <div class="terminal-welcome">
+                            <span class="terminal-green">{{ _("GADNET Firewall Terminal") | e }} v{{ backend_version | default('') | e }}</span>
+                            <br>
+                            <span class="terminal-gray">{{ _("Type 'help' for available commands. Only whitelisted commands are allowed.") | e }}</span>
+                            <br>
+                            <span class="terminal-gray">{{ _("Dangerous characters (;, &, |, >, $, etc.) are blocked for security.") | e }}</span>
+                            <br><br>
+                        </div>
+                    </div>
+                    <div class="terminal-input-line">
+                        <span class="terminal-prompt">gadnet@firewall:~$</span>
+                        <input
+                            type="text"
+                            id="terminal-input"
+                            class="terminal-input"
+                            autocomplete="off"
+                            autocorrect="off"
+                            autocapitalize="off"
+                            spellcheck="false"
+                            aria-label="{{ _('Terminal command input') }}"
+                        >
+                    </div>
+                    <div class="terminal-autocomplete hidden" id="terminal-autocomplete"></div>
+                </div>
+                <div class="terminal-footer">
+                    <div class="terminal-hint">
+                        <kbd>↑</kbd><kbd>↓</kbd> {{ _("History") | e }}
+                        <kbd>{{ _('Tab') }}</kbd> {{ _("Autocomplete") | e }}
+                        <kbd>{{ _('Esc') }}</kbd> {{ _("Close") | e }}
+                    </div>
+                    <div class="terminal-status" id="terminal-status"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="keyboard-shortcuts hidden" id="keyboard-shortcuts" hidden role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" aria-hidden="true">
+        <div class="shortcuts-overlay">
+            <div class="shortcuts-container">
+                <div class="shortcuts-header">
+                    <h2 id="shortcuts-title">{{ _("Keyboard Shortcuts") | e }}</h2>
+                    <button type="button" class="shortcuts-close" aria-label="{{ _('Close shortcuts help') }}">
+                        <span class="lucide-icon icon-sm" aria-hidden="true">
+                            <img src="/static/images/icons/24/x.png" alt="" class="icon-png">
+                        </span>
+                    </button>
+                </div>
+                <div class="shortcuts-content">
+                    <div class="shortcut-section">
+                        <h3>{{ _("Navigation") | e }}</h3>
+                        <div class="shortcut-item">
+                            <kbd>{{ _("Arrow Keys") | e }}</kbd>
+                            <span>{{ _("Pan the map") | e }}</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <kbd>+</kbd> / <kbd>=</kbd>
+                            <span>{{ _("Zoom in") | e }}</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <kbd>-</kbd>
+                            <span>{{ _("Zoom out") | e }}</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <kbd>0</kbd>
+                            <span>{{ _("Fit to content") | e }}</span>
+                        </div>
+                    </div>
+                    <div class="shortcut-section">
+                        <h3>{{ _("Actions") | e }}</h3>
+                        <div class="shortcut-item">
+                            <kbd>{{ _('Enter') }}</kbd>
+                            <span>{{ _("Select/Edit device") | e }}</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <kbd>{{ _('Escape') }}</kbd>
+                            <span>{{ _("Clear selection") | e }}</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <kbd>{{ _('Ctrl+R') }}</kbd>
+                            <span>{{ _("Refresh data") | e }}</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <kbd>{{ _('Ctrl+F') }}</kbd>
+                            <span>{{ _("Search devices") | e }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sr-only" aria-live="polite" id="status-announcements"></div>
+    <div class="sr-only" aria-live="assertive" id="error-announcements"></div>
+{% endblock %}
+
+{% block footer %}
+{% include "partials/admin_footer.html" with context %}
+{% endblock %}
+
+{% block scripts %}
+    <script defer src="/static/js/config-options.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/auth.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/core/focus-trap.js?v={{ asset_version }}"></script>
+
+    <script defer src="/static/js/network-map.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/firewall-terminal.js?v={{ asset_version }}"></script>
+
+    <script defer src="/static/js/network-map-reachability.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/network-map-app.js?v={{ asset_version }}"></script>
+
+    <script defer src="/static/js/network-map-init.js?v={{ asset_version }}"></script>
+{% endblock %}

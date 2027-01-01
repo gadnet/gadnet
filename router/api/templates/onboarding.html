@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ _('Install the GADNET Browser') }} - {{ config.domain | default('GADNET') | e }}</title>
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    {% if portal_css %}
+    <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>{{ portal_css | safe }}</style>
+    {% else %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+    {% endif %}
+</head>
+<body class="portal-body portal-body--compact">
+    {% set portal_title = _('GADNET Browser') %}
+    {% set portal_subtitle = _('Set up this device') %}
+
+    <main class="portal-container" aria-label="{{ _('Install the GADNET Browser') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+        <div class="portal-info-box">
+            <h2>{{ _('Install the GADNET Browser') }}</h2>
+            <p>{{ _("The browser for this home network. It follows the rules your guardian set for you, on any device you sign in on.") }}</p>
+        </div>
+
+        <section class="portal-step onb-banner" aria-labelledby="ca-title" id="certificate">
+            <div class="portal-step-content onb-step-body">
+                <h3 id="ca-title">{{ _('Install the router certificate') }}</h3>
+                <p>{{ _("Your browser needs it to open the router's secure pages. Skip this step if you installed it before.") }}</p>
+                <p><a class="portal-btn" href="/ca.crt" download>{{ _('Download the router certificate') }}</a></p>
+                <details class="onb-details portal-disclosure">
+                    <summary>{{ _('How to install it') }}</summary>
+                    <p class="onb-note">{{ _('Android: open Settings, search for "CA certificate", choose Install anyway and pick the downloaded file.') }}</p>
+                    <p class="onb-note">{{ _('iPhone and iPad: open Settings, tap Profile Downloaded and install it. Then go to General, About, Certificate Trust Settings and switch the router certificate on.') }}</p>
+                    <p class="onb-note">{{ _('Windows: open the file, choose Install Certificate, Local Machine, and place it in Trusted Root Certification Authorities.') }}</p>
+                </details>
+                {% if ca_sha256 %}
+                <p class="onb-note">{{ _('Router certificate fingerprint (SHA-256):') }}<code class="onb-fingerprint">{{ ca_sha256 }}</code></p>
+                {% endif %}
+            </div>
+        </section>
+
+        {% if https_url %}
+        <section class="portal-step onb-banner" aria-labelledby="https-title">
+            <div class="portal-step-content onb-step-body">
+                <h3 id="https-title">{{ _('Use the secure address') }}</h3>
+                <p>{{ _("This page came over an unencrypted connection. Install the router certificate once, then continue on the secure address - notifications only work there.") }}</p>
+                <p><a class="portal-btn" id="onb-continue-https" href="{{ https_url }}" data-https-url="{{ https_url }}">{{ _('Continue on the secure address') }}</a></p>
+                <p class="onb-note">{{ _('Secure address:') }} <code>{{ https_url }}</code></p>
+                <p class="onb-note">{{ _("Signing in with your passkey and scanning a setup code with this device's camera also work only on the secure address.") }}</p>
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="portal-step onb-banner" id="enrol-steps" aria-labelledby="enrol-title" data-enrol-base="{{ enrol_base }}" hidden>
+            <div class="portal-step-content onb-step-body">
+                <h3 id="enrol-title" tabindex="-1">{{ _('Create your passkey') }}</h3>
+                <p>{{ _('Two steps on this device. The setup code works once and expires after a few minutes.') }}</p>
+                <ol class="onb-enrol-steps">
+                    <li>
+                        <strong>{{ _('Install the router certificate') }}</strong>
+                        <p>{{ _("Your browser needs it to open the router's secure pages. Skip this step if you installed it before.") }}</p>
+                        <p><a class="portal-btn portal-btn--secondary" href="/ca.crt" download>{{ _('Download the router certificate') }}</a></p>
+                        <details class="onb-details portal-disclosure">
+                            <summary>{{ _('How to install it') }}</summary>
+                            <p class="onb-note">{{ _('Android: open Settings, search for "CA certificate", choose Install anyway and pick the downloaded file.') }}</p>
+                            <p class="onb-note">{{ _('iPhone and iPad: open Settings, tap Profile Downloaded and install it. Then go to General, About, Certificate Trust Settings and switch the router certificate on.') }}</p>
+                            <p class="onb-note">{{ _('Windows: open the file, choose Install Certificate, Local Machine, and place it in Trusted Root Certification Authorities.') }}</p>
+                        </details>
+                    </li>
+                    <li>
+                        <strong>{{ _('Create the passkey') }}</strong>
+                        <p>{{ _('The device asks for your fingerprint, face or screen lock. You do not type a password.') }}</p>
+                        <p><a class="portal-btn" id="enrol-continue" href="{{ account_url }}">{{ _('Create my passkey') }}</a></p>
+                        <p class="onb-note">{{ _('If the browser warns about the certificate, go back to step 1.') }}</p>
+                        <p class="onb-note">{{ _('Android: if saving the passkey asks for your screen lock and then fails, turn on mobile data for a moment and try again.') }}</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        {% if not https_url %}
+        <section class="portal-step portal-form-mt-xl onb-banner" aria-labelledby="account-title" id="account">
+            <div class="portal-step-content onb-step-body">
+                <h3 id="account-title">{{ _('My account') }}</h3>
+                <p>{{ _("See your roles and devices, and ask your guardian to unblock a site. Sign in with your passkey.") }}</p>
+                <p><a class="portal-btn portal-btn--secondary" href="{{ account_url }}">{{ _('Sign in with my passkey') }}</a></p>
+                <p class="onb-note">{{ _("No passkey yet? Ask the person who manages this network for a setup code and scan it with this device's camera. It opens this page with the next steps.") }}</p>
+                {% if scan_enabled %}
+                <p id="qr-scan-entry" hidden>
+                    <button type="button" class="portal-btn portal-btn--secondary onb-scan-btn" id="qr-scan-open">
+                        <img src="/static/images/icons/24/scan-qr-code.png" alt="" width="20" height="20">
+                        <span>{{ _('Scan a QR code') }}</span>
+                    </button>
+                </p>
+                <p class="onb-note" id="qr-scan-hint" hidden>{{ _("On a computer, use this button: its camera reads the code from the administrator's phone.") }}</p>
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
+
+        {% if download_refused %}
+        <div class="portal-message portal-message--error show" role="status" id="download-refused">
+            {{ _("This device cannot download the GADNET Browser yet. Ask the person who manages the network to approve it first.") }}
+        </div>
+        {% elif detected == 'ios' %}
+        <div class="portal-message portal-message--error show" role="status">
+            {{ _("There is no GADNET Browser for iPhone or iPad yet. Ask your guardian which browser to use.") }}
+        </div>
+        {% endif %}
+
+        {% for card in cards %}
+        <section class="portal-step portal-form-mt-xl" aria-labelledby="app-{{ card.platform }}">
+            <div class="portal-step-content onb-step-body">
+                <h3 id="app-{{ card.platform }}">
+                    {% if card.platform == 'android' %}{{ _('Android phone or tablet') }}{% else %}{{ _('Windows PC') }}{% endif %}
+                    {% if card.detected %}<span class="onb-this-device">({{ _('this device') }})</span>{% endif %}
+                </h3>
+                {% if card.entry %}
+                <p>{{ _('Version %(version)s, %(size)s') % {'version': card.entry.version, 'size': card.size} }}</p>
+                <p><a class="portal-btn" href="{{ card.url }}" download>{{ _('Download') }}</a></p>
+                {% if card.platform == 'android' %}
+                <p class="onb-note">{{ _("Android asks whether this browser may install apps. Allow it for this one installation.") }}</p>
+                <p class="onb-note">{{ _("If Android says the app was not installed, remove any earlier test version of the GADNET Browser first (Settings, Apps). It needs Android 10 or newer.") }}</p>
+                {% else %}
+                <p class="onb-note">{{ _("Windows shows the publisher before installing. It must be the publisher whose fingerprint is shown below.") }}</p>
+                {% endif %}
+                <details class="onb-details portal-disclosure">
+                    <summary>{{ _('Check the download') }}</summary>
+                    <p class="onb-note">{{ _('Signer fingerprint (SHA-256):') }}<code class="onb-fingerprint">{{ card.signer }}</code></p>
+                    <p class="onb-note">{{ _('File checksum (SHA-256):') }}<code class="onb-fingerprint">{{ card.sha256 }}</code></p>
+                    {% if card.verify_url %}
+                    <p class="onb-note"><a href="{{ card.verify_url }}" rel="noopener noreferrer" target="_blank">{{ _('Check this file on %(site)s') % {'site': card.verify_host} }}</a></p>
+                    <p class="onb-note">{{ _("Compare the fingerprint there - that page comes over a publicly trusted HTTPS connection, this one does not.") }}</p>
+                    {% endif %}
+                </details>
+                {% else %}
+                <p class="onb-note">{{ _("The browser cannot be downloaded from this router yet. Ask your guardian to check for router updates.") }}</p>
+                {% endif %}
+            </div>
+        </section>
+        {% endfor %}
+
+        {% if not download_refused %}
+        <section class="portal-step portal-form-mt-xl" aria-labelledby="setup-title">
+            <div class="portal-step-content onb-step-body">
+                <h3 id="setup-title">{{ _('After installing') }}</h3>
+                <p>{{ _("On the device where you installed it, tap the button below: the GADNET Browser opens with this router already filled in.") }}</p>
+                <p><a class="portal-btn" href="{{ setup_uri }}">{{ _('Open in the GADNET Browser') }}</a></p>
+                <p>{{ _("On another device, open the GADNET Browser and scan this code, or type the router name and compare the fingerprint.") }}</p>
+                <div id="setup-qr" class="onb-qr" data-setup-uri="{{ setup_uri }}" aria-label="{{ _('Setup code for the GADNET Browser') }}"></div>
+                <p class="onb-note">{{ _('Router:') }} <code>{{ router_host }}</code></p>
+                {% if ca_sha256 %}
+                <p class="onb-note">{{ _('Router certificate fingerprint (SHA-256):') }}<code class="onb-fingerprint">{{ ca_sha256 }}</code></p>
+                {% endif %}
+                <p class="onb-note">{{ _("Then sign in with your passkey, or enter the pairing code your guardian gave you.") }}</p>
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="portal-step portal-form-mt-xl" aria-labelledby="push-title" id="notifications">
+            <div class="portal-step-content onb-step-body">
+                <h3 id="push-title">{{ _('Security notifications') }}</h3>
+                <p>{{ _("Get a notification on this device when the router blocks a threat or needs your attention. Install the router certificate first, then turn notifications on.") }}</p>
+                <p><a class="portal-btn" href="{{ push_url }}">{{ _('Turn on notifications') }}</a></p>
+                <p class="onb-note">{{ _("Notifications need a secure connection, so this opens on the router's HTTPS address. If the browser warns about the certificate, install it first.") }}</p>
+            </div>
+        </section>
+
+    </main>
+
+    {% if scan_enabled %}
+    <dialog class="onb-scan-dialog" id="qr-scan-dialog" aria-labelledby="qr-scan-title"
+            data-allowed-hosts="{{ scan_hosts }}"
+            data-decoder-src="/static/js/jsqr.js?v={{ asset_version }}"
+            data-msg-starting="{{ _('Starting the camera...') }}"
+            data-msg-aim="{{ _('Hold the code in front of the camera.') }}"
+            data-msg-denied="{{ _('The browser did not allow the camera. Allow it for this page and try again.') }}"
+            data-msg-no-camera="{{ _('No camera was found on this device.') }}"
+            data-msg-failed="{{ _('The camera could not be started.') }}"
+            data-msg-foreign="{{ _('This is not a code from this router.') }}">
+        <h3 id="qr-scan-title">{{ _('Scan a QR code') }}</h3>
+        <video class="onb-scan-video" id="qr-scan-video" playsinline muted></video>
+        <p class="onb-note" id="qr-scan-status" role="status" aria-live="polite"></p>
+        <p><button type="button" class="portal-btn portal-btn--secondary" id="qr-scan-close">{{ _('Close') }}</button></p>
+    </dialog>
+    {% endif %}
+
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/qrcode.min.js?v={{ asset_version }}"></script>
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/onboarding.js?v={{ asset_version }}-https-link"></script>
+    {% if scan_enabled %}
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/onboarding-scan.js?v={{ asset_version }}"></script>
+    {% endif %}
+</body>
+</html>

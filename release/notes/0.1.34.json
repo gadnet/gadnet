@@ -1,0 +1,25 @@
+{
+  "kind": "feature",
+  "summary": "Restore one previous GADNET release from a local copy, even after a successful update, without internet access.",
+  "summary_pl": "Możliwość przywrócenia jednego poprzedniego wydania GADNET z lokalnej kopii, także po udanej aktualizacji i bez internetu.",
+  "fix": [
+    "Administrator can restore the previous committed application and scripts from the system updates panel",
+    "Keep one local predecessor and select its archive by the installed tree instead of archive timestamp",
+    "Reject missing, untrusted or malformed rollback copies before replacing application files",
+    "Verify restored release and network health and require a confirmed boot-overlay save",
+    "Pause automatic application updates after a manual rollback to prevent reinstalling the rejected release",
+    "Install narrow rollback permissions on existing routers through the signed scripts overlay",
+    "Save the rollback intent and the automatic-update pause to the boot overlay before swapping trees, so a power cut mid-rollback finishes the restore on boot instead of leaving a mixed tree",
+    "A rollback no longer ends unrecoverable when the restored release reports unhealthy firewall or zones; network health is required only before committing an update",
+    "Update health check accepts an operator-disabled firewall and reads /health even when an unrelated subsystem answers 503",
+    "Refuse a manual rollback while an update is scheduled or after an unrecoverable failure",
+    "Rollback permits are migrated only after doas validates the policy, and never past an operator deny rule",
+    "An IPv6 base-rule failure no longer stops the IPv4 firewall, inter-zone rules read their insert position per rule, and a rolled-back firewall fails client DNS open to dnsmasq",
+    "Network startup timeout is configurable (LIFESPAN_GROUP3_TIMEOUT_SECONDS, default 150 s)",
+    "A second passkey on an already bound admin device keeps that device's address reservation",
+    "The admin port is sent only to administrators' GADNET Browsers; notification links follow the reader's access at delivery",
+    "Threat notification texts are translatable"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

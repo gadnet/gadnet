@@ -1,0 +1,203 @@
+add table inet gadnet
+add chain inet gadnet G_IPSEC_INPUT
+add chain inet gadnet G_IPSEC_GUARD
+add chain inet gadnet G_IPSEC_FORWARD
+add chain inet gadnet G_IPSEC_OUTPUT
+add chain inet gadnet G_IPSEC_NAT
+add chain inet gadnet G_WGS_INPUT
+add chain inet gadnet G_WGS_FORWARD
+add chain inet gadnet G_WGS_NAT
+add chain inet gadnet GADNET_HAIRPIN_DNAT
+add chain inet gadnet GADNET_HAIRPIN_SNAT
+add chain inet gadnet G_FED_PREROUTING
+add chain inet gadnet G_FED_INPUT
+
+add chain inet gadnet GADNET_PORTSCAN
+add chain inet gadnet GADNET_DNS_GUARD
+add chain inet gadnet MAC_IP_PINNING_INPUT
+add chain inet gadnet ADMIN_BRIDGE_MACS_INPUT
+add chain inet gadnet GADNET_FW_INPUT
+add chain inet gadnet GADNET_SETUP_AP_INPUT
+add chain inet gadnet GADNET_ENC_DNS
+add chain inet gadnet PRINTER_LISTEN
+add chain inet gadnet MDNS_INPUT
+add chain inet gadnet GADNET_EST_LISTEN
+add chain inet gadnet GADNET_WP_AGENT_LISTEN
+add chain inet gadnet GADNET_ZONE_INPUT_DISPATCH
+add chain inet gadnet GADNET_ZONES_INPUT
+add chain inet gadnet GADNET_BASE_INPUT
+add chain inet gadnet MAC_IP_PINNING
+add chain inet gadnet ADMIN_BRIDGE_MACS
+add chain inet gadnet GADNET_TLS_FP
+add chain inet gadnet GADNET_GEOBLOCK
+add chain inet gadnet GADNET_THREAT_IP
+add chain inet gadnet GADNET_P2P_BLOCK
+add chain inet gadnet GADNET_COND_DISPATCH
+add chain inet gadnet GADNET_ISOLATION
+add chain inet gadnet GADNET_BROWSER_ONLY
+add chain inet gadnet PUSH_EGRESS
+add chain inet gadnet PRINTER_PINHOLE
+add chain inet gadnet CAMERA_PINHOLE
+add chain inet gadnet MDNS_FILTER
+add chain inet gadnet GADNET_FW_FORWARD
+add chain inet gadnet GADNET_FW_FORWARD_EARLY
+add chain inet gadnet GADNET_SETUP_AP_FORWARD
+add chain inet gadnet GADNET_XBRIDGE_V6
+add chain inet gadnet GADNET_IPV6_CE
+add chain inet gadnet GADNET_IPV6_CE_DNS
+add chain inet gadnet IPV6_ZONE_BLOCK
+add chain inet gadnet GADNET_ZONE_DISPATCH
+add chain inet gadnet GADNET_ZONES_FORWARD
+add chain inet gadnet GADNET_FW_FORWARD_POST
+add chain inet gadnet GADNET_BASE_FORWARD
+add chain inet gadnet GADNET_BASE_FORWARD_PRE
+add chain inet gadnet GADNET_ZONES_FORWARD_LATE
+add chain inet gadnet GADNET_SETUP_AP_FORWARD_LATE
+add chain inet gadnet GADNET_BASE_OUTPUT
+add chain inet gadnet GADNET_MSS_CLAMP
+add chain inet gadnet G_WG_MARK
+add chain inet gadnet G_WG_FORWARD
+add chain inet gadnet G_WG_OUTPUT
+add chain inet gadnet G_WG_NAT
+add chain inet gadnet DDOS_PROTECT
+add chain inet gadnet UNZONED_SRC
+add chain inet gadnet LOG_DROP
+add chain inet gadnet LOG_FORWARD_DROP
+
+add chain inet gadnet GADNET_ADMIN_HTTPS
+add chain inet gadnet GADNET_DNS_DNAT
+add chain inet gadnet GADNET_SETUP_AP_PREROUTING
+add chain inet gadnet GADNET_CAPTIVE_DNAT
+add chain inet gadnet GADNET_ZONES_PREROUTING
+add chain inet gadnet GADNET_PREROUTING
+add chain inet gadnet GADNET_SETUP_AP_OUTPUT
+add chain inet gadnet GADNET_OUTPUT
+add chain inet gadnet GADNET_SETUP_AP_POSTROUTING
+add chain inet gadnet GADNET_ZONE_MASQ
+add chain inet gadnet GADNET_ZONES_POSTROUTING
+add chain inet gadnet GADNET_POSTROUTING
+
+add set inet gadnet G_PUSH_V4 { type ipv4_addr; flags interval; auto-merge; }
+add set inet gadnet G_PUSH_V6 { type ipv6_addr; flags interval; auto-merge; }
+add set inet gadnet G_OSALLOW_V4 { type ipv4_addr; flags interval; auto-merge; }
+add set inet gadnet G_OSALLOW_V6 { type ipv6_addr; flags interval; auto-merge; }
+add set inet gadnet G_TRIG_V4 { type ipv4_addr; flags interval; auto-merge; }
+add set inet gadnet G_TRIG_V6 { type ipv6_addr; flags interval; auto-merge; }
+add set inet gadnet G_SETUP_PIN { type ipv4_addr; flags timeout; }
+
+add chain inet gadnet input { type filter hook input priority filter; policy drop; }
+add chain inet gadnet forward { type filter hook forward priority filter; policy drop; }
+add chain inet gadnet output { type filter hook output priority filter; policy accept; }
+add chain inet gadnet prerouting { type nat hook prerouting priority dstnat; policy accept; }
+add chain inet gadnet nat_output { type nat hook output priority -100; policy accept; }
+add chain inet gadnet postrouting { type nat hook postrouting priority srcnat; policy accept; }
+add chain inet gadnet mangle_forward { type filter hook forward priority mangle; policy accept; }
+add chain inet gadnet wg_prerouting { type filter hook prerouting priority mangle; policy accept; }
+
+add chain inet gadnet dhcp_source { type filter hook prerouting priority raw; policy accept; }
+flush chain inet gadnet dhcp_source
+add rule inet gadnet dhcp_source iifname "br-*" ip saddr != 0.0.0.0 ip daddr 255.255.255.255 udp sport 68 udp dport 67 counter ip saddr set 0.0.0.0
+
+flush chain inet gadnet wg_prerouting
+add rule inet gadnet wg_prerouting jump G_WG_MARK
+
+flush chain inet gadnet input
+add rule inet gadnet input jump GADNET_DNS_GUARD
+add rule inet gadnet input jump G_IPSEC_INPUT
+add rule inet gadnet input jump G_WGS_INPUT
+add rule inet gadnet input jump GADNET_PORTSCAN
+add rule inet gadnet input jump GADNET_IPV6_CE
+add rule inet gadnet input jump MAC_IP_PINNING_INPUT
+add rule inet gadnet input jump ADMIN_BRIDGE_MACS_INPUT
+add rule inet gadnet input jump G_FED_INPUT
+add rule inet gadnet input jump PRINTER_LISTEN
+add rule inet gadnet input jump MDNS_INPUT
+add rule inet gadnet input jump GADNET_EST_LISTEN
+add rule inet gadnet input jump GADNET_WP_AGENT_LISTEN
+add rule inet gadnet input jump GADNET_FW_INPUT
+add rule inet gadnet input jump GADNET_SETUP_AP_INPUT
+add rule inet gadnet input jump GADNET_ENC_DNS
+add rule inet gadnet input jump GADNET_ZONE_INPUT_DISPATCH
+add rule inet gadnet input jump GADNET_ZONES_INPUT
+add rule inet gadnet input jump GADNET_BASE_INPUT
+
+flush chain inet gadnet forward
+add rule inet gadnet forward jump G_IPSEC_GUARD
+add rule inet gadnet forward jump G_WGS_FORWARD
+add rule inet gadnet forward jump GADNET_PORTSCAN
+add rule inet gadnet forward jump GADNET_IPV6_CE
+add rule inet gadnet forward jump MAC_IP_PINNING
+add rule inet gadnet forward jump ADMIN_BRIDGE_MACS
+add rule inet gadnet forward jump IPV6_ZONE_BLOCK
+add rule inet gadnet forward jump GADNET_FW_FORWARD_EARLY
+add rule inet gadnet forward jump GADNET_TLS_FP
+add rule inet gadnet forward jump GADNET_GEOBLOCK
+add rule inet gadnet forward jump GADNET_THREAT_IP
+add rule inet gadnet forward jump GADNET_P2P_BLOCK
+add rule inet gadnet forward jump GADNET_COND_DISPATCH
+add rule inet gadnet forward jump GADNET_ISOLATION
+add rule inet gadnet forward jump GADNET_BROWSER_ONLY
+add rule inet gadnet forward jump PUSH_EGRESS
+add rule inet gadnet forward jump PRINTER_PINHOLE
+add rule inet gadnet forward jump CAMERA_PINHOLE
+add rule inet gadnet forward jump MDNS_FILTER
+add rule inet gadnet forward jump G_IPSEC_FORWARD
+add rule inet gadnet forward jump GADNET_BASE_FORWARD_PRE
+add rule inet gadnet forward jump GADNET_FW_FORWARD
+add rule inet gadnet forward jump GADNET_SETUP_AP_FORWARD
+add rule inet gadnet forward jump GADNET_XBRIDGE_V6
+add rule inet gadnet forward jump GADNET_ZONE_DISPATCH
+add rule inet gadnet forward jump GADNET_ZONES_FORWARD
+add rule inet gadnet forward jump GADNET_BASE_FORWARD
+add rule inet gadnet forward jump GADNET_FW_FORWARD_POST
+add rule inet gadnet forward jump GADNET_ZONES_FORWARD_LATE
+add rule inet gadnet forward jump GADNET_SETUP_AP_FORWARD_LATE
+add rule inet gadnet forward jump LOG_FORWARD_DROP
+
+flush chain inet gadnet output
+add rule inet gadnet output jump G_IPSEC_OUTPUT
+add rule inet gadnet output jump G_WG_OUTPUT
+add rule inet gadnet output jump GADNET_BASE_OUTPUT
+
+flush chain inet gadnet mangle_forward
+add rule inet gadnet mangle_forward jump G_WG_FORWARD
+add rule inet gadnet mangle_forward jump GADNET_MSS_CLAMP
+
+flush chain inet gadnet prerouting
+add rule inet gadnet prerouting jump GADNET_ADMIN_HTTPS
+add rule inet gadnet prerouting jump GADNET_DNS_DNAT
+add rule inet gadnet prerouting jump GADNET_ZONES_PREROUTING
+add rule inet gadnet prerouting jump GADNET_SETUP_AP_PREROUTING
+add rule inet gadnet prerouting jump GADNET_IPV6_CE_DNS
+add rule inet gadnet prerouting jump G_FED_PREROUTING
+add rule inet gadnet prerouting jump GADNET_CAPTIVE_DNAT
+add rule inet gadnet prerouting jump GADNET_PREROUTING
+
+flush chain inet gadnet nat_output
+add rule inet gadnet nat_output jump GADNET_SETUP_AP_OUTPUT
+add rule inet gadnet nat_output jump GADNET_OUTPUT
+
+flush chain inet gadnet postrouting
+add rule inet gadnet postrouting jump G_IPSEC_NAT
+add rule inet gadnet postrouting jump G_WGS_NAT
+add rule inet gadnet postrouting jump G_WG_NAT
+add rule inet gadnet postrouting jump GADNET_SETUP_AP_POSTROUTING
+add rule inet gadnet postrouting jump GADNET_ZONE_MASQ
+add rule inet gadnet postrouting jump GADNET_ZONES_POSTROUTING
+add rule inet gadnet postrouting jump GADNET_POSTROUTING
+
+add table bridge gadnet_br
+add chain bridge gadnet_br GADNET_ARP_PIN
+add chain bridge gadnet_br GADNET_BR_BASE
+add chain bridge gadnet_br br_forward { type filter hook forward priority filter; policy accept; }
+flush chain bridge gadnet_br br_forward
+add rule bridge gadnet_br br_forward jump GADNET_ARP_PIN
+add rule bridge gadnet_br br_forward jump GADNET_BR_BASE
+
+add table arp gadnet_arp
+add chain arp gadnet_arp GADNET_ARP_PIN
+add chain arp gadnet_arp GADNET_ARP_BASE
+add chain arp gadnet_arp arp_input { type filter hook input priority filter; policy accept; }
+flush chain arp gadnet_arp arp_input
+add rule arp gadnet_arp arp_input jump GADNET_ARP_PIN
+add rule arp gadnet_arp arp_input jump GADNET_ARP_BASE

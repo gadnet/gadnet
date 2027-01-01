@@ -1,0 +1,52 @@
+{
+  "success": true,
+  "settings": {
+    "upstream_protocol": "dot",
+    "dnssec_enabled": true,
+    "dnssec_mode": "strict",
+    "harden_dnssec_stripped": true,
+    "doh_server_enabled": true,
+    "doh_server_port": 443,
+    "doh_server_endpoint": "/dns-query",
+    "doq_server_enabled": false,
+    "doq_server_port": 853,
+    "allow_plain_fallback": false,
+    "doh_response_padding_enabled": true,
+    "doh_discovery_enabled": true,
+    "dot_tls_idle_timeout_sec": 10,
+    "dot_health_probe_name": "cloudflare-dns.com",
+    "domain_insecure_list": ["gadnet.local"],
+    "upstream_resolvers": [
+      {
+        "resolver_id": "cloudflare-primary",
+        "name": "Cloudflare",
+        "preset": "cloudflare",
+        "address": "1.1.1.1",
+        "port": 853,
+        "tls_hostname": "cloudflare-dns.com",
+        "priority": 1,
+        "enabled": true
+      },
+      {
+        "resolver_id": "google-primary",
+        "name": "Google",
+        "preset": "google",
+        "address": "8.8.8.8",
+        "port": 853,
+        "tls_hostname": "dns.google",
+        "priority": 2,
+        "enabled": true
+      },
+      {
+        "resolver_id": "quad9-primary",
+        "name": "Quad9",
+        "preset": "quad9",
+        "address": "9.9.9.9",
+        "port": 853,
+        "tls_hostname": "dns.quad9.net",
+        "priority": 3,
+        "enabled": false
+      }
+    ]
+  }
+}

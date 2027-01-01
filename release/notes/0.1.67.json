@@ -1,0 +1,13 @@
+{
+  "kind": "security",
+  "summary": "XML parser hardening with defusedxml and administrator emergency recovery form security fix.",
+  "summary_pl": "Wzmocnienie parsera XML za pomoca defusedxml oraz zabezpieczenie formularza odzyskiwania administratora.",
+  "fix": [
+    "Secure emergency administrator recovery form with explicit POST method to prevent query parameter exposure",
+    "Harden XML parsers across camera discovery, ONVIF client, and device scanner with defusedxml against entity expansion attacks",
+    "Add defusedxml dependency to production requirements",
+    "Pass comprehensive SAST and DAST OWASP Top 10 security verification"
+  ],
+  "min_from": "0.1.66",
+  "reboot_required": false
+}

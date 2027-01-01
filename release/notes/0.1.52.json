@@ -1,0 +1,22 @@
+{
+  "kind": "security",
+  "summary": "Safer offline updates preserve settings and script ownership; People & Access, monitoring and setup pages use consistent layouts, and session policies save and report changes correctly.",
+  "summary_pl": "Bezpieczniejsze aktualizacje offline zachowują ustawienia i właścicieli skryptów; strony Domownicy i dostęp, monitorowania i konfiguracji mają spójny wygląd, a polityki sesji prawidłowo zapisują zmiany i zgłaszają błędy.",
+  "fix": [
+    "Fix settings restore crashes and show progress in GADNET Card Updater",
+    "Show the saved backup location and offer backup cleanup after a completed offline update",
+    "Adapt updater names and release text to the selected release and sort release candidates correctly",
+    "Preserve system script ownership when restoring settings after an offline update",
+    "Make household policy roles visible on desktop and prevent stale responses after navigation",
+    "Add editing and per-day time ranges to session policies; retain calendar restrictions",
+    "Honor the reauthentication setting when creating and updating a session policy",
+    "Report failed policy reads and deletions instead of showing empty data or success",
+    "Use supported holiday calendars and respect a zero-minute session timeout",
+    "Unify People and Access layouts, Polish labels, credential dates and compact mobile actions",
+    "Place credentials refresh beside the page title and show its loading state",
+    "Align monitoring layouts and explain detection controls and alert details",
+    "Unify administration and setup themes and preserve valid network map sessions"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": true
+}

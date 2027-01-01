@@ -1,0 +1,17 @@
+{
+  "kind": "feature",
+  "summary": "The router moves to the nftables firewall, installing what it needs and restarting once; the GADNET Browser offers AI assistants again, and switched-off devices keep their names.",
+  "summary_pl": "Router przechodzi na zaporę nftables, sam doinstalowuje potrzebne pakiety i uruchamia się ponownie jeden raz; Przeglądarka GADNET znów oferuje asystentów AI, a wyłączone urządzenia zachowują nazwy.",
+  "fix": [
+    "nftables is the firewall engine; the update installs its packages and restarts the router once to switch, and a router whose administrator chose iptables stays on it",
+    "An update that needs more than new software restarts the router after it is installed, never in the middle of it",
+    "When the new firewall rules cannot load, the router keeps the previous or an emergency rule set and stays reachable instead of stopping its services",
+    "During setup, traffic to and from the router passes the firewall as before, and DNS of zones without internet goes to the router as before",
+    "The GADNET Browser lists the AI assistants a person may use; the router had offered none to anyone",
+    "A switched-off device keeps its name, type and brand in Devices; only a device seen online again may update them",
+    "Offline Wi-Fi devices stay Wi-Fi and device badges are told apart",
+    "Settings are split into tabs and the interface language is saved"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": true
+}

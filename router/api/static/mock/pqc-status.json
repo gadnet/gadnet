@@ -1,0 +1,36 @@
+{
+    "verdict": "ACTIVE",
+    "health": {
+        "ca_init_ok": true
+    },
+    "openssl": {
+        "version": "OpenSSL 3.5.0 8 Apr 2025",
+        "pqc_available": true,
+        "cli_mldsa_available": true,
+        "cli_mlkem_available": true
+    },
+    "tls_groups": {
+        "advertised": ["X25519MLKEM768", "SecP256r1MLKEM768", "x25519", "secp384r1", "secp256r1"],
+        "hybrid_pqc_members": ["X25519MLKEM768", "SecP256r1MLKEM768"]
+    },
+    "handshakes_24h": {
+        "total": 1284,
+        "hybrid_pqc_count": 912,
+        "hybrid_pqc_ratio": 0.71,
+        "by_group": {
+            "X25519MLKEM768": 742,
+            "SecP256r1MLKEM768": 170,
+            "x25519": 312,
+            "secp384r1": 60
+        },
+        "newest_handshake_ts": "2025-01-15T10:29:00Z",
+        "oldest_handshake_ts": "2025-01-14T10:31:00Z",
+        "truncated": false
+    },
+    "pq_listener": {
+        "hostname": "admin-pq.gadnet",
+        "leaf_cert_present": true,
+        "enabled": false,
+        "misconfigured": false
+    }
+}

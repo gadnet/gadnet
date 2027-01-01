@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="{{ current_locale() if current_locale is defined else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{ config.domain | default('GADNET') | e }} - Emergency Recovery">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="color-scheme" content="dark light">
+    <meta name="robots" content="noindex">
+    {% include 'partials/security_meta.html' %}
+    <title>{{ _('Emergency Recovery') }} - {{ config.domain | default('GADNET') | e }}</title>
+
+    {% set asset_version = asset_version | default(frontend_version | default(version | default('2.0.0'))) %}
+    <link rel="stylesheet" href="/static/css/setup-portal.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/emergency-recovery.css?v={{ asset_version }}">
+    <link rel="preload" href="/static/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body class="portal-body portal-body--compact">
+    <a href="#recovery-form" class="portal-skip-link">{{ _('Skip to form') }}</a>
+
+    {% set portal_title = _('Router administration') %}
+    {% set portal_subtitle = _('Emergency recovery') %}
+
+    <main class="portal-container emergency-recovery" aria-label="{{ _('Emergency Recovery') }}">
+        {% include 'partials/portal_header.html' with context %}
+
+        <div class="portal-info-box">
+            <strong>{{ _('Administrator account recovery') }}</strong>
+            <p>{{ _('Enter the 12-word recovery phrase you saved from the admin panel (Settings, Recovery). It is used once: on success every device sign-in is withdrawn and you enrol a new device from the setup page.') }}</p>
+        </div>
+
+        <div class="portal-note portal-note--warning">
+            <p>{{ _('This is not the certificate PIN. If no recovery phrase was ever generated for this router, this page cannot restore access - reset the router from the SD card instead.') }}</p>
+            <p>{{ _('Three attempts are allowed per day for each username.') }}</p>
+        </div>
+
+        <form id="recovery-form" method="post" class="portal-form-mt-xl" autocomplete="off" novalidate>
+            <div class="portal-form-group">
+                <label class="portal-label" for="recovery-username">{{ _('Administrator username') }}</label>
+                <input type="text" id="recovery-username" name="username" class="portal-input"
+                       required maxlength="64" pattern="[A-Za-z0-9_-]+"
+                       autocapitalize="none" autocorrect="off" spellcheck="false"
+                       inputmode="text">
+            </div>
+
+            <fieldset class="portal-form-group recovery-words">
+                <legend class="portal-label">{{ _('Recovery phrase (12 words, in order)') }}</legend>
+                <div class="recovery-words-grid" id="recovery-words">
+                    {% for i in range(1, 13) %}
+                    <label class="recovery-word">
+                        <span class="recovery-word-index" aria-hidden="true">{{ i }}</span>
+                        <input type="text" class="portal-input" id="seed-word-{{ i }}"
+                               name="word{{ i }}" required autocomplete="off"
+                               autocapitalize="none" autocorrect="off" spellcheck="false"
+                               aria-label="{{ _('Word') }} {{ i }}">
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <div class="recovery-actions">
+                <button type="submit" class="portal-btn" id="recovery-submit">
+                    {{ _('Recover account') }}
+                </button>
+                <a class="portal-btn portal-btn--secondary" href="/auth/login">{{ _('Back to sign-in') }}</a>
+            </div>
+        </form>
+
+        <div class="portal-message portal-message--error" id="error-message" role="alert"></div>
+        <div class="portal-message portal-message--success" id="success-message" role="status"></div>
+
+        <div class="portal-security-note portal-form-mt-xl">
+            {{ _('The phrase is hashed on this device; only the digest is sent to the router.') }}
+        </div>
+
+        {% include 'partials/portal_footer.html' with context %}
+    </main>
+
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/security-utils.js?v={{ asset_version }}"></script>
+    <script defer {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %} src="/static/js/theme-manager.js?v={{ asset_version }}"></script>
+    <script type="module" {% if csp_nonce %}nonce="{{ csp_nonce }}"{% endif %}>
+    import { hashSeedPhrase, normaliseSeedWords } from '/static/js/recovery-hash.js?v={{ asset_version }}';
+
+    const form = document.getElementById('recovery-form');
+    const submitBtn = document.getElementById('recovery-submit');
+    const errorEl = document.getElementById('error-message');
+    const successEl = document.getElementById('success-message');
+    const usernameEl = document.getElementById('recovery-username');
+    const T = {
+        allWords: {{ _('All 12 words are required.') | tojson }},
+        username: {{ _('Enter the administrator username.') | tojson }},
+        hashing: {{ _('Securing the phrase…') | tojson }},
+        sending: {{ _('Checking…') | tojson }},
+        submit: {{ _('Recover account') | tojson }},
+        network: {{ _('Network error. Please try again.') | tojson }},
+        failed: {{ _('Recovery failed.') | tojson }},
+        signIn: {{ _('Go to sign-in') | tojson }}
+    };
+
+    function show(el, text) {
+        el.textContent = text;
+        el.style.display = text ? 'block' : 'none';
+    }
+    show(errorEl, '');
+    show(successEl, '');
+
+    for (let i = 1; i <= 12; i++) {
+        const input = document.getElementById('seed-word-' + i);
+        input.addEventListener('paste', (event) => {
+            const text = (event.clipboardData || window.clipboardData).getData('text');
+            const words = normaliseSeedWords(text.split(/\s+/));
+            if (words.length < 2) return;
+            event.preventDefault();
+            words.slice(0, 13 - i).forEach((word, offset) => {
+                document.getElementById('seed-word-' + (i + offset)).value = word;
+            });
+            const next = document.getElementById('seed-word-' + Math.min(12, i + words.length));
+            next.focus();
+        });
+        input.addEventListener('keydown', (event) => {
+            if ((event.key === ' ' || event.key === 'Enter') && i < 12) {
+                event.preventDefault();
+                document.getElementById('seed-word-' + (i + 1)).focus();
+            }
+        });
+    }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        show(errorEl, '');
+        show(successEl, '');
+
+        const username = usernameEl.value.trim();
+        if (!username) { show(errorEl, T.username); usernameEl.focus(); return; }
+
+        const words = [];
+        for (let i = 1; i <= 12; i++) words.push(document.getElementById('seed-word-' + i).value);
+        const clean = normaliseSeedWords(words);
+        if (clean.length !== 12) { show(errorEl, T.allWords); return; }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = T.hashing;
+        try {
+            const seedHash = await hashSeedPhrase(clean.join(' '), username);
+            for (let i = 1; i <= 12; i++) document.getElementById('seed-word-' + i).value = '';
+
+            submitBtn.textContent = T.sending;
+            const response = await fetch('/admin/emergency-recovery', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ username: username, seed_hash: seedHash })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (response.ok && data.success) {
+                const loginUrl = data.login_url || '/auth/login';
+                show(successEl, (data.message || '') + ' ' + (data.next_step || ''));
+                const link = document.createElement('a');
+                link.className = 'portal-btn portal-mt-md';
+                link.href = loginUrl;
+                link.textContent = T.signIn;
+                successEl.appendChild(document.createElement('br'));
+                successEl.appendChild(link);
+                form.hidden = true;
+                return;
+            }
+            const detail = data.detail || data.message || data.error;
+            show(errorEl, (typeof detail === 'string' && detail) ? detail : T.failed);
+        } catch (err) {
+            console.error('Recovery error:', err);
+            show(errorEl, T.network);
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = T.submit;
+        }
+    });
+    </script>
+</body>
+</html>

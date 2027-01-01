@@ -1,0 +1,15 @@
+{
+  "kind": "security",
+  "summary": "Prevents DNS restarts while large blocklists reload, stops false beaconing alerts on the router's own name, and fixes Overview layout on scaled laptops.",
+  "summary_pl": "Zapobiega restartom DNS podczas przeładowywania dużych list blokad, wyeliminowano fałszywe alarmy beaconingowe dla własnej nazwy routera oraz poprawiono układ Przeglądu na skalowanych ekranach laptopów.",
+  "fix": [
+    "Stopping or restarting the DNS policy front no longer signals the upstream DNS resolver and gives large blocklist reloads time to finish cleanly",
+    "The DNS watchdog waits through a live blocklist reload before treating the policy front as hung, avoiding unnecessary restarts",
+    "Periodic DNS queries for the router's own name (gadnet.lan) no longer raise false C2 beaconing alerts",
+    "Passkey rotation timestamps are read without JSON decode warnings in the API log",
+    "Stopping the enforcer closes its HTTP sessions cleanly",
+    "Overview keeps three columns on scaled laptop screens, and the Your device card follows the device currently in use"
+  ],
+  "min_from": "0.1.24",
+  "reboot_required": false
+}

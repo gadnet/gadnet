@@ -1,0 +1,44 @@
+pkgname=py3-filelock
+pkgver=4.3.3
+pkgrel=0
+pkgdesc="Platform independent file locking with fixed SQLite reader/writer locks"
+url="https://github.com/tox-dev/filelock"
+arch="noarch"
+license="MIT"
+depends="python3"
+makedepends="py3-installer"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/89/27/26e0ff3ad56081f0b33527ca308ff7ca75bbb6783013f63ba4f1f6cfa894/filelock-$pkgver-py3-none-any.whl"
+builddir="$srcdir"
+
+unpack() {
+	mkdir -p "$srcdir"
+	cp "$SRCDEST/filelock-$pkgver-py3-none-any.whl" "$srcdir/"
+}
+
+check() {
+	PYTHONPATH="$srcdir/filelock-$pkgver-py3-none-any.whl" python3 - <<'PY'
+import pathlib
+import tempfile
+import filelock
+
+assert filelock.__version__ == "4.3.3"
+with tempfile.TemporaryDirectory() as folder:
+    root = pathlib.Path(folder)
+    with filelock.FileLock(root / "exclusive.lock", timeout=1) as lock:
+        assert lock.is_locked
+    rw = filelock.ReadWriteLock(root / "read-write.db", timeout=1)
+    with rw.read_lock():
+        pass
+    with rw.write_lock():
+        pass
+PY
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" "$srcdir/filelock-$pkgver-py3-none-any.whl"
+}
+
+sha512sums="
+9fb461fc6f107ca965f25b46efe93006d7c7b06913652d661e0771ba21c9553880fee6dd10c46b67e4148d2fc8cc4d00aae5c21da90117b1df5d557293180882  filelock-4.3.3-py3-none-any.whl
+"

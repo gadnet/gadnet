@@ -1,0 +1,9 @@
+{
+    "enforcement_mode": "dry_run",
+    "auto_types": ["c2_beacon", "port_scan"],
+    "auto_critical": true,
+    "auto_expire_hours": 24,
+    "require_tier_agreement": true,
+    "portscan_detection_enabled": true,
+    "portscan_allow_sources": ["192.168.1.30"]
+}

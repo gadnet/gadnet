@@ -1,0 +1,120 @@
+dialog.voice-confirm-dialog {
+    width: min(640px, calc(100vw - 32px));
+    max-width: 640px;
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    overflow: hidden;
+}
+dialog.voice-confirm-dialog > .modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+}
+dialog.voice-confirm-dialog .modal-header,
+dialog.voice-confirm-dialog .modal-footer { flex-shrink: 0; }
+dialog.voice-confirm-dialog .modal-header h2 { min-width: 0; overflow-wrap: anywhere; }
+dialog.voice-confirm-dialog .modal-close { flex-shrink: 0; min-width: 44px; min-height: 44px; }
+dialog.voice-confirm-dialog .modal-body { min-height: 0; max-height: none; overflow-y: auto; line-height: 1.6; }
+dialog.voice-confirm-dialog .modal-body > p:first-child { margin-top: 0; }
+dialog.voice-confirm-dialog .modal-body > :last-child { margin-bottom: 0; }
+dialog.voice-confirm-dialog .modal-footer { margin-top: 0; }
+.voice-conversation {
+    max-height: min(48dvh, 28rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px;
+}
+.voice-conversation[hidden] { display: none; }
+.voice-conversation:focus-visible { outline: 2px solid var(--accent-cyan, #77e0d4); outline-offset: -2px; }
+.voice-conversation-status { margin: 0 0 8px; color: var(--text-secondary); font-size: .875rem; }
+.voice-conversation-status:empty { display: none; }
+.voice-turn {
+    width: fit-content;
+    max-width: 100%;
+    margin-block-end: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--config-line, var(--border-primary));
+    border-radius: 12px;
+    background: var(--config-control, var(--bg-secondary));
+    color: var(--config-ink, var(--text-primary));
+    overflow-wrap: anywhere;
+}
+.voice-turn--user { margin-inline-start: auto; max-width: 88%; background: var(--aura-surface-soft, var(--bg-tertiary)); }
+.voice-turn--assistant { background: var(--aura-surface-solid, var(--bg-secondary)); }
+.voice-turn-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.voice-turn-author { display: block; color: var(--aura-accent, var(--color-action)); font-size: .8125rem; }
+.voice-turn-header time { color: var(--text-muted, var(--text-secondary)); font-size: .75rem; }
+.voice-turn > p { margin: 4px 0 0; white-space: pre-wrap; }
+.voice-turn code {
+    border-radius: 4px;
+    padding: 2px 5px;
+    background: var(--aura-surface-elevated, var(--bg-tertiary));
+    color: var(--aura-ink, var(--text-primary));
+    font-family: var(--font-family-mono, monospace);
+}
+.voice-turn pre {
+    overflow: auto;
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border: 1px solid var(--aura-border, var(--border-primary));
+    border-radius: 8px;
+    background: var(--aura-surface-elevated, var(--bg-tertiary));
+}
+.voice-turn pre code { background: transparent; padding: 0; }
+.voice-turn-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
+.voice-turn-actions button { min-height: 44px; }
+.voice-result-list { display: grid; gap: var(--space-3, 12px); list-style: none; margin: 16px 0 0; padding: 0; }
+.voice-result-list li { margin: 0; padding: var(--space-4, 16px); background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: var(--border-radius-xl, 8px); }
+.voice-result-list strong { display: block; font-size: 1rem; }
+.voice-result-list dl { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(0, 2fr); gap: 6px 12px; margin: 12px 0 0; }
+.voice-result-list dt { color: var(--text-secondary); }
+.voice-result-list dd { margin: 0; overflow-wrap: anywhere; }
+.voice-result-list .voice-zone-devices { margin-block-start: 8px; }
+.voice-zone-devices > li { padding: 8px 10px; }
+.voice-empty-zone { margin: 4px 0 0; color: var(--text-secondary); }
+.voice-help-dialog > .modal-content { margin: 0; padding: 0; }
+.voice-help-dialog .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    padding: 12px clamp(12px, 4vw, 24px);
+}
+.voice-help-dialog .modal-header h2 { min-width: 0; margin: 0; font-size: 1.125rem; overflow-wrap: anywhere; }
+.voice-help-dialog .modal-header .voice-help-close {
+    flex-shrink: 0;
+    min-height: 44px;
+    border-color: var(--config-chrome-line);
+    color: var(--config-chrome-ink);
+    background: transparent;
+}
+.voice-help-dialog .modal-header .voice-help-close:hover { background: var(--config-glow); }
+.voice-help-dialog .modal-body {
+    padding: 16px clamp(12px, 4vw, 24px) max(16px, env(safe-area-inset-bottom));
+    line-height: 1.6;
+}
+.voice-help-dialog .modal-body > p:first-child { margin-top: 0; }
+.voice-help-dialog .voice-capture-note { color: var(--config-ink); }
+.voice-help-dialog h3 { margin: 24px 0 12px; font-size: 1rem; }
+.voice-help-search { display: grid; gap: 6px; margin-block: 16px; }
+.voice-help-search input { width: 100%; min-height: 44px; }
+.voice-help-context { font-size: .875rem; padding: 14px; background: var(--config-control); border: 1px solid var(--config-line); border-radius: 10px; }
+.voice-help-context dt { font-weight: 600; }
+.voice-help-context dd { margin: 0 0 8px; overflow-wrap: anywhere; }
+.voice-help-commands { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.voice-help-commands li { margin: 0; padding: 14px; border: 1px solid var(--config-line); border-radius: 10px; overflow-wrap: anywhere; }
+.voice-help-commands strong { display: block; font-size: .875rem; }
+.voice-help-example { display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 8px; text-align: start; font: inherit; font-size: .875rem; color: var(--config-edge); background: var(--config-control); border: 1px solid var(--config-line); border-radius: 8px; cursor: pointer; overflow-wrap: anywhere; }
+.voice-help-example:hover { border-color: var(--config-edge); }
+.voice-help-commands li > .voice-help-example:only-child { margin-top: 0; }
+#gnVoiceBar #voiceHelp { display: flex; flex: 0 0 44px; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; }
+@media (max-width: 600px) { .voice-help-commands { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 380px) {
+    .voice-result-list dl { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .voice-result-list dd:not(:last-child) { margin-bottom: 8px; }
+}

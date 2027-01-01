@@ -1,0 +1,13 @@
+{
+  "kind": "security",
+  "summary": "Improve Family DNS certificate continuity and Browser policy expiry.",
+  "summary_pl": "Poprawa ciągłości certyfikatów Family DNS i obsługi wygasania reguł GADNET Browser.",
+  "fix": [
+    "Remove orjson and keep compact JSON responses through the existing Pydantic runtime",
+    "Refresh Family DNS policy leases and let enrolled phones renew their certificates",
+    "Retry pending Family DNS revocations and stop using a certificate after its enrollment is revoked",
+    "Allow GADNET Browser to require a fresh household policy and improve protection against replayed authentication proofs"
+  ],
+  "min_from": "0.1.77",
+  "reboot_required": true
+}
