@@ -194,8 +194,6 @@ GADNET pozwala udostępnić dysk NAS, wewnętrzny panel, kamerę lub własną ap
 
 ### Opcja 1: Pobranie gotowego obrazu
 
-> Dopóki [strona wydań](https://github.com/gadnet/gadnet/releases) jest pusta, pierwszy obraz jest jeszcze sprawdzany na sprzęcie. Do czasu publikacji skorzystaj z opcji 2.
-
 Każde [wydanie](https://github.com/gadnet/gadnet/releases) zawiera obraz `gadnet-<wersja>-rpi5.img.xz`, wyłącznie dla **Raspberry Pi 5**. GitHub ogranicza plik do 2 GiB, dlatego większy obraz jest podzielony na części `.part1`, `.part2` i kolejne.
 
 1. **Połącz części** (pomiń, jeśli obraz jest jednym plikiem), w folderze z pobranymi plikami:

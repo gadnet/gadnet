@@ -194,8 +194,6 @@ GADNET can share a NAS, an internal panel, a camera, or a self-hosted applicatio
 
 ### Option 1: Download the Image
 
-> While the [releases page](https://github.com/gadnet/gadnet/releases) is empty, the first image is still being tested on hardware. Use Option 2 until it is published.
-
 Every [release](https://github.com/gadnet/gadnet/releases) carries the image `gadnet-<version>-rpi5.img.xz` for the **Raspberry Pi 5** only. GitHub limits a file to 2 GiB, so a larger image comes in parts named `.part1`, `.part2` and so on.
 
 1. **Join the parts** (skip this for a single file), in the download folder:
