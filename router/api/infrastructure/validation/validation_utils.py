@@ -532,25 +532,6 @@ class ValidationUtils:
         return bool(email_pattern.match(email))
 
     @staticmethod
-    def validate_url_format(url: str) -> bool:
-        if not url:
-            return False
-
-        url_pattern = re.compile(
-            r"^https?://[a-zA-Z0-9.-]+(?:\:[0-9]+)?(?:/[a-zA-Z0-9.-_~:/?#[\]@!$&\'()*+,;=]*)?$"
-        )
-        if not url_pattern.match(url):
-            return False
-
-        dangerous_schemes = ["javascript:", "data:", "file:", "ftp:"]
-        url_lower = url.lower()
-        for scheme in dangerous_schemes:
-            if url_lower.startswith(scheme):
-                return False
-
-        return True
-
-    @staticmethod
     def sanitize_user_input(data: dict[str, Any]) -> dict[str, Any]:
         sanitized = {}
         for key, value in data.items():
@@ -592,58 +573,6 @@ class ValidationUtils:
                 f"Failed to create request signature: {e}"
             )
             raise ValidationError("Request signature creation failed")
-
-    @staticmethod
-    def sanitize_html(html_content: str, allowed_tags: list[str] | None = None) -> str:
-        if not html_content:
-            return ""
-
-        try:
-            html_content = re.sub(
-                r"<script[^>]*>.*?</script>",
-                "",
-                html_content,
-                flags=re.IGNORECASE | re.DOTALL,
-            )
-
-            html_content = re.sub(
-                r"<style[^>]*>.*?</style>",
-                "",
-                html_content,
-                flags=re.IGNORECASE | re.DOTALL,
-            )
-
-            html_content = re.sub(
-                r'\s+on\w+\s*=\s*["\'][^"\']*["\']',
-                "",
-                html_content,
-                flags=re.IGNORECASE,
-            )
-
-            html_content = re.sub(r"javascript:", "", html_content, flags=re.IGNORECASE)
-
-            html_content = re.sub(r"data:", "", html_content, flags=re.IGNORECASE)
-
-            html_content = re.sub(r"vbscript:", "", html_content, flags=re.IGNORECASE)
-
-            if allowed_tags:
-
-                allowed_pattern = "|".join(allowed_tags)
-                html_content = re.sub(
-                    rf"<(?!/?(?:{allowed_pattern})\b)[^>]+>",
-                    "",
-                    html_content,
-                    flags=re.IGNORECASE,
-                )
-            else:
-                html_content = re.sub(r"<[^>]+>", "", html_content)
-
-            get_module_logger(__name__).debug("HTML content sanitized successfully")
-            return html_content.strip()
-
-        except Exception as e:
-            get_module_logger(__name__).error(f"HTML sanitization failed: {e}")
-            return ""
 
     @staticmethod
     def sanitize_sql_input(sql_input: str) -> str:

@@ -121,6 +121,8 @@ def test_dev_mode_permission_helpers_are_noops(monkeypatch):
 def test_privileged_path_and_io_production(prod_utils, monkeypatch):
     with pytest.raises(ValueError, match="Path traversal"):
         utils._validate_privileged_path("/tmp/evil")
+    with pytest.raises(ValueError, match="Path traversal"):
+        utils._validate_privileged_path("/etc/gadnet/ca-other/root_ca.crt")
     utils._validate_privileged_path("/etc/gadnet/ca/root_ca.crt")
     written = {}
     monkeypatch.setattr(

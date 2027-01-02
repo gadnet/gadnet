@@ -798,7 +798,7 @@ async def get_pin_status():
 
     except Exception as e:
         logger.error(f"PIN status error: {e}")
-        return {"active": False, "error": str(e)}
+        return {"active": False, "error": _("Status unavailable")}
 
 
 @http_captive_app.post(

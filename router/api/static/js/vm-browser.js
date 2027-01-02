@@ -475,8 +475,24 @@ class VMBrowser {
         return wrap;
     }
 
+    static _toHttpUrl(url) {
+        try {
+            const parsed = new URL(url.includes('://') ? url : `https://${url}`);
+            return ['http:', 'https:'].includes(parsed.protocol) ? parsed.href : null;
+        } catch {
+            return null;
+        }
+    }
+
     _renderIframe(url) {
-        const fullUrl = url.includes('://') ? url : `https://${url}`;
+        const fullUrl = VMBrowser._toHttpUrl(url);
+        if (!fullUrl) {
+            this._renderBlockedPage({
+                domain: url,
+                reason: VMBrowser._('vm.browser.reason.invalidUrl', 'Invalid URL format')
+            });
+            return;
+        }
 
         const wrapper = document.createElement('div');
         wrapper.className = 'vm-browser-iframe-wrapper';

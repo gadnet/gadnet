@@ -133,13 +133,6 @@ class TestValidationUtils:
     async def test_input_sanitization(self):
         from api.infrastructure.validation.validation_utils import ValidationUtils
 
-        malicious_html = "<script>alert('xss')</script><b>bold</b>"
-        sanitized = ValidationUtils.sanitize_html(malicious_html)
-        assert "<script>" not in sanitized
-        assert (
-            "&lt;script&gt;" in sanitized or sanitized == "bold"
-        )
-
         sql_input = "'; DROP TABLE users; --"
         sanitized_sql = ValidationUtils.sanitize_sql_input(sql_input)
         assert "DROP TABLE" not in sanitized_sql.upper()

@@ -122,7 +122,7 @@ def _validate_privileged_path(file_path: str) -> None:
 
     resolved = Path(file_path).resolve()
     for allowed in _ALLOWED_DIRS:
-        if str(resolved).startswith(str(Path(allowed).resolve())):
+        if resolved.is_relative_to(Path(allowed).resolve()):
             return
     raise ValueError(
         f"SECURITY: Path traversal blocked - {file_path} is outside allowed directories"

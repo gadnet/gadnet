@@ -147,6 +147,10 @@ msgstr "Użytkownik może mieć najwyżej %(max)s kluczy dostępu"
 msgid "Failed to start credential registration"
 msgstr "Nie udało się rozpocząć rejestracji poświadczeń"
 
+#: router/api/admin/pwa.py:4131
+msgid "Failed to complete credential registration"
+msgstr "Nie udało się dokończyć rejestracji poświadczeń"
+
 #: router/api/admin/pwa.py:4083
 #, python-format
 msgid "Passkey '%(credential_name)s' registered successfully"

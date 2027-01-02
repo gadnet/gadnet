@@ -1803,10 +1803,19 @@ async def _handle_refresh_error(
 
     await token_monitor.record_failed_refresh(username, client_ip, error_message)
 
+    terminal = _refresh_error_is_terminal(error_message)
     response = JSONResponse(
-        content={"success": False, "message": error_message}, status_code=401
+        content={
+            "success": False,
+            "message": (
+                "Session expired. Please log in again."
+                if terminal
+                else "Session out of sync. Please retry or log in again."
+            ),
+        },
+        status_code=401,
     )
-    if _refresh_error_is_terminal(error_message):
+    if terminal:
         response.delete_cookie(
             key="gadnet_refresh_token",
             domain=get_config().security.COOKIE_DOMAIN,
@@ -2338,7 +2347,7 @@ async def auth_status(request: Request):
                     "initialized" if webauthn_manager else "NOT INITIALIZED"
                 ),
             },
-            "import_error": _import_error,
+            "import_error": "See the server log" if _import_error else None,
         }
     )
 

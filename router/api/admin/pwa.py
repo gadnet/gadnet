@@ -3520,7 +3520,11 @@ async def complete_credential_registration(
             f"Error completing credential registration: {e}", exc_info=True
         )
         return JSONResponse(
-            status_code=400, content={"success": False, "message": str(e)}
+            status_code=400,
+            content={
+                "success": False,
+                "message": _("Failed to complete credential registration"),
+            },
         )
 
 

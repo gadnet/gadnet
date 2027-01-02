@@ -610,7 +610,6 @@
                 if (setupId && sessionToken) {
                     fallbackUrl += '?setup_id=' + encodeURIComponent(setupId) + '&token=' + encodeURIComponent(sessionToken);
                 }
-                console.log('[GADNET] Fallback URL built:', fallbackUrl);
 
                 if (typeof window.RedirectValidator !== 'undefined') {
                     RedirectValidator.addTrustedHost(config.setupIp);
@@ -619,7 +618,6 @@
                         data.redirect_url,
                         fallbackUrl
                     );
-                    console.log('[GADNET] RedirectValidator chose:', elements.continueBtn.href);
                 } else {
                     if (data.redirect_url) {
                         if ((data.redirect_url.startsWith('/') && !data.redirect_url.startsWith('//')) ||
@@ -636,7 +634,6 @@
                     } else {
                         elements.continueBtn.href = fallbackUrl;
                     }
-                    console.log('[GADNET] Final continue URL:', elements.continueBtn.href);
                 }
 
                 elements.continueBtn.classList.remove('disabled');

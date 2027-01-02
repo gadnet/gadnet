@@ -292,7 +292,8 @@ async def test_build_refresh_success_and_error(sm, tm):
         resp = await ep._handle_refresh_error(
             ValueError("expired"), make_request(), "ip", "orig"
         )
-        assert resp.status_code == 401 and _body(resp)["message"] == "expired"
+        assert resp.status_code == 401
+        assert _body(resp)["message"] == "Session expired. Please log in again."
         mon.record_failed_refresh.assert_awaited_with("boss", "ip", "expired")
         tm.verify_token = MagicMock(side_effect=RuntimeError())
         await ep._handle_refresh_error(ValueError("e"), make_request(), "ip", "orig")
@@ -331,7 +332,9 @@ async def test_refresh_token_route(sm, tm, monkeypatch):
 
         smgr.refresh_tokens = AsyncMock(side_effect=ValueError("replay"))
         resp = await ep.refresh_token(req, req_body)
-        assert resp.status_code == 401 and _body(resp)["message"] == "replay"
+        assert resp.status_code == 401 and _body(resp)["message"].startswith(
+            "Session expired"
+        )
 
         tm.is_token_blacklisted = AsyncMock(return_value=True)
         assert (await ep.refresh_token(req, req_body)).status_code == 401

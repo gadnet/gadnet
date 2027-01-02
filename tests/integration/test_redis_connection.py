@@ -21,9 +21,7 @@ async def test_redis_connection():
         print(f"Redis Host: {config.database.REDIS_HOST}")
         print(f"Redis Port: {config.database.REDIS_PORT}")
         print(f"Redis DB: {config.database.REDIS_DB}")
-        print(
-            f"Redis Password: {'***' + config.database.REDIS_PASSWORD[-4:] if config.database.REDIS_PASSWORD else 'None'}"
-        )
+        print("Redis Password:", "set" if config.database.REDIS_PASSWORD else "None")
 
         print("\nTesting connection with direct parameters (new method)...")
 

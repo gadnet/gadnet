@@ -14,6 +14,9 @@ bump, accumulate user-visible changes under `[Unreleased]`.
 ### Fixed
 
 - Router federation in flat mode: a zone is now its address range, so a partner's service is open only to the zones you chose, and only a device outside the admin and isolation zones can be shared
+- A malformed VLAN page from a TP-Link switch can no longer stall the panel
+- The device browser opens only http and https addresses, and error replies no longer carry internal details
+- The setup portal no longer writes its session link to the browser console
 
 ## [0.1.86] - 2026-12-31
 

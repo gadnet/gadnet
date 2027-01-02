@@ -110,7 +110,7 @@ async def trigger_database_sync(
         logger.error(f"Database sync failed: {e}", exc_info=True)
         return {
             "status": "error",
-            "message": f"Database sync failed: {e!s}",
+            "message": "Database sync failed",
             "direction": direction.value,
         }
 
@@ -129,7 +129,7 @@ async def database_integrity_check(
         return result
     except Exception as e:
         get_module_logger(__name__).error(f"Integrity check failed: {e}", exc_info=True)
-        return {"status": "error", "message": f"Integrity check failed: {e!s}"}
+        return {"status": "error", "message": "Integrity check failed"}
 
 
 @backup_router.get("/status")
@@ -166,6 +166,9 @@ async def backup_status(
                 ]
             ]
         except Exception as e:
-            status["error"] = str(e)
+            get_module_logger(__name__).error(
+                f"Listing backup files failed: {e}", exc_info=True
+            )
+            status["error"] = "Could not list backup files"
 
     return status

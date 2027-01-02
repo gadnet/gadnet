@@ -758,7 +758,8 @@ class TPLinkEasySmartDriver(SwitchDriver):
         vlans: list[SwitchVlan] = []
 
         js_match = re.search(
-            r"vlan(?:Data|List)\s*=\s*\[(?:\s*\[[^\]]*\]\s*,?)+\s*\]",
+            r"vlan(?:Data|List)\s*=\s*\[\s*\[[^\[\]]*\]"
+            r"(?:[\s,]*\[[^\[\]]*\])*[\s,]*\]",
             html,
             re.IGNORECASE | re.DOTALL,
         )

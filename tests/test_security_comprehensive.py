@@ -495,23 +495,6 @@ def test_sql_injection_protection():
         assert is_safe is False
 
 
-def test_xss_protection():
-    xss_payloads = [
-        "<script>alert('xss')</script>",
-        "javascript:alert('xss')",
-        "onmouseover=alert('xss')",
-        "<img src=x onerror=alert('xss')>",
-        "';alert('xss');//",
-    ]
-
-    for payload in xss_payloads:
-        from api.infrastructure.validation.validation_utils import ValidationUtils
-
-        sanitized = ValidationUtils.sanitize_html(payload)
-        assert "<script>" not in sanitized
-        assert "javascript:" not in sanitized.lower()
-
-
 def test_path_traversal_protection():
     malicious_paths = [
         "../../../etc/passwd",
